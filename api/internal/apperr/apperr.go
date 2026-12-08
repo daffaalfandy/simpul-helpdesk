@@ -53,6 +53,7 @@ const (
 	CodeTooManyAttachments        = "too_many_attachments"
 	CodeTooManyPendingAttachments = "too_many_pending_attachments"
 	CodeInvalidAttachment         = "invalid_attachment"
+	CodeInvalidInlineImage        = "invalid_inline_image"
 	CodeInvalidSubject            = "invalid_subject"
 	CodeInvalidDescription        = "invalid_description"
 	CodeInvalidMessage            = "invalid_message"

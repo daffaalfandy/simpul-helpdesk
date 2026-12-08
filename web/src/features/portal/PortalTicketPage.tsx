@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Check, RotateCcw, X } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { Ticket, TicketProgress, UatAnswer } from '../../api/client'
@@ -16,7 +16,8 @@ import { DescriptionList } from '../../components/DescriptionList'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { ProgressTracker } from '../../components/ProgressTracker'
 import { RichText } from '../../components/RichText'
-import { RichTextField } from '../../components/RichTextField'
+import { FileDropZone } from '../../components/FileDropZone'
+import { RichTextField, type InlineImagesHandle } from '../../components/RichTextField'
 import { MAX_MESSAGE_LENGTH, paths, SLA_REFRESH_MS } from '../../lib/constants'
 import { megabytesOf } from '../../lib/files'
 import { runeLength } from '../../lib/text'
@@ -268,7 +269,9 @@ const REPLY_ROWS = 3
 function ReplyBox({ ticket }: { ticket: Ticket }) {
   const { t } = useTranslation()
   const { data: policy } = useSuspenseQuery(attachmentPolicyQueryOptions)
-  const uploads = useAttachmentUploads(policy)
+  const images = useRef<InlineImagesHandle>(null)
+  const uploads = useAttachmentUploads(policy, images)
+  const addFiles = (files: File[]) => uploads.add(files, { asImages: true })
   const send = useAddMessage(ticket.key)
   const [body, setBody] = useState('')
   const [submitted, setSubmitted] = useState(false)
@@ -293,35 +296,39 @@ function ReplyBox({ ticket }: { ticket: Ticket }) {
 
   return (
     <section aria-label={t('portal.ticket.replyLabel')} className="rounded-xl border border-border-strong bg-surface px-4 py-3.5">
-      <form onSubmit={submit} noValidate className="flex flex-col gap-2.5">
-        <RichTextField
-          label={t('portal.ticket.replyLabel')}
-          rows={REPLY_ROWS}
-          placeholder={t('portal.ticket.replyPlaceholder')}
-          value={body}
-          onChange={setBody}
-          maxLength={MAX_MESSAGE_LENGTH}
-          isInvalid={submitted && empty}
-          errorMessage={t('ticket.composer.bodyRequired')}
-        />
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <AttachmentPicker
-            items={uploads.items}
-            onSelect={uploads.add}
-            onRemove={uploads.remove}
-            onRetry={uploads.retry}
-            accept={policy.extensions}
-            buttonLabel={t('attach.button')}
-            hint={t('attach.hint', { max: megabytesOf(policy.maxBytes) })}
-            variant="dashed"
+      <FileDropZone label={t('attach.dropLabel')} dropHint={t('attach.dropHint')} onDropFiles={addFiles} className="rounded-xl">
+        <form onSubmit={submit} noValidate className="flex flex-col gap-2.5">
+          <RichTextField
+            label={t('portal.ticket.replyLabel')}
+            rows={REPLY_ROWS}
+            placeholder={t('portal.ticket.replyPlaceholder')}
+            value={body}
+            onChange={setBody}
+            maxLength={MAX_MESSAGE_LENGTH}
+            isInvalid={submitted && empty}
+            errorMessage={t('ticket.composer.bodyRequired')}
+            onFiles={addFiles}
+            imagesRef={images}
           />
-          <Button type="submit" isPending={send.isPending}>
-            {t('portal.ticket.send')}
-          </Button>
-        </div>
-        {submitted && uploads.isBlocking && <p className="text-xs font-semibold text-danger">{t('attach.waitForUploads')}</p>}
-        <ErrorAlert error={send.error} />
-      </form>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <AttachmentPicker
+              items={uploads.items}
+              onSelect={(files) => uploads.add(files)}
+              onRemove={uploads.remove}
+              onRetry={uploads.retry}
+              accept={policy.extensions}
+              buttonLabel={t('attach.button')}
+              hint={t('attach.hint', { max: megabytesOf(policy.maxBytes) })}
+              variant="dashed"
+            />
+            <Button type="submit" isPending={send.isPending}>
+              {t('portal.ticket.send')}
+            </Button>
+          </div>
+          {submitted && uploads.isBlocking && <p className="text-xs font-semibold text-danger">{t('attach.waitForUploads')}</p>}
+          <ErrorAlert error={send.error} />
+        </form>
+      </FileDropZone>
     </section>
   )
 }

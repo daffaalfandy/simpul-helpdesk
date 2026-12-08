@@ -22,6 +22,7 @@ export const queryKeys = {
   holidayPresets: ['holiday-presets'],
   catalogItems: ['catalog-items'],
   attachmentPolicy: ['attachment-policy'],
+  attachmentImage: (id: string) => ['attachment-image', id] as const,
   intake: ['intake'],
   intakeFor: (clientId: string | null) => ['intake', clientId ?? 'own'] as const,
   tickets: ['tickets'],

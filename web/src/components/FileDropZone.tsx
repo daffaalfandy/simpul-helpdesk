@@ -28,6 +28,8 @@ export function FileDropZone({ label, dropHint, onDropFiles, isDisabled, classNa
     <DropZone
       aria-label={label}
       isDisabled={isDisabled}
+      // Dropped files are copied in, whatever the source offers to do with them.
+      getDropOperation={() => 'copy'}
       onDrop={async (e) => {
         const files = await filesOf(e.items)
         if (files.length > 0) onDropFiles(files)

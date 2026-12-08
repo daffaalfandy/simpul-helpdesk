@@ -84,6 +84,8 @@
 
 {{define "ticket.view"}}View the ticket{{end}}
 
+{{define "quote.attachments"}}{{if eq . 1}}This message has 1 attachment.{{else}}This message has {{.}} attachments.{{end}} Open the ticket to see {{if eq . 1}}it{{else}}them{{end}}.{{end}}
+
 {{define "uat.question"}}Does it work now?{{end}}
 
 {{define "uat.approve"}}Approve, it works{{end}}

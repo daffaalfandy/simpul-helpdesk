@@ -18,6 +18,11 @@ Range.prototype.getClientRects = noRects
 Range.prototype.getBoundingClientRect = () => new DOMRect()
 document.elementFromPoint = () => null
 
+// jsdom has no object URLs; inline images only need a stable string to put in src.
+let objectUrls = 0
+URL.createObjectURL = () => `blob:test/${++objectUrls}`
+URL.revokeObjectURL = () => {}
+
 // Fixtures are dated November 2026 and the date filters default to the current month, so every
 // test runs on 18 Nov 2026 (10:00 in Jakarta). Only Date is faked: timers stay real, and the
 // clock keeps moving from there.

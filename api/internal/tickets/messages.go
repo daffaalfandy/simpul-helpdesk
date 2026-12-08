@@ -66,6 +66,9 @@ func (s *Service) AddMessage(ctx context.Context, p *auth.Principal, key string,
 		if msg.Attachments, err = s.linkAttachments(ctx, tx.Q, p.UserID, row.ID, &created.ID, ids); err != nil {
 			return err
 		}
+		if err := checkInlineImages(in.Body, msg.Attachments); err != nil {
+			return err
+		}
 		cs := newChangeSet(row.ID)
 		if err := s.recordMessage(ctx, tx, cs, p.AuditActor(), a.staff, from, row.AssigneeID != nil, created.ID, in.Visibility, ids); err != nil {
 			return err

@@ -1,10 +1,31 @@
 import { Extension } from '@tiptap/core'
+import Image from '@tiptap/extension-image'
 import { Placeholder } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
-import { EditorContent, useEditor, useEditorState, type Editor, type UseEditorOptions } from '@tiptap/react'
+import { TextSelection } from '@tiptap/pm/state'
+import {
+  EditorContent,
+  NodeViewWrapper,
+  ReactNodeViewRenderer,
+  useEditor,
+  useEditorState,
+  type Editor,
+  type ReactNodeViewProps,
+  type UseEditorOptions,
+} from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { Bold, Code, Italic, Link as LinkIcon, List, ListOrdered, SquareCode, TextQuote, type LucideIcon } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type ReactNode,
+  type Ref,
+} from 'react'
 import {
   Button as AriaButton,
   Dialog,
@@ -20,10 +41,12 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import { DATE_LOCALE } from '../i18n/locale'
+import { ATTACHMENT_SCHEME, isAttachmentSrc } from '../lib/inlineImages'
 import { LINK_PROTOCOLS, normalizeHref } from '../lib/links'
 import { cx, runeLength } from '../lib/text'
 import { Button } from './Button'
 import { fieldLabel, type FieldSize } from './fieldStyles'
+import { InlineImage } from './InlineImage'
 import { TextInput } from './TextInput'
 
 const DEFAULT_ROWS = 4
@@ -74,6 +97,76 @@ const LinkShortcut = Extension.create<{ onOpen: () => void }>({
   },
 })
 
+const IMAGE_NODE = 'image'
+
+/** An image in the editor: one of the message's attachments, or the alt text of anything else. */
+function EditorImage({ node, selected }: ReactNodeViewProps) {
+  const src = node.attrs.src as string | null
+  const alt = (node.attrs.alt as string | null) ?? ''
+  return (
+    <NodeViewWrapper as="span" data-inline-image="" className="my-1.5 block max-w-full">
+      {isAttachmentSrc(src) ? <InlineImage src={src} alt={alt} isSelected={selected} /> : <span>{alt}</span>}
+    </NodeViewWrapper>
+  )
+}
+
+/**
+ * Inline images, Markdown `![name](attachment:<id>)`. Pasted HTML keeps only attachment images,
+ * so a copied web page brings no outside pictures.
+ */
+const AttachmentImage = Image.extend({
+  parseHTML: () => [{ tag: `img[src^="${ATTACHMENT_SCHEME}"]` }],
+  addNodeView: () => ReactNodeViewRenderer(EditorImage),
+}).configure({ inline: true })
+
+/** What a composer does with the images in its field (by their `attachment:` src). */
+export type InlineImagesHandle = {
+  /** Puts an image where the caret is. */
+  insert: (src: string, alt: string) => void
+  /** Points an image at another src, e.g. its attachment once the upload finishes. */
+  replaceSrc: (from: string, to: string) => void
+  remove: (src: string) => void
+  has: (src: string) => boolean
+}
+
+function imagePositions(editor: Editor, src: string): number[] {
+  const out: number[] = []
+  editor.state.doc.descendants((node, pos) => {
+    if (node.type.name === IMAGE_NODE && node.attrs.src === src) out.push(pos)
+  })
+  return out
+}
+
+function imagesHandle(editor: Editor): InlineImagesHandle {
+  return {
+    insert: (src, alt) => {
+      // Mid-line, the image starts a new line, so plain-text copies (emails) don't run its name
+      // into the words before it.
+      const chain = editor.chain().focus()
+      if (editor.state.selection.$from.parentOffset > 0) chain.setHardBreak()
+      chain.insertContent({ type: IMAGE_NODE, attrs: { src, alt } }).run()
+    },
+    replaceSrc: (from, to) => {
+      const { tr } = editor.state
+      for (const pos of imagePositions(editor, from)) {
+        const node = tr.doc.nodeAt(pos)
+        if (node) tr.setNodeMarkup(pos, undefined, { ...node.attrs, src: to })
+      }
+      if (tr.docChanged) editor.view.dispatch(tr)
+    },
+    has: (src) => imagePositions(editor, src).length > 0,
+    remove: (src) => {
+      const { tr } = editor.state
+      // From the end, so earlier positions stay right.
+      for (const pos of imagePositions(editor, src).reverse()) {
+        const node = tr.doc.nodeAt(pos)
+        if (node) tr.delete(pos, pos + node.nodeSize)
+      }
+      if (tr.docChanged) editor.view.dispatch(tr)
+    },
+  }
+}
+
 /** The editor's Markdown, or '' when it holds nothing but an empty paragraph. */
 function markdownOf(editor: Editor): string {
   return editor.isEmpty ? '' : editor.getMarkdown()
@@ -117,6 +210,13 @@ type RichTextFieldProps = {
   /** Longest Markdown the API takes, in characters; past it the field shows an error. */
   maxLength?: number
   className?: string
+  /**
+   * Files pasted into the field. Without it, pasted files are ignored. Files dropped on the field
+   * go to the drop zone around it, with the caret moved to where they were dropped.
+   */
+  onFiles?: (files: File[]) => void
+  /** Lets the composer insert and update inline images. */
+  imagesRef?: Ref<InlineImagesHandle>
 }
 
 /**
@@ -139,6 +239,8 @@ export function RichTextField({
   errorMessage,
   maxLength,
   className,
+  onFiles,
+  imagesRef,
 }: RichTextFieldProps) {
   const { t } = useTranslation()
   const labelId = useId()
@@ -147,6 +249,11 @@ export function RichTextField({
   const [linkOpen, setLinkOpen] = useState(false)
   // What the field last reported, so a parent's own value (a reset) can be told apart from typing.
   const reported = useRef(value)
+  // The editor's options are made once (below), so they read the latest callback through a ref.
+  const filesHandler = useRef(onFiles)
+  useEffect(() => {
+    filesHandler.current = onFiles
+  }, [onFiles])
 
   // useEditor re-applies its options whenever one differs from the last render's, which would
   // reset the view on every keystroke; so they are made once. The placeholder is read here only:
@@ -169,6 +276,7 @@ export function RichTextField({
       Placeholder.configure({ placeholder: placeholder ?? '' }),
       Markdown,
       LinkShortcut.configure({ onOpen: () => setLinkOpen(true) }),
+      AttachmentImage,
     ],
     content: value,
     contentType: 'markdown',
@@ -177,9 +285,24 @@ export function RichTextField({
     shouldRerenderOnTransaction: false,
     editorProps: {
       attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-labelledby': labelId, class: 'rich-text' },
+      handlePaste: (_view, event) => {
+        const files = Array.from(event.clipboardData?.files ?? [])
+        if (files.length === 0 || !filesHandler.current) return false
+        filesHandler.current(files)
+        return true
+      },
+      // The drop zone around the field takes the files; here the caret moves to the drop point,
+      // so images land where they were dropped.
+      handleDrop: (view, event, _slice, moved) => {
+        if (moved || !event.dataTransfer?.files.length) return false
+        const at = view.posAtCoords({ left: event.clientX, top: event.clientY })
+        if (at) view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(at.pos))))
+        return false
+      },
     },
   }))
   const editor = useEditor(options)
+  useImperativeHandle(imagesRef, () => imagesHandle(editor), [editor])
 
   useEffect(() => {
     const update = () => {

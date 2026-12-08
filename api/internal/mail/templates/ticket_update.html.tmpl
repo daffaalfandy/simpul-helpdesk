@@ -18,6 +18,9 @@
       <div style="margin:0 0 18px;padding:14px 16px;border-left:3px solid {{color "primary"}};background:{{color "bg"}};border-radius:0 12px 12px 0">
         <p style="margin:0 0 6px;font-size:13px;color:{{color "muted"}}"><b style="color:{{color "ink"}}">{{.Author}}</b>{{if .FromSupport}} · Support team{{end}} · {{.Time}}</p>
         <div style="font-size:14.5px;line-height:1.6">{{.BodyHTML}}</div>
+        {{- if .Attachments}}
+        <p style="margin:8px 0 0;font-size:13px;color:{{color "muted"}}">{{text "quote.attachments" .Attachments}}</p>
+        {{- end}}
       </div>
       {{- else}}{{if and .Portal (eq .Main.Event "question")}}
       <p style="margin:0 0 18px;font-size:14.5px;line-height:1.5">{{text "question.fallback" nil}}</p>

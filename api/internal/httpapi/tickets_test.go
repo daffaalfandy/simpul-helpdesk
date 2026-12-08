@@ -826,6 +826,35 @@ func TestAttachments(t *testing.T) {
 	}
 }
 
+func TestInlineImages(t *testing.T) {
+	te := newTicketEnv(t)
+	inline := func(a gen.Attachment) string { return "![" + a.Filename + "](attachment:" + a.Id.String() + ")" }
+	shot := te.requester.attach(t, "shot.png")
+	notes := decode[gen.Attachment](t, te.requester.uploadFile("notes.txt", []byte("steps to reproduce")), http.StatusCreated)
+
+	withImages := func(body string, files ...uuid.UUID) gen.TicketInput {
+		in := incident(te.projectA, "Inline")
+		in.Description = body
+		if len(files) > 0 {
+			in.AttachmentIds = &files
+		}
+		return in
+	}
+	// Not attached, not an image, not an id: nothing is created and the uploads stay pending.
+	expectProblem(t, te.requester.do(http.MethodPost, "/tickets", withImages("See "+inline(shot))), http.StatusBadRequest, "invalid_inline_image")
+	expectProblem(t, te.requester.do(http.MethodPost, "/tickets", withImages(inline(notes), notes.Id)), http.StatusBadRequest, "invalid_inline_image")
+	expectProblem(t, te.requester.do(http.MethodPost, "/tickets", withImages("![x](attachment:nope)")), http.StatusBadRequest, "invalid_inline_image")
+
+	created := te.requester.report(t, withImages("The error:\n\n"+inline(shot), shot.Id, notes.Id))
+	if len(created.Attachments) != 2 || !strings.Contains(created.Description, "attachment:"+shot.Id.String()) {
+		t.Fatalf("ticket = %+v", created)
+	}
+
+	reply := te.agent.attach(t, "fixed.png")
+	expectProblem(t, te.agent.message(created.Key, gen.MessageVisibilityPublic, "Same as "+inline(shot), reply.Id), http.StatusBadRequest, "invalid_inline_image")
+	decode[gen.TicketMessage](t, te.agent.message(created.Key, gen.MessageVisibilityPublic, "Fixed now: "+inline(reply), reply.Id), http.StatusCreated)
+}
+
 func TestCatalogAndIntake(t *testing.T) {
 	te := newTicketEnv(t)
 	intake := decode[gen.Intake](t, te.requester.do(http.MethodGet, "/intake", nil), http.StatusOK)

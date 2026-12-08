@@ -201,18 +201,20 @@ func (q *Queries) DeleteOldNotifications(ctx context.Context, arg DeleteOldNotif
 }
 
 const getEmailQuote = `-- name: GetEmailQuote :one
-SELECT m.body, m.visibility, m.created_at, u.name AS author_name, u.role AS author_role
+SELECT m.body, m.visibility, m.created_at, u.name AS author_name, u.role AS author_role,
+       (SELECT count(*) FROM attachments a WHERE a.message_id = m.id)::int AS attachment_count
 FROM ticket_messages m
 JOIN users u ON u.id = m.author_id
 WHERE m.id = $1
 `
 
 type GetEmailQuoteRow struct {
-	Body       string
-	Visibility string
-	CreatedAt  time.Time
-	AuthorName string
-	AuthorRole string
+	Body            string
+	Visibility      string
+	CreatedAt       time.Time
+	AuthorName      string
+	AuthorRole      string
+	AttachmentCount int32
 }
 
 func (q *Queries) GetEmailQuote(ctx context.Context, id uuid.UUID) (GetEmailQuoteRow, error) {
@@ -224,6 +226,7 @@ func (q *Queries) GetEmailQuote(ctx context.Context, id uuid.UUID) (GetEmailQuot
 		&i.CreatedAt,
 		&i.AuthorName,
 		&i.AuthorRole,
+		&i.AttachmentCount,
 	)
 	return i, err
 }

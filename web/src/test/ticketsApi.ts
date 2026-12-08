@@ -739,6 +739,8 @@ export const ticketsHandlers = [
     const a: Attachment = { id: newId('a'), filename: 'upload', contentType: upload.type, sizeBytes: upload.size, createdAt: new Date().toISOString() }
     return HttpResponse.json(a, { status: 201 })
   }),
+  // A string body: jsdom's Blob can't stream.
+  http.get(`${API}/attachments/:id`, () => new HttpResponse('png bytes', { headers: { 'Content-Type': 'application/octet-stream' } })),
   http.get(`${API}/clients/:id/requesters`, ({ request, params }) => {
     const all = new URL(request.url).searchParams.get('includeSuspended') === 'true'
     return HttpResponse.json((tickets.requesters[String(params.id)] ?? []).filter((r) => all || r.status !== 'suspended'))

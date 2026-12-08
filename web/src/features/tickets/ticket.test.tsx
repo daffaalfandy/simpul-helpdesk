@@ -1,10 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { noDod, PROJECT_IDS, uatDod } from '../../test/projectsApi'
 import { renderApp } from '../../test/renderApp'
-import { writeRichText } from '../../test/richText'
+import { clipboardWith, writeRichText } from '../../test/richText'
 import { state, USERS } from '../../test/server'
 import { IDS } from '../../test/settingsApi'
 import { ticketDod, tickets } from '../../test/ticketsApi'
@@ -68,6 +68,28 @@ describe('agent ticket detail', () => {
       }),
     )
     expect(await screen.findByText('Ask Adi to revert')).toBeInTheDocument()
+  })
+
+  it('shows a pasted screenshot in the reply and sends it with the message', async () => {
+    const user = await open()
+    const editor = screen.getByRole('textbox', { name: 'Message to Hendra Gunawan' })
+    await writeRichText(user, editor, 'See the error:')
+    const png = () => new File(['png'], 'image.png', { type: 'image/png' })
+    fireEvent.paste(editor, { clipboardData: clipboardWith(png()) })
+    fireEvent.paste(editor, { clipboardData: clipboardWith(png()) })
+
+    const shots = await within(editor).findAllByRole('img', { name: /^pasted-image-\d{8}-\d{6}\.png$/ })
+    expect(shots).toHaveLength(2)
+    await waitFor(() => expect(screen.queryByText('Uploading…')).not.toBeInTheDocument())
+    // Removing the file takes its picture out of the text too.
+    await user.click(screen.getAllByRole('button', { name: /^Remove pasted-image-/ })[1] as HTMLElement)
+    await waitFor(() => expect(within(editor).getAllByRole('img')).toHaveLength(1))
+
+    await user.click(screen.getByRole('button', { name: 'Send reply' }))
+    await waitFor(() => expect(lastRequest('POST', '/tickets/HD-24871/messages')).toBeDefined())
+    const sent = lastRequest('POST', '/tickets/HD-24871/messages')?.body as { body: string; attachmentIds: string[] }
+    expect(sent.attachmentIds).toHaveLength(1)
+    expect(sent.body).toMatch(new RegExp(`^See the error:(\\\\| {2})?\\n!\\[pasted-image-[\\d-]+\\.png\\]\\(attachment:${sent.attachmentIds[0]}\\)$`))
   })
 
   it('changes status with the hint shown', async () => {

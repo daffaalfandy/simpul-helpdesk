@@ -1,5 +1,5 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { Priority, Ticket, TicketChannel, TicketType } from '../../api/client'
@@ -10,7 +10,8 @@ import { FormDialog } from '../../components/Dialog'
 import { Dropdown } from '../../components/Dropdown'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { OptionCard, OptionCardGroup } from '../../components/OptionCard'
-import { RichTextField } from '../../components/RichTextField'
+import { FileDropZone } from '../../components/FileDropZone'
+import { RichTextField, type InlineImagesHandle } from '../../components/RichTextField'
 import { TextInput } from '../../components/TextInput'
 import { MAX_DESCRIPTION_LENGTH } from '../../lib/constants'
 import { megabytesOf } from '../../lib/files'
@@ -40,7 +41,9 @@ export function LogTicketDialog({ onClose, onCreated }: LogTicketDialogProps) {
   const { data: clients } = useSuspenseQuery(clientsQueryOptions)
   const { data: policy } = useSuspenseQuery(attachmentPolicyQueryOptions)
   const create = useCreateTicket()
-  const uploads = useAttachmentUploads(policy)
+  const images = useRef<InlineImagesHandle>(null)
+  const uploads = useAttachmentUploads(policy, images)
+  const addFiles = (files: File[]) => uploads.add(files, { asImages: true })
 
   const [clientId, setClientId] = useState<string | null>(clients.length === 1 ? (clients[0]?.id ?? null) : null)
   const [requesterId, setRequesterId] = useState<string | null>(null)
@@ -208,26 +211,35 @@ export function LogTicketDialog({ onClose, onCreated }: LogTicketDialogProps) {
         isInvalid={submitted && missing.subject}
         errorMessage={t('agent.logTicket.errors.subject')}
       />
-      <RichTextField
-        label={t('agent.logTicket.details')}
-        placeholder={t('agent.logTicket.detailsPlaceholder')}
-        rows={DETAILS_ROWS}
-        value={details}
-        onChange={setDetails}
-        maxLength={MAX_DESCRIPTION_LENGTH}
-        isRequired
-        isInvalid={submitted && missing.details}
-        errorMessage={t('agent.logTicket.errors.details')}
-      />
-      <AttachmentPicker
-        items={uploads.items}
-        onSelect={uploads.add}
-        onRemove={uploads.remove}
-        onRetry={uploads.retry}
-        accept={policy.extensions}
-        buttonLabel={t('attach.button')}
-        hint={t('attach.hint', { max: megabytesOf(policy.maxBytes) })}
-      />
+      <FileDropZone
+        label={t('attach.dropLabel')}
+        dropHint={t('attach.dropHint')}
+        onDropFiles={addFiles}
+        className="flex flex-col gap-5 rounded-lg"
+      >
+        <RichTextField
+          label={t('agent.logTicket.details')}
+          placeholder={t('agent.logTicket.detailsPlaceholder')}
+          rows={DETAILS_ROWS}
+          value={details}
+          onChange={setDetails}
+          maxLength={MAX_DESCRIPTION_LENGTH}
+          isRequired
+          isInvalid={submitted && missing.details}
+          errorMessage={t('agent.logTicket.errors.details')}
+          onFiles={addFiles}
+          imagesRef={images}
+        />
+        <AttachmentPicker
+          items={uploads.items}
+          onSelect={(files) => uploads.add(files)}
+          onRemove={uploads.remove}
+          onRetry={uploads.retry}
+          accept={policy.extensions}
+          buttonLabel={t('attach.button')}
+          hint={t('attach.hint', { max: megabytesOf(policy.maxBytes) })}
+        />
+      </FileDropZone>
       {submitted && uploads.isBlocking && <p className="text-xs font-semibold text-danger">{t('attach.waitForUploads')}</p>}
     </FormDialog>
   )

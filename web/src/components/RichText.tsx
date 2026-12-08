@@ -1,12 +1,14 @@
 import { Component, type ReactNode } from 'react'
-import Markdown, { type Components } from 'react-markdown'
+import Markdown, { defaultUrlTransform, type Components, type UrlTransform } from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
 
+import { isAttachmentSrc } from '../lib/inlineImages'
 import { cx } from '../lib/text'
 import { isSafeHref } from '../lib/links'
 import { isTooComplex } from '../lib/richTextLimits'
 import { ExternalLink } from './ExternalLink'
+import { InlineImage } from './InlineImage'
 
 /** The parts of an mdast node this file reads. */
 type MdNode = { type: string; value?: string; children?: MdNode[] }
@@ -65,8 +67,14 @@ function components(tone: RichTextTone): Components {
         </ExternalLink>
       )
     },
-    // Images are never loaded (no tracking pixels; files travel as attachments): the alt text stays.
-    img: ({ alt }) => (alt ? <span>{alt}</span> : null),
+    // Only the message's own attachments show as pictures. Other images are never loaded (no
+    // tracking pixels): their alt text stays.
+    img: ({ src, alt }) =>
+      typeof src === 'string' && isAttachmentSrc(src) ? (
+        <InlineImage src={src} alt={alt ?? ''} opensFullSize />
+      ) : alt ? (
+        <span>{alt}</span>
+      ) : null,
     // Headings come from pasted or AI-written text; inside a message they read as bold lines.
     h1: heading,
     h2: heading,
@@ -82,6 +90,9 @@ function components(tone: RichTextTone): Components {
     ),
   }
 }
+
+/** Keeps `attachment:` image sources, which react-markdown's default would drop. */
+const urlTransform: UrlTransform = (url, key) => (key === 'src' && isAttachmentSrc(url) ? url : defaultUrlTransform(url))
 
 const componentsByTone: Record<RichTextTone, Components> = {
   default: components('default'),
@@ -130,7 +141,7 @@ export function RichText({ markdown, tone = 'default', className }: RichTextProp
         <PlainText markdown={markdown} />
       ) : (
         <FormattingBoundary key={markdown} markdown={markdown}>
-          <Markdown remarkPlugins={remarkPlugins} components={componentsByTone[tone]}>
+          <Markdown remarkPlugins={remarkPlugins} components={componentsByTone[tone]} urlTransform={urlTransform}>
             {markdown}
           </Markdown>
         </FormattingBoundary>

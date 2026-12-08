@@ -56,6 +56,12 @@ const (
 	ctPPT  = "application/vnd.ms-powerpoint"
 )
 
+// inlineImageTypes are the stored types a description or message can show in its text.
+var inlineImageTypes = []string{ctPNG, ctJPEG, ctGIF, ctWebP}
+
+// IsInlineImage reports whether an attachment of this stored type can show in the text.
+func IsInlineImage(contentType string) bool { return slices.Contains(inlineImageTypes, contentType) }
+
 // oleMagic starts legacy Office files (.doc, .xls, .ppt). http.DetectContentType has no
 // signature for them.
 var oleMagic = []byte("\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1")

@@ -1127,14 +1127,19 @@
   "attach": {
     "button": "Attach file",
     "buttonLong": "Attach screenshot or file",
-    "hint": "Max {{max}} MB · don't attach ID cards or citizen data",
+    "hint": "Drop files or paste a screenshot · Max {{max}} MB · don't attach ID cards or citizen data",
     "uploading": "Uploading…",
     "tooLarge": "Larger than {{max}} MB",
     "typeNotAllowed": "This file type isn't allowed",
     "tooMany": "Up to {{max}} files per message",
     "removeLabel": "Remove {{name}}",
     "retryLabel": "Upload {{name}} again",
-    "waitForUploads": "Wait for the files to finish uploading, or remove the ones that failed."
+    "waitForUploads": "Wait for the files to finish uploading, or remove the ones that failed.",
+    "dropLabel": "Drop files to attach",
+    "dropHint": "Drop to attach. Images show in the text.",
+    "imageLoading": "Loading {{name}}",
+    "imageUnavailable": "{{name}} can't be shown",
+    "openImage": "Open {{name}} full size"
   },
   "editor": {
     "toolbar": "Formatting",

@@ -9,3 +9,8 @@ export async function writeRichText(user: UserEvent, editor: HTMLElement, text: 
   await user.click(editor)
   await user.paste(text)
 }
+
+/** Clipboard contents of a pasted file, as ProseMirror reads them. */
+export function clipboardWith(...files: File[]) {
+  return { files, types: ['Files'], items: [], getData: () => '' }
+}

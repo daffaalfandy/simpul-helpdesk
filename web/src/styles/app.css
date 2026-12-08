@@ -248,6 +248,12 @@
     overflow-wrap: break-word;
   }
 
+  /* An inline image starts its own line already: the line break written before it (for plain
+     text and email) would add an empty line. */
+  .rich-text br:has(+ [data-inline-image]) {
+    display: none;
+  }
+
   .rich-text > * + *,
   .rich-text li + li,
   .rich-text li > * + *,

@@ -121,7 +121,11 @@ func (s *Service) Create(ctx context.Context, p *auth.Principal, in CreateInput)
 		if err != nil {
 			return err
 		}
-		if _, err := s.linkAttachments(ctx, tx.Q, p.UserID, created.ID, nil, in.AttachmentIDs); err != nil {
+		linked, err := s.linkAttachments(ctx, tx.Q, p.UserID, created.ID, nil, in.AttachmentIDs)
+		if err != nil {
+			return err
+		}
+		if err := checkInlineImages(in.Description, linked); err != nil {
 			return err
 		}
 		data := map[string]any{

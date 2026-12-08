@@ -16,6 +16,7 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/audit"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/auth"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/db"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/richtext"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/storage"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/store"
 )
@@ -179,6 +180,22 @@ func (s *Service) linkAttachments(ctx context.Context, q *db.Queries, uploader, 
 	}
 	slices.SortFunc(out, func(a, b Attachment) int { return a.CreatedAt.Compare(b.CreatedAt) })
 	return out, nil
+}
+
+// checkInlineImages makes sure every image body shows inline is one of the attachments linked
+// with it, and an image.
+func checkInlineImages(body string, linked []Attachment) error {
+	refs, ok := richtext.ImageRefs(body)
+	if !ok {
+		return errInvalidInlineImage()
+	}
+	for _, id := range refs {
+		i := slices.IndexFunc(linked, func(a Attachment) bool { return a.ID == id })
+		if i < 0 || !IsInlineImage(linked[i].ContentType) {
+			return errInvalidInlineImage()
+		}
+	}
+	return nil
 }
 
 // dedupeAttachments drops repeated IDs and enforces the per-message limit.

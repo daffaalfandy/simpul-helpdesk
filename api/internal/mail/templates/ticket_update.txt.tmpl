@@ -9,6 +9,9 @@ Status: {{status .Main.StatusFrom .Portal}} → {{status .Main.StatusTo .Portal}
 {{with .Quote}}
 {{.Author}}{{if .FromSupport}} · Support team{{end}} · {{.Time}}
 {{.Body}}
+{{- if .Attachments}}
+({{template "quote.attachments" .Attachments}})
+{{- end}}
 {{else}}{{if and .Portal (eq .Main.Event "question")}}
 {{template "question.fallback"}}
 {{end}}{{end}}

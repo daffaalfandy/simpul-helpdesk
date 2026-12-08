@@ -2,6 +2,7 @@ package mcpserver
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 	"unicode"
@@ -9,6 +10,7 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/apperr"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/clients"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/dod"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/richtext"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/slaengine"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/ticket"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/tickets"
@@ -42,6 +44,15 @@ const (
 	paragraphSeparator = '\u2029'
 	space              = ' '
 )
+
+// inlineImage matches an image a description or message shows in its text (richtext.ImageRefs).
+var inlineImage = regexp.MustCompile(`!\[([^\]]*)\]\(` + regexp.QuoteMeta(richtext.AttachmentScheme) + `([0-9a-fA-F-]+)\)`)
+
+// inlineImageNote replaces an inline image: the model reads it with read_attachment.
+const inlineImageNote = "[image ${1}: " + toolAttachment + " id ${2}]"
+
+// withImageNotes rewrites the inline images in a body so the model knows how to see them.
+func withImageNotes(body string) string { return inlineImage.ReplaceAllString(body, inlineImageNote) }
 
 func at(t time.Time) string { return t.UTC().Format(timeLayout) }
 
@@ -113,11 +124,11 @@ func renderTicket(t tickets.Ticket, msgs []tickets.Message, link string) string 
 	if t.DoD != nil {
 		fmt.Fprintf(&b, "- Definition of Done: %s\n", doneness(t.DoD))
 	}
-	fmt.Fprintf(&b, "\n## Description\n\n%s\n", quoted(t.Description))
+	fmt.Fprintf(&b, "\n## Description\n\n%s\n", quoted(withImageNotes(t.Description)))
 	writeAttachments(&b, t.Attachments)
 	fmt.Fprintf(&b, "\n## Conversation (%d messages, oldest first)\n", len(msgs))
 	for _, m := range msgs {
-		fmt.Fprintf(&b, "\n### %s, %s\n\n%s\n", messageHeading(m), at(m.CreatedAt), quoted(m.Body))
+		fmt.Fprintf(&b, "\n### %s, %s\n\n%s\n", messageHeading(m), at(m.CreatedAt), quoted(withImageNotes(m.Body)))
 		writeAttachments(&b, m.Attachments)
 	}
 	return b.String()

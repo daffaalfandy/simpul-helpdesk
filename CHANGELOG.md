@@ -7,6 +7,12 @@ All notable changes to SimDesk are listed here. The format follows [Keep a Chang
 ### Added
 
 - Contributing guide, code of conduct, security policy and this changelog.
+- Ticket descriptions and messages take dropped files, and pasted or dropped screenshots show in the text. Emails say how many attachments a message has instead of showing them; the MCP server names inline images so a model can read them with `read_attachment`.
+- Holidays can be imported from a CSV file (date and name per line), with a preview of what each row adds or renames.
+
+### Changed
+
+- UAT auto-approve can wait 1, 2, 3, 4 or 5 working days (was 3 or 5), or never.
 
 ## [1.0.0] - 2026-11-23
 

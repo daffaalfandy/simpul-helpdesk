@@ -38,6 +38,10 @@ func errInvalidAttachment() error {
 	return apperr.Invalid(apperr.CodeInvalidAttachment, "One of the files is no longer available", "Upload it again.")
 }
 
+func errInvalidInlineImage() error {
+	return apperr.Invalid(apperr.CodeInvalidInlineImage, "An image in the text isn't one of this message's attached images", "")
+}
+
 func errTooManyAttachments() error {
 	return apperr.Invalid(apperr.CodeTooManyAttachments, "Too many files", "")
 }

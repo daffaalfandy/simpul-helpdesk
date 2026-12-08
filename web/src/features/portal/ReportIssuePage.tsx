@@ -15,7 +15,8 @@ import { Dropdown } from '../../components/Dropdown'
 import { EmptyState } from '../../components/EmptyState'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { OptionCard, OptionCardGroup } from '../../components/OptionCard'
-import { RichTextField } from '../../components/RichTextField'
+import { FileDropZone } from '../../components/FileDropZone'
+import { RichTextField, type InlineImagesHandle } from '../../components/RichTextField'
 import { TextInput } from '../../components/TextInput'
 import { DATE_LOCALE } from '../../i18n/locale'
 import { MAX_DESCRIPTION_LENGTH, paths } from '../../lib/constants'
@@ -110,7 +111,9 @@ function ReportFormFields({ intake, types, onCreated }: ReportFormFieldsProps) {
   const { t } = useTranslation()
   const { data: policy } = useSuspenseQuery(attachmentPolicyQueryOptions)
   const create = useCreateTicket()
-  const uploads = useAttachmentUploads(policy)
+  const images = useRef<InlineImagesHandle>(null)
+  const uploads = useAttachmentUploads(policy, images)
+  const addFiles = (files: File[]) => uploads.add(files, { asImages: true })
 
   const [type, setType] = useState<TicketType>(types[0] ?? 'incident')
   const [subject, setSubject] = useState('')
@@ -227,28 +230,37 @@ function ReportFormFields({ intake, types, onCreated }: ReportFormFieldsProps) {
             isInvalid={submitted && missing.priority}
           />
 
-          <RichTextField
-            label={t('portal.new.details')}
-            placeholder={t('portal.new.detailsPlaceholder')}
-            size="lg"
-            value={details}
-            onChange={setDetails}
-            maxLength={MAX_DESCRIPTION_LENGTH}
-            isRequired
-            isInvalid={submitted && missing.details}
-            errorMessage={t('portal.new.errors.details')}
-          />
+          <FileDropZone
+            label={t('attach.dropLabel')}
+            dropHint={t('attach.dropHint')}
+            onDropFiles={addFiles}
+            className="flex flex-col gap-6 rounded-lg"
+          >
+            <RichTextField
+              label={t('portal.new.details')}
+              placeholder={t('portal.new.detailsPlaceholder')}
+              size="lg"
+              value={details}
+              onChange={setDetails}
+              maxLength={MAX_DESCRIPTION_LENGTH}
+              isRequired
+              isInvalid={submitted && missing.details}
+              errorMessage={t('portal.new.errors.details')}
+              onFiles={addFiles}
+              imagesRef={images}
+            />
 
-          <AttachmentPicker
-            items={uploads.items}
-            onSelect={uploads.add}
-            onRemove={uploads.remove}
-            onRetry={uploads.retry}
-            accept={policy.extensions}
-            buttonLabel={t('attach.buttonLong')}
-            hint={t('attach.hint', { max: megabytesOf(policy.maxBytes) })}
-            variant="dashed"
-          />
+            <AttachmentPicker
+              items={uploads.items}
+              onSelect={(files) => uploads.add(files)}
+              onRemove={uploads.remove}
+              onRetry={uploads.retry}
+              accept={policy.extensions}
+              buttonLabel={t('attach.buttonLong')}
+              hint={t('attach.hint', { max: megabytesOf(policy.maxBytes) })}
+              variant="dashed"
+            />
+          </FileDropZone>
           {submitted && uploads.isBlocking && <p className="text-xs font-semibold text-danger">{t('attach.waitForUploads')}</p>}
 
           <ErrorAlert error={create.error} />

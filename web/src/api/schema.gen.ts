@@ -1232,7 +1232,8 @@ export interface paths {
          *     project (`invalid_project` otherwise). The ticket keeps a copy of that project's SLA. Error codes are `invalid_subject`, `invalid_description`,
          *     `text_too_complex` (more table cells or deeper nesting than rich text allows), `invalid_project`, `invalid_catalog_item`, `client_has_no_project`, `client_required`,
          *     `client_not_found`, `invalid_requester`, `invalid_channel`, `invalid_assignee`,
-         *     `invalid_attachment` and `too_many_attachments`.
+         *     `invalid_attachment`, `too_many_attachments` and `invalid_inline_image` (an image in the
+         *     description that isn't one of its attached images).
          */
         post: operations["createTicket"];
         delete?: never;
@@ -1285,7 +1286,8 @@ export interface paths {
         /**
          * Reply, or add an internal note (staff)
          * @description A requester asking for `internal` gets 403. Error codes are `invalid_message`,
-         *     `text_too_complex` (more table cells or deeper nesting than rich text allows), `invalid_attachment`, `too_many_attachments` and `ticket_closed` (409).
+         *     `text_too_complex` (more table cells or deeper nesting than rich text allows), `invalid_attachment`, `too_many_attachments`, `invalid_inline_image` (an image in the body
+         *     that isn't one of its attached images) and `ticket_closed` (409).
          */
         post: operations["createTicketMessage"];
         delete?: never;
@@ -3002,6 +3004,7 @@ export interface components {
             type: components["schemas"]["TicketType"];
             priority: components["schemas"]["Priority"];
             subject: string;
+            /** @description Markdown. `![name](attachment:<id>)` shows one of `attachmentIds` (an image) in the text. */
             description: string;
             /**
              * Format: uuid
@@ -3044,6 +3047,7 @@ export interface components {
         };
         TicketMessageInput: {
             visibility: components["schemas"]["MessageVisibility"];
+            /** @description Markdown. `![name](attachment:<id>)` shows one of `attachmentIds` (an image) in the text. */
             body: string;
             attachmentIds?: string[];
         };

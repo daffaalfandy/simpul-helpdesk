@@ -209,6 +209,24 @@ func TestQuestionRenders(t *testing.T) {
 	if !strings.Contains(msg.Text, "Which office?") || strings.Contains(msg.Text+msg.HTML, fallback) {
 		t.Errorf("quoted question:\n%s", msg.Text)
 	}
+	if strings.Contains(msg.Text+msg.HTML, "attachment") {
+		t.Errorf("attachments line without attachments:\n%s", msg.Text)
+	}
+
+	// Emails don't carry files or inline images: they say where to find them.
+	for n, want := range map[int]string{
+		1: "This message has 1 attachment. Open the ticket to see it.",
+		3: "This message has 3 attachments. Open the ticket to see them.",
+	} {
+		data.Quote.Attachments = n
+		msg, err = Render(TemplateTicketUpdate, "hendra@example.test", "Hendra", data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(msg.Text, want) || !strings.Contains(msg.HTML, want) {
+			t.Errorf("%d attachments:\n%s", n, msg.Text)
+		}
+	}
 }
 
 func TestCodeActivityRenders(t *testing.T) {

@@ -90,6 +90,9 @@ type QuoteData struct {
 	Time        string
 	Body        string            // the message as plain text (richtext.Text), for the text email
 	BodyHTML    htmltemplate.HTML // the message rendered by richtext.HTML, for the HTML email
+	// Attachments counts the message's files. Emails don't carry them (or show inline images):
+	// they point to the ticket instead.
+	Attachments int
 }
 
 // TicketUpdateData fills the ticket_update template: one user's grouped changes to one ticket.

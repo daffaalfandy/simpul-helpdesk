@@ -209,7 +209,8 @@ WHERE t.id = ANY(@ticket_ids::uuid[]);
 SELECT id, name FROM users WHERE id = ANY(@ids::uuid[]);
 
 -- name: GetEmailQuote :one
-SELECT m.body, m.visibility, m.created_at, u.name AS author_name, u.role AS author_role
+SELECT m.body, m.visibility, m.created_at, u.name AS author_name, u.role AS author_role,
+       (SELECT count(*) FROM attachments a WHERE a.message_id = m.id)::int AS attachment_count
 FROM ticket_messages m
 JOIN users u ON u.id = m.author_id
 WHERE m.id = @id;
