@@ -1731,16 +1731,12 @@
     },
     "autoApproveLabel": "Auto-approve if no answer",
     "autoApprove": {
-      "0": {
+      "never": {
         "label": "Never",
         "hint": "Wait for the client to answer"
       },
-      "3": {
-        "label": "After 3 working days"
-      },
-      "5": {
-        "label": "After 5 working days"
-      }
+      "after_one": "After {{count}} working day",
+      "after_other": "After {{count}} working days"
     },
     "doneMeans": "Done means:",
     "sentence": "{{conditions}}.",

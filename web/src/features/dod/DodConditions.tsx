@@ -8,7 +8,7 @@ import { Dropdown } from '../../components/Dropdown'
 import { TextInput } from '../../components/TextInput'
 import { MAX_BRANCH_LENGTH } from '../../lib/constants'
 import { cx } from '../../lib/text'
-import { AUTO_APPROVE_DAYS, doneMeans, flowSteps } from './labels'
+import { AUTO_APPROVE_DAYS, AUTO_APPROVE_NEVER, doneMeans, flowSteps } from './labels'
 
 /** "Done means: …" and the status flow, as the Projects mock draws them under the conditions. */
 export function DodPreview({ dod }: { dod: DodConfig }) {
@@ -93,8 +93,8 @@ export function DodConditions({ dod, onChange, legend, hasRepository, branchInva
             label={t('dod.autoApproveLabel')}
             options={AUTO_APPROVE_DAYS.map((d) => ({
               id: `${d}`,
-              label: t(`dod.autoApprove.${d}.label`),
-              description: t(`dod.autoApprove.${d}.hint`, { defaultValue: '' }) || undefined,
+              label: d === AUTO_APPROVE_NEVER ? t('dod.autoApprove.never.label') : t('dod.autoApprove.after', { count: d }),
+              description: d === AUTO_APPROVE_NEVER ? t('dod.autoApprove.never.hint') : undefined,
             }))}
             value={`${dod.uat.autoApproveWorkingDays}`}
             onChange={(days) => set({ uat: { ...dod.uat, autoApproveWorkingDays: Number(days) as AutoApproveDays } })}

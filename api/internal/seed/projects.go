@@ -76,11 +76,11 @@ func fastSLA() sla.ProjectSLA {
 }
 
 var demoProjects = []project{
-	{RequesterClient, projectEOffice, "Letters, dispositions, archives", fastSLA(), codeAndUATDoD(dod.AutoApproveThreeDays)},
+	{RequesterClient, projectEOffice, "Letters, dispositions, archives", fastSLA(), codeAndUATDoD(dod.DefaultAutoApproveDays)},
 	{RequesterClient, projectWebsite, "Public website", sla.DefaultProjectSLA(), dod.None()},
 	{RequesterClient, projectEmail, "Mailboxes and accounts", sla.DefaultProjectSLA(), dod.None()},
 	{clientBatam, projectNetwork, "Internet, Wi-Fi, remote access", sla.DefaultProjectSLA(), confirmDoD()},
-	{clientBatam, projectFinanceApps, "Budgeting and finance systems", sla.DefaultProjectSLA(), uatDoD(dod.AutoApproveFiveDays)},
+	{clientBatam, projectFinanceApps, "Budgeting and finance systems", sla.DefaultProjectSLA(), uatDoD(dod.MaxAutoApproveDays)},
 	{clientRiau, projectSIPD, "Regional budgeting and finance (SIPD)", sla.DefaultProjectSLA(), dod.None()},
 	{clientBintan, projectBintanWeb, "Public website", sla.DefaultProjectSLA(), dod.None()},
 	{clientPANRB, projectGeneral, "Day-to-day IT support", sla.DefaultProjectSLA(), confirmDoD()},

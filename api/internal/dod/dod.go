@@ -58,17 +58,25 @@ func (i Item) Valid() bool { return slices.Contains(Items, i) }
 
 // Auto-approve choices on the project's UAT condition, in working days (Projects mock).
 const (
-	AutoApproveNever     = 0 // wait for the client's answer however long it takes
-	AutoApproveThreeDays = 3
-	AutoApproveFiveDays  = 5
+	AutoApproveNever = 0 // wait for the client's answer however long it takes
+	// MaxAutoApproveDays is the longest wait a project can choose; any whole number of working
+	// days from 1 up to it is allowed.
+	MaxAutoApproveDays = 5
 	// DefaultAutoApproveDays is the UAT setting a new project starts with (HANDOFF §7).
-	DefaultAutoApproveDays = AutoApproveThreeDays
+	DefaultAutoApproveDays = 3
 	// RequesterConfirmsAutoDays is when a requester's confirmation is assumed (Projects mock).
 	RequesterConfirmsAutoDays = 3
 )
 
-// AutoApproveDayOptions lists the auto-approve choices in order.
-var AutoApproveDayOptions = []int{AutoApproveNever, AutoApproveThreeDays, AutoApproveFiveDays}
+// AutoApproveDayOptions lists the auto-approve choices in order: never, then 1 to
+// MaxAutoApproveDays working days.
+var AutoApproveDayOptions = func() []int {
+	out := make([]int, 0, MaxAutoApproveDays+1)
+	for d := AutoApproveNever; d <= MaxAutoApproveDays; d++ {
+		out = append(out, d)
+	}
+	return out
+}()
 
 // Source says where a ticket's Definition of Done comes from.
 type Source string
@@ -135,7 +143,7 @@ func (c Config) JSON() []byte {
 }
 
 var (
-	ErrAutoApproveDays = errors.New("auto-approve must be never, 3 or 5 working days")
+	ErrAutoApproveDays = errors.New("auto-approve must be never or 1 to 5 working days")
 	ErrInvalidBranch   = errors.New("enter a valid branch name, such as main")
 	ErrNeedsRepository = errors.New("code reaching a branch needs a repository linked to the project")
 )

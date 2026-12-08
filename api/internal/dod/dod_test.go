@@ -57,7 +57,7 @@ func onBranch(name string) func(*Config) {
 
 // TestStorageFormat pins the JSON stored in projects.dod_config and ticket_dod_overrides.
 func TestStorageFormat(t *testing.T) {
-	full := with(onBranch("main"), uat(AutoApproveFiveDays), confirms)
+	full := with(onBranch("main"), uat(MaxAutoApproveDays), confirms)
 	got, err := json.Marshal(full)
 	if err != nil {
 		t.Fatal(err)
@@ -79,14 +79,14 @@ func TestStorageFormat(t *testing.T) {
 	}
 	// JSON stored before 10b has no code_on_branch: the condition is off.
 	stored := `{"uat":{"enabled":true,"auto_approve_working_days":3},"requester_confirms":false}`
-	if c, err := Parse([]byte(stored)); err != nil || c != with(uat(AutoApproveThreeDays)) || c.CodeOnBranch.Enabled {
+	if c, err := Parse([]byte(stored)); err != nil || c != with(uat(DefaultAutoApproveDays)) || c.CodeOnBranch.Enabled {
 		t.Fatalf("10a JSON = %+v, %v", c, err)
 	}
 	// JSON stored before the code conditions went still reads; the old code keys are dropped and
 	// don't turn the branch condition on.
 	old := `{"merged":{"enabled":true,"branch":"release/*"},"ci_passed":true,"deployed_production":false,` +
 		`"uat":{"enabled":true,"auto_approve_working_days":3},"requester_confirms":false}`
-	if c, err := Parse([]byte(old)); err != nil || c != with(uat(AutoApproveThreeDays)) {
+	if c, err := Parse([]byte(old)); err != nil || c != with(uat(DefaultAutoApproveDays)) {
 		t.Fatalf("old JSON = %+v, %v", c, err)
 	}
 }
@@ -112,8 +112,11 @@ func TestValidate(t *testing.T) {
 	}{
 		{"nothing", None(), false, nil},
 		{"both client checks", with(uat(AutoApproveNever), confirms), false, nil},
-		{"four days", with(uat(4)), false, ErrAutoApproveDays},
-		{"days checked while UAT is off", with(func(c *Config) { c.UAT.AutoApproveWorkingDays = 4 }), false, ErrAutoApproveDays},
+		{"one day", with(uat(1)), false, nil},
+		{"four days", with(uat(4)), false, nil},
+		{"six days", with(uat(MaxAutoApproveDays + 1)), false, ErrAutoApproveDays},
+		{"negative days", with(uat(-1)), false, ErrAutoApproveDays},
+		{"days checked while UAT is off", with(func(c *Config) { c.UAT.AutoApproveWorkingDays = MaxAutoApproveDays + 1 }), false, ErrAutoApproveDays},
 		{"code on main", with(onBranch("main"), uat(3)), true, nil},
 		{"code without a repository", with(onBranch("main")), false, ErrNeedsRepository},
 		{"no branch", with(onBranch("")), true, ErrInvalidBranch},
@@ -330,11 +333,12 @@ func TestAutoApproveDays(t *testing.T) {
 	}{
 		{"no client check", None(), 0, false, false},
 		{"UAT never", with(uat(AutoApproveNever)), 0, false, true},
-		{"UAT three days", with(uat(AutoApproveThreeDays)), 3, true, true},
-		{"UAT five days", with(uat(AutoApproveFiveDays)), 5, true, true},
+		{"UAT one day", with(uat(1)), 1, true, true},
+		{"UAT three days", with(uat(DefaultAutoApproveDays)), 3, true, true},
+		{"UAT five days", with(uat(MaxAutoApproveDays)), 5, true, true},
 		{"requester confirms", with(confirms), RequesterConfirmsAutoDays, true, true},
 		{"UAT decides over the confirmation", with(uat(AutoApproveNever), confirms), 0, false, true},
-		{"UAT five days with the confirmation", with(uat(AutoApproveFiveDays), confirms), 5, true, true},
+		{"UAT five days with the confirmation", with(uat(MaxAutoApproveDays), confirms), 5, true, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

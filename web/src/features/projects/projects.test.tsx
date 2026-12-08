@@ -131,7 +131,15 @@ describe('projects', () => {
 
     await user.click(within(dodCard()).getByRole('checkbox', { name: /Requester confirms it's fixed/ }))
     await user.click(within(dodCard()).getByRole('button', { name: /Auto-approve if no answer/ }))
-    await user.click(await screen.findByRole('option', { name: /Never/ }))
+    expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual([
+      expect.stringMatching(/^Never/),
+      'After 1 working day',
+      'After 2 working days',
+      'After 3 working days',
+      'After 4 working days',
+      'After 5 working days',
+    ])
+    await user.click(screen.getByRole('option', { name: /Never/ }))
     expect(dodCard()).toHaveTextContent('Done means: the client approves UAT and the requester confirms it is fixed.')
     await user.click(within(dodCard()).getByRole('checkbox', { name: /Let agents set a different DoD/ }))
     await user.click(within(dodCard()).getByRole('button', { name: 'Save DoD' }))

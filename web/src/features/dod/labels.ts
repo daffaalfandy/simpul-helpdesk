@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next'
 
 import type { AutoApproveDays, DodConfig, DodItem } from '../../api/client'
 
-export const AUTO_APPROVE_DAYS: readonly AutoApproveDays[] = [0, 3, 5]
+export const AUTO_APPROVE_DAYS: readonly AutoApproveDays[] = [0, 1, 2, 3, 4, 5]
 /** UAT's "Never" choice: the ticket waits for the client's answer however long it takes. */
 export const AUTO_APPROVE_NEVER: AutoApproveDays = 0
 

@@ -2138,7 +2138,7 @@ export interface components {
          * @description Working days a ticket waits In UAT before the test is approved automatically; 0 never.
          * @enum {integer}
          */
-        AutoApproveDays: 0 | 3 | 5;
+        AutoApproveDays: 0 | 1 | 2 | 3 | 4 | 5;
         DodUat: {
             enabled: boolean;
             autoApproveWorkingDays: components["schemas"]["AutoApproveDays"];

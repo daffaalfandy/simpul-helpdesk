@@ -161,9 +161,9 @@ func TestProjectDoD(t *testing.T) {
 	decode[gen.Project](t, sup.do(http.MethodPut, path, gen.ProjectDodInput{Dod: next, AllowTicketOverride: false}), http.StatusOK)
 
 	days := next
-	days.Uat.AutoApproveWorkingDays = 4
+	days.Uat.AutoApproveWorkingDays = dod.MaxAutoApproveDays + 1
 	if rec := sup.do(http.MethodPut, path, gen.ProjectDodInput{Dod: days}); rec.Code != http.StatusBadRequest {
-		t.Fatalf("4 days: %d", rec.Code)
+		t.Fatalf("%d days: %d", days.Uat.AutoApproveWorkingDays, rec.Code)
 	}
 	expectProblem(t, e.as(auth.RoleAgent).do(http.MethodPut, path, gen.ProjectDodInput{Dod: next}), http.StatusForbidden, apperr.CodeForbidden)
 

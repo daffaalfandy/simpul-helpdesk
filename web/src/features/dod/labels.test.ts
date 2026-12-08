@@ -20,6 +20,9 @@ describe('Definition of Done labels', () => {
   it('writes the sentence and the flow', () => {
     const c = with_({ uat: { enabled: true, autoApproveWorkingDays: 3 } })
     expect(doneMeans(t, c, 'en')).toBe('the client approves UAT (auto-approved after 3 working days).')
+    expect(doneMeans(t, with_({ uat: { enabled: true, autoApproveWorkingDays: 1 } }), 'en')).toBe(
+      'the client approves UAT (auto-approved after 1 working day).',
+    )
     expect(flowSteps(t, c)).toEqual(['In progress', 'In UAT', 'Resolved'])
     expect(flowSteps(t, with_({ requesterConfirms: true }))).toEqual(['In progress', 'Awaiting confirmation', 'Resolved'])
     expect(doneMeans(t, noDod, 'en')).toBe('nothing automatic. An agent resolves each ticket by hand.')
