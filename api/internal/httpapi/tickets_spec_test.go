@@ -8,6 +8,7 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/connector"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/dod"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/gitevent"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/holidaycsv"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/httpapi/gen"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/notification"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/priorities"
@@ -125,6 +126,7 @@ func TestTicketContractMatchesDomain(t *testing.T) {
 		{"RepositoryCreate", "projectIds", 0, connector.MaxLinkedProjects},
 		{"CommitTestInput", "message", connector.MaxTestMessageLen, 0},
 		{"RepositoryUpdate", "projectIds", 0, connector.MaxLinkedProjects},
+		{"HolidayImportInput", "csv", holidaycsv.MaxBytes, 0},
 	}
 	for _, l := range limits {
 		prop := schemas[l.schema].Value.Properties[l.field].Value

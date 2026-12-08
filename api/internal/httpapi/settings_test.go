@@ -248,6 +248,40 @@ func TestHolidayPresets(t *testing.T) {
 	expectProblem(t, e.as(auth.RoleAgent).do(http.MethodGet, "/holiday-presets", nil), http.StatusForbidden, apperr.CodeForbidden)
 }
 
+func TestImportHolidays(t *testing.T) {
+	e := newEnv(t)
+	admin := e.as(auth.RoleAdmin)
+	decode[gen.Holiday](t, admin.do(http.MethodPost, "/holidays", gen.HolidayInput{Date: *date(t, "2026-06-01"), Name: "Pancasila"}), http.StatusCreated)
+	file := "date,name\n01/06/2026,Hari Lahir Pancasila\n2026-06-02,Cuti bersama\n"
+
+	preview := decode[gen.HolidayImportResult](t, admin.do(http.MethodPost, "/holidays/import", gen.HolidayImportInput{Csv: file, DryRun: true}), http.StatusOK)
+	if preview.AddedCount != 1 || preview.RenamedCount != 1 || len(preview.Rows) != 2 {
+		t.Fatalf("preview = %+v", preview)
+	}
+	if r := preview.Rows[0]; r.Status != gen.HolidayImportStatusRename || r.PreviousName == nil || *r.PreviousName != "Pancasila" ||
+		r.Date == nil || r.Date.String() != "2026-06-01" || r.Line != 2 {
+		t.Fatalf("rename row = %+v", r)
+	}
+
+	bad := decode[gen.HolidayImportResult](t, admin.do(http.MethodPost, "/holidays/import", gen.HolidayImportInput{Csv: file + "2026-06-03\n", DryRun: true}), http.StatusOK)
+	if last := bad.Rows[len(bad.Rows)-1]; bad.InvalidCount != 1 || last.Problem == nil || *last.Problem != gen.HolidayImportProblemMissingName || last.Date == nil {
+		t.Fatalf("invalid preview = %+v", bad)
+	}
+	expectProblem(t, admin.do(http.MethodPost, "/holidays/import", gen.HolidayImportInput{Csv: file + "2026-06-03\n"}), http.StatusBadRequest, apperr.CodeHolidayImportInvalid)
+	expectProblem(t, admin.do(http.MethodPost, "/holidays/import", gen.HolidayImportInput{Csv: "date,name\n", DryRun: true}), http.StatusBadRequest, apperr.CodeHolidayCSVEmpty)
+	expectProblem(t, admin.do(http.MethodPost, "/holidays/import", gen.HolidayImportInput{Csv: "2026-06-03,\"x\n"}), http.StatusBadRequest, apperr.CodeHolidayCSVUnreadable)
+	expectProblem(t, e.as(auth.RoleAgent).do(http.MethodPost, "/holidays/import", gen.HolidayImportInput{Csv: file}), http.StatusForbidden, apperr.CodeForbidden)
+
+	done := decode[gen.HolidayImportResult](t, admin.do(http.MethodPost, "/holidays/import", gen.HolidayImportInput{Csv: file}), http.StatusOK)
+	if done.AddedCount != 1 || done.RenamedCount != 1 {
+		t.Fatalf("import = %+v", done)
+	}
+	got := decode[[]gen.Holiday](t, admin.do(http.MethodGet, "/holidays?year=2026", nil), http.StatusOK)
+	if len(got) != 2 || got[0].Name != "Hari Lahir Pancasila" || got[1].Name != "Cuti bersama" {
+		t.Fatalf("holidays = %+v", got)
+	}
+}
+
 func TestSettingsWritesAreAudited(t *testing.T) {
 	e := newEnv(t)
 	admin := e.as(auth.RoleAdmin)

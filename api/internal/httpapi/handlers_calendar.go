@@ -7,6 +7,7 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/apperr"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/auth"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/calendar"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/holidaycsv"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/httpapi/gen"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/sla"
 )
@@ -98,6 +99,38 @@ func (s *server) ListHolidayPresets(ctx context.Context, _ gen.ListHolidayPreset
 		out[i] = gen.HolidayPreset{Year: pr.Year, Country: pr.Country, HolidayCount: pr.HolidayCount, MissingCount: pr.MissingCount}
 	}
 	return out, nil
+}
+
+func (s *server) ImportHolidays(ctx context.Context, req gen.ImportHolidaysRequestObject) (gen.ImportHolidaysResponseObject, error) {
+	p, err := requireOrg(ctx, auth.CapSettingsManage)
+	if err != nil {
+		return nil, err
+	}
+	r, err := s.sla.ImportHolidays(ctx, p.AuditActor(), p.OrganizationID, req.Body.Csv, req.Body.DryRun)
+	if err != nil {
+		return nil, err
+	}
+	rows := make([]gen.HolidayImportRow, len(r.Rows))
+	for i, row := range r.Rows {
+		out := gen.HolidayImportRow{
+			Line: row.Line, DateText: row.DateText, Name: row.Name, Status: gen.HolidayImportStatus(row.Status),
+		}
+		if !row.Date.IsZero() {
+			d := apiDate(row.Date)
+			out.Date = &d
+		}
+		if row.PreviousName != "" {
+			out.PreviousName = &row.PreviousName
+		}
+		if row.Problem != holidaycsv.ProblemNone {
+			problem := gen.HolidayImportProblem(row.Problem)
+			out.Problem = &problem
+		}
+		rows[i] = out
+	}
+	return gen.ImportHolidays200JSONResponse{
+		Rows: rows, AddedCount: r.Added, RenamedCount: r.Renamed, UnchangedCount: r.Unchanged, InvalidCount: r.Invalid,
+	}, nil
 }
 
 func (s *server) LoadHolidayPreset(ctx context.Context, req gen.LoadHolidayPresetRequestObject) (gen.LoadHolidayPresetResponseObject, error) {

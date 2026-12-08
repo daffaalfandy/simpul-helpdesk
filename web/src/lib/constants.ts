@@ -74,6 +74,8 @@ export const MINUTES_PER_DAY = MINUTES_PER_HOUR * HOURS_PER_DAY
 
 /** Holiday years offered around the current year, besides years with a bundled preset. */
 export const HOLIDAY_YEARS_AROUND = 1
+/** Largest holiday CSV the API reads, in bytes (holidaycsv.MaxBytes). Checked before sending. */
+export const HOLIDAY_CSV_MAX_BYTES = 64 * 1024
 
 /** A timestamp this recent reads "Just now". */
 export const JUST_NOW_MS = 60_000

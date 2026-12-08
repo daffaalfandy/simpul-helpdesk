@@ -1182,6 +1182,34 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /holidays/import:
+    post:
+      operationId: importHolidays
+      summary: Import holidays from a CSV file (admin only)
+      description: |
+        One holiday per line as `date,name` (comma or semicolon), with an optional `date,name` header;
+        dates as `2026-08-17` or `17/08/2026`. A row on a date that already has a holiday replaces its
+        name. With `dryRun` nothing is saved and every row says what it would do. Without it, a file
+        with any invalid row saves nothing and fails with `holiday_import_invalid`. File error codes
+        are `holiday_csv_empty`, `holiday_csv_too_large` (over 64 KiB or 500 rows) and
+        `holiday_csv_unreadable`.
+      tags: [calendar]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HolidayImportInput" }
+      responses:
+        "200":
+          description: What each row does (dry run) or did
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HolidayImportResult" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
   /holiday-presets:
     get:
       operationId: listHolidayPresets
@@ -3029,6 +3057,50 @@ components:
       properties:
         date: { type: string, format: date }
         name: { type: string, minLength: 1, maxLength: 200 }
+
+    HolidayImportInput:
+      type: object
+      required: [csv, dryRun]
+      properties:
+        csv:
+          type: string
+          maxLength: 65536
+          description: The file's text.
+        dryRun: { type: boolean }
+
+    HolidayImportStatus:
+      type: string
+      description: new (no holiday on the date), rename (replaces the date's name), same (already there), invalid.
+      enum: [new, rename, same, invalid]
+
+    HolidayImportProblem:
+      type: string
+      description: Why an invalid row can't be imported.
+      enum: [bad_date, missing_name, name_too_long, duplicate_date, extra_columns]
+
+    HolidayImportRow:
+      type: object
+      required: [line, dateText, name, status]
+      properties:
+        line: { type: integer, description: Line number in the file, from 1. }
+        dateText: { type: string, description: The date as written in the file. }
+        date: { type: string, format: date, description: Set when the date could be read. }
+        name: { type: string }
+        status: { $ref: "#/components/schemas/HolidayImportStatus" }
+        previousName: { type: string, description: The name a rename replaces. }
+        problem: { $ref: "#/components/schemas/HolidayImportProblem" }
+
+    HolidayImportResult:
+      type: object
+      required: [rows, addedCount, renamedCount, unchangedCount, invalidCount]
+      properties:
+        rows:
+          type: array
+          items: { $ref: "#/components/schemas/HolidayImportRow" }
+        addedCount: { type: integer }
+        renamedCount: { type: integer }
+        unchangedCount: { type: integer }
+        invalidCount: { type: integer }
 
     HolidayPreset:
       type: object

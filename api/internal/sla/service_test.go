@@ -123,3 +123,69 @@ func TestPresetLoadIsIdempotentAndKeepsEdits(t *testing.T) {
 		}
 	}
 }
+
+func TestImportHolidays(t *testing.T) {
+	ctx := context.Background()
+	jobs := &queued{}
+	st := testdb.New(t)
+	svc, org := sla.NewService(st, jobs), testdb.Organization(t, st)
+	kept, _ := calendar.ParseDate("2026-08-17")
+	renamed, _ := calendar.ParseDate("2026-12-25")
+	for d, name := range map[calendar.Date]string{kept: "Kemerdekaan", renamed: "Natal"} {
+		if _, err := svc.CreateHoliday(ctx, actor, org, d, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	jobs.kinds = nil
+	file := "tanggal;nama\n17/08/2026;Kemerdekaan\n2026-12-25;Hari Raya Natal\n2026-12-26;Cuti bersama\n"
+
+	preview, err := svc.ImportHolidays(ctx, actor, org, file, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if preview.Added != 1 || preview.Renamed != 1 || preview.Unchanged != 1 || preview.Invalid != 0 {
+		t.Fatalf("preview = %+v", preview)
+	}
+	if r := preview.Rows[1]; r.Status != sla.ImportRename || r.PreviousName != "Natal" || r.Line != 3 {
+		t.Fatalf("rename row = %+v", r)
+	}
+	if len(jobs.kinds) != 0 {
+		t.Fatalf("a dry run queued %v", jobs.kinds)
+	}
+
+	bad := file + "31/02/2026;Not a day\n"
+	if _, err := svc.ImportHolidays(ctx, actor, org, bad, false); err == nil {
+		t.Fatal("a file with an invalid row was imported")
+	}
+	if _, err := svc.ImportHolidays(ctx, actor, org, "date,name\n", true); err == nil {
+		t.Fatal("an empty file was accepted")
+	}
+
+	applied, err := svc.ImportHolidays(ctx, actor, org, file, false)
+	if err != nil || applied.Added != 1 || applied.Renamed != 1 {
+		t.Fatalf("import = %+v, err %v", applied, err)
+	}
+	if len(jobs.kinds) != 1 || jobs.kinds[0] != sla.JobKindRecompute {
+		t.Fatalf("queued = %v, want one recompute", jobs.kinds)
+	}
+	year := 2026
+	holidays, err := svc.ListHolidays(ctx, org, &year)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, h := range holidays {
+		got[h.Date.String()] = h.Name
+	}
+	want := map[string]string{"2026-08-17": "Kemerdekaan", "2026-12-25": "Hari Raya Natal", "2026-12-26": "Cuti bersama"}
+	for d, name := range want {
+		if got[d] != name {
+			t.Errorf("%s = %q, want %q", d, got[d], name)
+		}
+	}
+
+	again, err := svc.ImportHolidays(ctx, actor, org, file, false)
+	if err != nil || again.Unchanged != 3 || len(jobs.kinds) != 1 {
+		t.Fatalf("second import = %+v, queued %v, err %v", again, jobs.kinds, err)
+	}
+}

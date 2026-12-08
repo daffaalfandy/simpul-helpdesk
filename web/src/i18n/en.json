@@ -524,7 +524,42 @@
       "loaded_one": "Added {{count}} holiday for {{year}}.",
       "loaded_other": "Added {{count}} holidays for {{year}}.",
       "added": "{{name}} added.",
-      "removed": "{{name}} removed."
+      "removed": "{{name}} removed.",
+      "import": {
+        "open": "Import CSV",
+        "title": "Import holidays from a CSV file",
+        "format": "One holiday per line: date, then name. Dates like 2026-08-17 or 17/08/2026. A date you already have gets the name from the file.",
+        "choose": "Choose CSV file",
+        "chooseAnother": "Choose another file",
+        "orDrop": "or drop it here",
+        "dropLabel": "Drop a CSV file to import",
+        "dropHint": "Drop the CSV file to preview it",
+        "caption": "Rows in the file",
+        "colLine": "Line",
+        "colResult": "Result",
+        "blank": "(empty)",
+        "was": "Was: {{name}}",
+        "summary": "{{added}} to add, {{renamed}} to rename, {{unchanged}} already there.",
+        "fixRows_one": "{{count}} row can't be imported. Fix it in the file, then choose the file again.",
+        "fixRows_other": "{{count}} rows can't be imported. Fix them in the file, then choose the file again.",
+        "submit_zero": "Nothing to import",
+        "submit_one": "Import {{count}} holiday",
+        "submit_other": "Import {{count}} holidays",
+        "done": "Holidays imported: {{added}} added, {{renamed}} renamed.",
+        "status": {
+          "new": "New",
+          "rename": "Rename",
+          "same": "Already there",
+          "invalid": "Can't import"
+        },
+        "problem": {
+          "bad_date": "Use a date like 2026-08-17 or 17/08/2026.",
+          "missing_name": "Add a name after the date.",
+          "name_too_long": "Keep the name under 200 characters.",
+          "duplicate_date": "This date is already on an earlier line.",
+          "extra_columns": "Only two columns: date and name."
+        }
+      }
     },
     "clients": {
       "cardTitle": "Clients under contract",
@@ -1005,6 +1040,10 @@
     "client_name_taken": "A client with this name already exists.",
     "client_in_use": "This client still has requesters or tickets, so it can't be deleted.",
     "holiday_date_taken": "That date is already a holiday.",
+    "holiday_csv_empty": "The file has no holidays in it.",
+    "holiday_csv_too_large": "The file is too big. Import up to 500 holidays at a time.",
+    "holiday_csv_unreadable": "This file can't be read as CSV. Save it from your spreadsheet as CSV and try again.",
+    "holiday_import_invalid": "Some rows can't be imported. Choose the file again to see which.",
     "client_required": "Choose a client.",
     "client_not_found": "Choose one of your clients.",
     "request_too_large": "That's too much to send at once.",

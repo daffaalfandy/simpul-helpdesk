@@ -220,3 +220,21 @@ func (q *Queries) LockOrganization(ctx context.Context, organizationID uuid.UUID
 	_, err := q.db.Exec(ctx, lockOrganization, organizationID)
 	return err
 }
+
+const renameHoliday = `-- name: RenameHoliday :execrows
+UPDATE holidays SET name = $1 WHERE organization_id = $2 AND date = $3 AND name <> $1
+`
+
+type RenameHolidayParams struct {
+	Name           string
+	OrganizationID uuid.UUID
+	Date           calendar.Date
+}
+
+func (q *Queries) RenameHoliday(ctx context.Context, arg RenameHolidayParams) (int64, error) {
+	result, err := q.db.Exec(ctx, renameHoliday, arg.Name, arg.OrganizationID, arg.Date)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}

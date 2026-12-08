@@ -1,6 +1,6 @@
 import { CalendarDate, getLocalTimeZone, parseDate, today } from '@internationalized/date'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
-import { Plus, Trash2 } from 'lucide-react'
+import { FileUp, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Button as AriaButton } from 'react-aria-components'
 import { useTranslation } from 'react-i18next'
@@ -29,6 +29,7 @@ import {
   useLoadHolidayPreset,
   useUpdateBusinessHours,
 } from './queries'
+import { HolidayImportDialog } from './HolidayImportDialog'
 import { OrganizationCard } from './OrganizationCard'
 import { ErrorAlert, SectionHeader } from './shared'
 
@@ -192,6 +193,7 @@ function HolidaysCard({ onFlash }: CardProps) {
   const holidays = useQuery({ ...holidaysQueryOptions(year), placeholderData: (prev) => prev })
   const load = useLoadHolidayPreset()
   const [adding, setAdding] = useState(false)
+  const [importing, setImporting] = useState(false)
   const [removing, setRemoving] = useState<Holiday | null>(null)
   const remove = useDeleteHoliday()
 
@@ -228,6 +230,16 @@ function HolidaysCard({ onFlash }: CardProps) {
             }}
           >
             {t('settings.holidays.add')}
+          </Button>
+          <Button
+            variant="outline"
+            icon={<FileUp aria-hidden="true" className="size-(--icon-md)" />}
+            onPress={() => {
+              onFlash(null)
+              setImporting(true)
+            }}
+          >
+            {t('settings.holidays.import.open')}
           </Button>
         </div>
       }
@@ -292,6 +304,15 @@ function HolidaysCard({ onFlash }: CardProps) {
             setAdding(false)
             setYear(parseDate(h.date).year)
             onFlash(t('settings.holidays.added', { name: h.name }))
+          }}
+        />
+      )}
+      {importing && (
+        <HolidayImportDialog
+          onClose={() => setImporting(false)}
+          onImported={(r) => {
+            setImporting(false)
+            onFlash(t('settings.holidays.import.done', { added: r.addedCount, renamed: r.renamedCount }))
           }}
         />
       )}

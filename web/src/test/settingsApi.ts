@@ -1,10 +1,11 @@
 import { http, HttpResponse } from 'msw'
 
-import type { BusinessHours, Client, Holiday, HolidayPreset, User } from '../api/client'
+import type { BusinessHours, Client, Holiday, HolidayImportInput, HolidayImportRow, HolidayPreset, User } from '../api/client'
 
 const API = '*/api/v1'
 const WORKING_DAY = 540
 const MINUTES_PER_HOUR = 60
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
 export const IDS = {
   jambi: '01a1cedf-0000-7000-8000-0000000000c1',
@@ -160,6 +161,39 @@ export const settingsHandlers = [
     await record(request)
     settings.holidays = settings.holidays.filter((h) => h.id !== params.id)
     return new HttpResponse(null, { status: 204 })
+  }),
+  // A small stand-in for the API's CSV reader: comma-separated ISO dates, no header.
+  http.post(`${API}/holidays/import`, async ({ request }) => {
+    const body = (await record(request)) as HolidayImportInput
+    const rows: HolidayImportRow[] = body.csv
+      .split('\n')
+      .map((text, i) => ({ text, line: i + 1 }))
+      .filter((l) => l.text.trim() !== '')
+      .map(({ text, line }) => {
+        const [dateText = '', name = ''] = text.split(',').map((x) => x.trim())
+        if (!ISO_DATE.test(dateText)) return { line, dateText, name, status: 'invalid', problem: 'bad_date' }
+        const existing = settings.holidays.find((h) => h.date === dateText)
+        if (!existing) return { line, dateText, date: dateText, name, status: 'new' }
+        if (existing.name === name) return { line, dateText, date: dateText, name, status: 'same' }
+        return { line, dateText, date: dateText, name, status: 'rename', previousName: existing.name }
+      })
+    if (rows.length === 0) return problem(400, 'holiday_csv_empty')
+    const count = (status: HolidayImportRow['status']) => rows.filter((r) => r.status === status).length
+    const result = {
+      rows,
+      addedCount: count('new'),
+      renamedCount: count('rename'),
+      unchangedCount: count('same'),
+      invalidCount: count('invalid'),
+    }
+    if (body.dryRun) return HttpResponse.json(result)
+    if (result.invalidCount > 0) return problem(400, 'holiday_import_invalid')
+    for (const r of rows) {
+      const existing = settings.holidays.find((h) => h.date === r.date)
+      if (existing) existing.name = r.name
+      else if (r.date) settings.holidays.push({ id: newId(), date: r.date, name: r.name })
+    }
+    return HttpResponse.json(result)
   }),
   http.get(`${API}/holiday-presets`, () => HttpResponse.json(settings.presets)),
   http.post(`${API}/holiday-presets/:year/load`, async ({ request, params }) => {

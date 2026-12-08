@@ -4,6 +4,7 @@ import type {
   BusinessHoursInput,
   CatalogItemInput,
   ClientInput,
+  HolidayImportInput,
   MemberInvite,
   OrganizationInput,
   PriorityLevel,
@@ -234,6 +235,17 @@ export function useLoadHolidayPreset() {
   return useMutation({
     mutationFn: (year: number) => unwrap(api.POST('/holiday-presets/{year}/load', { params: { path: { year } } })),
     onSuccess: () => invalidate(queryKeys.holidays, queryKeys.holidayPresets),
+  })
+}
+
+/** Previews (dryRun) or applies a holiday CSV; only an applied import refreshes the lists. */
+export function useImportHolidays() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: (body: HolidayImportInput) => unwrap(api.POST('/holidays/import', { body })),
+    onSuccess: (_, body) => {
+      if (!body.dryRun) return invalidate(queryKeys.holidays, queryKeys.holidayPresets)
+    },
   })
 }
 

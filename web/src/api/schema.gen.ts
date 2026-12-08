@@ -851,6 +851,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/holidays/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import holidays from a CSV file (admin only)
+         * @description One holiday per line as `date,name` (comma or semicolon), with an optional `date,name` header;
+         *     dates as `2026-08-17` or `17/08/2026`. A row on a date that already has a holiday replaces its
+         *     name. With `dryRun` nothing is saved and every row says what it would do. Without it, a file
+         *     with any invalid row saves nothing and fails with `holiday_import_invalid`. File error codes
+         *     are `holiday_csv_empty`, `holiday_csv_too_large` (over 64 KiB or 500 rows) and
+         *     `holiday_csv_unreadable`.
+         */
+        post: operations["importHolidays"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/holiday-presets": {
         parameters: {
             query?: never;
@@ -2252,6 +2277,44 @@ export interface components {
             /** Format: date */
             date: string;
             name: string;
+        };
+        HolidayImportInput: {
+            /** @description The file's text. */
+            csv: string;
+            dryRun: boolean;
+        };
+        /**
+         * @description new (no holiday on the date), rename (replaces the date's name), same (already there), invalid.
+         * @enum {string}
+         */
+        HolidayImportStatus: "new" | "rename" | "same" | "invalid";
+        /**
+         * @description Why an invalid row can't be imported.
+         * @enum {string}
+         */
+        HolidayImportProblem: "bad_date" | "missing_name" | "name_too_long" | "duplicate_date" | "extra_columns";
+        HolidayImportRow: {
+            /** @description Line number in the file */
+            line: number;
+            /** @description The date as written in the file. */
+            dateText: string;
+            /**
+             * Format: date
+             * @description Set when the date could be read.
+             */
+            date?: string;
+            name: string;
+            status: components["schemas"]["HolidayImportStatus"];
+            /** @description The name a rename replaces. */
+            previousName?: string;
+            problem?: components["schemas"]["HolidayImportProblem"];
+        };
+        HolidayImportResult: {
+            rows: components["schemas"]["HolidayImportRow"][];
+            addedCount: number;
+            renamedCount: number;
+            unchangedCount: number;
+            invalidCount: number;
         };
         HolidayPreset: {
             year: number;
@@ -4625,6 +4688,34 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    importHolidays: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HolidayImportInput"];
+            };
+        };
+        responses: {
+            /** @description What each row does (dry run) or did */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayImportResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

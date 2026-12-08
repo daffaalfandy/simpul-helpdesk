@@ -23,6 +23,8 @@ type FormDialogProps = {
   submitLabel: ReactNode
   onSubmit: () => void
   isPending?: boolean
+  /** Keeps submit disabled, e.g. until there is something to submit. */
+  isSubmitDisabled?: boolean
   /** Error banner or other content above the footer. */
   error?: ReactNode
   /** Extra footer content on the left, e.g. a delete button. */
@@ -41,6 +43,7 @@ export function FormDialog({
   submitLabel,
   onSubmit,
   isPending,
+  isSubmitDisabled,
   error,
   footerStart,
   hideCancel,
@@ -83,7 +86,7 @@ export function FormDialog({
                       {t('common.cancel')}
                     </Button>
                   )}
-                  <Button type="submit" isPending={isPending}>
+                  <Button type="submit" isPending={isPending} isDisabled={isSubmitDisabled}>
                     {submitLabel}
                   </Button>
                 </div>

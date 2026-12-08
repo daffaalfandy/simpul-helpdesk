@@ -203,6 +203,32 @@ describe('settings', () => {
       expect(lastRequest('POST', '/holidays')?.body).toEqual({ date: `${THIS_YEAR}-08-17`, name: 'Hari Kemerdekaan' })
     })
 
+    it('previews a holiday CSV and imports it', async () => {
+      const user = userEvent.setup()
+      renderApp('/settings/general')
+      await user.click(await screen.findByRole('button', { name: 'Import CSV' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Import holidays from a CSV file' })
+      expect(within(dialog).getByRole('button', { name: 'Nothing to import' })).toBeDisabled()
+
+      const input = dialog.querySelector('input[type="file"]') as HTMLInputElement
+      const bad = `${THIS_YEAR}-06-01,Pancasila\n17 Aug,Kemerdekaan\n`
+      await user.upload(input, new File([bad], 'holidays.csv', { type: 'text/csv' }))
+      expect(await within(dialog).findByText("1 row can't be imported. Fix it in the file, then choose the file again.")).toBeInTheDocument()
+      expect(within(dialog).getByText('Use a date like 2026-08-17 or 17/08/2026.')).toBeInTheDocument()
+      expect(within(dialog).getByRole('button', { name: 'Import 1 holiday' })).toBeDisabled()
+
+      const good = `${THIS_YEAR}-06-01,Pancasila\n${THIS_YEAR}-08-17,Kemerdekaan\n`
+      await user.upload(input, new File([good], 'holidays.csv', { type: 'text/csv' }))
+      expect(await within(dialog).findByText('1 to add, 1 to rename, 0 already there.')).toBeInTheDocument()
+      expect(within(dialog).getByText('Was: Hari Lahir Pancasila')).toBeInTheDocument()
+      await user.click(within(dialog).getByRole('button', { name: 'Import 2 holidays' }))
+
+      expect(await screen.findByRole('status')).toHaveTextContent('Holidays imported: 1 added, 1 renamed.')
+      expect(lastRequest('POST', '/holidays/import')?.body).toEqual({ csv: good, dryRun: false })
+      expect(await screen.findByText('Kemerdekaan')).toBeInTheDocument()
+      expect(screen.getByText('Pancasila')).toBeInTheDocument()
+    })
+
     it('loads the official holiday list and removes a holiday', async () => {
       const user = userEvent.setup()
       renderApp('/settings/general')

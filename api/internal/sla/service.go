@@ -15,23 +15,26 @@ import (
 
 // Audit actions and target types written by this package.
 const (
-	ActionHoursUpdated   = "business_hours.updated"
-	ActionHolidayCreated = "holiday.created"
-	ActionHolidayDeleted = "holiday.deleted"
-	ActionPresetLoaded   = "holiday.preset_loaded"
+	ActionHoursUpdated     = "business_hours.updated"
+	ActionHolidayCreated   = "holiday.created"
+	ActionHolidayDeleted   = "holiday.deleted"
+	ActionPresetLoaded     = "holiday.preset_loaded"
+	ActionHolidaysImported = "holiday.imported"
 
 	TargetBusinessHours = "business_hours"
 	TargetHoliday       = "holiday"
 )
 
 const (
-	dataName    = "name"
-	dataFrom    = "from"
-	dataTo      = "to"
-	dataDate    = "date"
-	dataYear    = "year"
-	dataAdded   = "added"
-	dataSkipped = "skipped"
+	dataName      = "name"
+	dataFrom      = "from"
+	dataTo        = "to"
+	dataDate      = "date"
+	dataYear      = "year"
+	dataAdded     = "added"
+	dataSkipped   = "skipped"
+	dataRenamed   = "renamed"
+	dataUnchanged = "unchanged"
 )
 
 // Constraint names the service maps to API errors.

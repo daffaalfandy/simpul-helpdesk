@@ -42,5 +42,8 @@ INSERT INTO holidays (organization_id, date, name) VALUES (@organization_id, @da
 INSERT INTO holidays (organization_id, date, name) VALUES (@organization_id, @date, @name)
 ON CONFLICT (organization_id, date) DO NOTHING;
 
+-- name: RenameHoliday :execrows
+UPDATE holidays SET name = @name WHERE organization_id = @organization_id AND date = @date AND name <> @name;
+
 -- name: DeleteHoliday :one
 DELETE FROM holidays WHERE id = @id AND organization_id = @organization_id RETURNING date, name;
