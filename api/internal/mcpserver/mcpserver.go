@@ -24,7 +24,7 @@ import (
 const (
 	serverName    = "simdesk"
 	serverTitle   = "SimDesk"
-	serverVersion = "1.0.0"
+	serverVersion = "1.1.0"
 )
 
 // HTTP auth: the bearer scheme in Authorization, and the challenge sent with a 401.

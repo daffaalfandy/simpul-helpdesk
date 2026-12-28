@@ -4,6 +4,10 @@ All notable changes to SimDesk are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-28
+
+See "Updating from 1.0" in the README before you update: some settings that 1.0 accepted now stop startup in production.
+
 ### Added
 
 - Contributing guide, code of conduct, security policy and this changelog.
@@ -47,5 +51,6 @@ First release.
 - Settings: organization name, logo, ticket prefix and time zone; members and roles with emailed invites; requesters invited on each client.
 - One binary with the web app built in, plus PostgreSQL 18. Fonts and assets are self-hosted.
 
-[Unreleased]: https://github.com/daffaalfandy/simpul-helpdesk/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/daffaalfandy/simpul-helpdesk/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/daffaalfandy/simpul-helpdesk/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/daffaalfandy/simpul-helpdesk/releases/tag/v1.0.0
