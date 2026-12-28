@@ -79,10 +79,10 @@ func withRequestID(next http.Handler) http.Handler {
 	})
 }
 
-// withRequestInfo stores client IP, user agent and request ID in the context. It warns once when
+// withRequestInfo stores client IP, user agent, request ID and known-browser cookie in the context. It warns once when
 // a peer outside TRUSTED_PROXIES forwards an address: behind such a proxy every visitor counts as
 // the proxy's address, so one person's failed sign-ins block everyone's.
-func withRequestInfo(trusted []netip.Prefix, log *slog.Logger) func(http.Handler) http.Handler {
+func withRequestInfo(trusted []netip.Prefix, browserCookie string, log *slog.Logger) func(http.Handler) http.Handler {
 	var warn sync.Once
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -102,6 +102,9 @@ func withRequestInfo(trusted []netip.Prefix, log *slog.Logger) func(http.Handler
 				IP:        ClientIP(r.RemoteAddr, r.Header.Values(headerForwardedFor), trusted),
 				UserAgent: ua,
 				RequestID: middleware.GetReqID(r.Context()),
+			}
+			if c, err := r.Cookie(browserCookie); err == nil {
+				info.Browser = c.Value
 			}
 			next.ServeHTTP(w, r.WithContext(reqinfo.With(r.Context(), info)))
 		})

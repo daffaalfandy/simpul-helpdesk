@@ -3,6 +3,8 @@ package auth
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -47,15 +49,20 @@ const (
 
 // Default session and rate-limit settings.
 const (
-	DefaultSessionIdle         = 7 * 24 * time.Hour
-	DefaultSessionAbsolute     = 30 * 24 * time.Hour
-	DefaultTouchInterval       = 5 * time.Minute
-	DefaultLoginWindow         = 15 * time.Minute
-	DefaultMaxFailuresPerEmail = 5
-	DefaultMaxFailuresPerIP    = 20
-	DefaultResetWindow         = time.Hour
-	DefaultMaxResetsPerEmail   = 3
-	DefaultResetTokenTTL       = time.Hour
+	DefaultSessionIdle     = 7 * 24 * time.Hour
+	DefaultSessionAbsolute = 30 * 24 * time.Hour
+	DefaultTouchInterval   = 5 * time.Minute
+	DefaultLoginWindow     = 15 * time.Minute
+	// Wrong passwords for one email in a LoginWindow: from one address, from every address
+	// together, and in a browser where its owner signed in before (see browser.go). The last one
+	// is counted apart, so the first two never lock the owner out there.
+	DefaultMaxFailuresPerEmail     = 5
+	DefaultMaxFailuresPerEmailWide = 30
+	DefaultMaxFailuresPerBrowser   = 10
+	DefaultMaxFailuresPerIP        = 20
+	DefaultResetWindow             = time.Hour
+	DefaultMaxResetsPerEmail       = 3
+	DefaultResetTokenTTL           = time.Hour
 
 	// loginAttemptRetention is how long attempt rows are kept before pruning.
 	loginAttemptRetention = 24 * time.Hour
@@ -67,29 +74,37 @@ const (
 
 // Options tune sessions and rate limits.
 type Options struct {
-	SessionIdle         time.Duration // session ends after this long without activity
-	SessionAbsolute     time.Duration // session ends this long after sign-in, regardless of activity
-	TouchInterval       time.Duration // how often last_seen_at is refreshed
-	LoginWindow         time.Duration
-	MaxFailuresPerEmail int
-	MaxFailuresPerIP    int
-	ResetWindow         time.Duration
-	MaxResetsPerEmail   int
-	ResetTokenTTL       time.Duration
+	SessionIdle     time.Duration // session ends after this long without activity
+	SessionAbsolute time.Duration // session ends this long after sign-in, regardless of activity
+	TouchInterval   time.Duration // how often last_seen_at is refreshed
+	LoginWindow     time.Duration
+	// MaxFailuresPerEmail is per email and address; MaxFailuresPerEmailWide per email.
+	MaxFailuresPerEmail     int
+	MaxFailuresPerEmailWide int
+	MaxFailuresPerBrowser   int
+	MaxFailuresPerIP        int
+	// BrowserKey signs known-browser cookies (BrowserKey). Empty: a random one, so they stop
+	// being recognised when the process ends.
+	BrowserKey        []byte
+	ResetWindow       time.Duration
+	MaxResetsPerEmail int
+	ResetTokenTTL     time.Duration
 }
 
 // DefaultOptions are the production defaults.
 func DefaultOptions() Options {
 	return Options{
-		SessionIdle:         DefaultSessionIdle,
-		SessionAbsolute:     DefaultSessionAbsolute,
-		TouchInterval:       DefaultTouchInterval,
-		LoginWindow:         DefaultLoginWindow,
-		MaxFailuresPerEmail: DefaultMaxFailuresPerEmail,
-		MaxFailuresPerIP:    DefaultMaxFailuresPerIP,
-		ResetWindow:         DefaultResetWindow,
-		MaxResetsPerEmail:   DefaultMaxResetsPerEmail,
-		ResetTokenTTL:       DefaultResetTokenTTL,
+		SessionIdle:             DefaultSessionIdle,
+		SessionAbsolute:         DefaultSessionAbsolute,
+		TouchInterval:           DefaultTouchInterval,
+		LoginWindow:             DefaultLoginWindow,
+		MaxFailuresPerEmail:     DefaultMaxFailuresPerEmail,
+		MaxFailuresPerEmailWide: DefaultMaxFailuresPerEmailWide,
+		MaxFailuresPerBrowser:   DefaultMaxFailuresPerBrowser,
+		MaxFailuresPerIP:        DefaultMaxFailuresPerIP,
+		ResetWindow:             DefaultResetWindow,
+		MaxResetsPerEmail:       DefaultMaxResetsPerEmail,
+		ResetTokenTTL:           DefaultResetTokenTTL,
 	}
 }
 
@@ -109,6 +124,10 @@ type Service struct {
 }
 
 func NewService(st *store.Store, hasher *Hasher, jobs JobInserter, opts Options, log *slog.Logger) *Service {
+	if len(opts.BrowserKey) == 0 {
+		opts.BrowserKey = make([]byte, sha256.Size)
+		_, _ = rand.Read(opts.BrowserKey) // never fails (crypto/rand)
+	}
 	return &Service{store: st, hasher: hasher, jobs: jobs, opts: opts, log: log, now: time.Now}
 }
 
@@ -118,6 +137,8 @@ type NewSession struct {
 	// CookieExpires is the absolute end of the session; the server also ends
 	// it earlier after SessionIdle without activity.
 	CookieExpires time.Time
+	// Browser is the known-browser cookie's new value (see browser.go).
+	Browser string
 }
 
 // Login checks credentials and starts a session.
@@ -125,14 +146,9 @@ func (s *Service) Login(ctx context.Context, email, password string) (*Principal
 	email = NormalizeEmail(email)
 	info := reqinfo.From(ctx)
 
-	emailKey := hashedKey(keyPrefixLoginEmail, email)
-	limits := []rateLimit{{emailKey, s.opts.MaxFailuresPerEmail, s.opts.LoginWindow}}
-	if ipKey := ipLimitKey(keyPrefixLoginIP, info.IP); ipKey != "" {
-		limits = append(limits, rateLimit{ipKey, s.opts.MaxFailuresPerIP, s.opts.LoginWindow})
-	}
 	// The attempt is recorded before the password is checked and dropped again only on success,
 	// so parallel guesses are counted one by one instead of all passing an empty count.
-	reserved, err := s.reserveAttempts(ctx, limits)
+	reserved, err := s.reserveAttempts(ctx, s.loginLimits(email, info))
 	if err != nil {
 		return nil, NewSession{}, err
 	}
@@ -176,7 +192,9 @@ func (s *Service) Login(ctx context.Context, email, password string) (*Principal
 				return err
 			}
 		}
-		if err := tx.Q.ClearLoginAttempts(ctx, emailKey); err != nil {
+		// Only this address's failures are forgotten: the owner signing in must not hand
+		// strangers elsewhere a fresh set of guesses.
+		if err := tx.Q.ClearLoginAttempts(ctx, loginPairKey(email, info.IP)); err != nil {
 			return err
 		}
 		for _, id := range reserved {
@@ -191,6 +209,23 @@ func (s *Service) Login(ctx context.Context, email, password string) (*Principal
 		return nil, NewSession{}, err
 	}
 	return p, sess, nil
+}
+
+// loginLimits are the limits a sign-in for email counts against: a known browser's own, or the
+// ones strangers share. A known browser skips the address limit too: people behind one address
+// (an office, a mobile network) don't block each other there.
+func (s *Service) loginLimits(email string, info reqinfo.Info) []rateLimit {
+	if key := s.browserLimitKey(email, info.Browser); key != "" {
+		return []rateLimit{{key, s.opts.MaxFailuresPerBrowser, s.opts.LoginWindow}}
+	}
+	limits := []rateLimit{
+		{loginPairKey(email, info.IP), s.opts.MaxFailuresPerEmail, s.opts.LoginWindow},
+		{hashedKey(keyPrefixLoginEmail, email), s.opts.MaxFailuresPerEmailWide, s.opts.LoginWindow},
+	}
+	if ipKey := ipLimitKey(keyPrefixLoginIP, info.IP); ipKey != "" {
+		limits = append(limits, rateLimit{ipKey, s.opts.MaxFailuresPerIP, s.opts.LoginWindow})
+	}
+	return limits
 }
 
 // startSession signs p in inside tx: a new session row, the last sign-in time and the audit
@@ -220,7 +255,9 @@ func (s *Service) startSession(ctx context.Context, tx store.Tx, p *Principal, i
 	}); err != nil {
 		return NewSession{}, err
 	}
-	return NewSession{Token: raw, CookieExpires: now.Add(s.opts.SessionAbsolute)}, nil
+	return NewSession{
+		Token: raw, CookieExpires: now.Add(s.opts.SessionAbsolute), Browser: s.newBrowserToken(NormalizeEmail(p.Email)),
+	}, nil
 }
 
 // loginFailed audits a refused sign-in. The attempt itself was recorded by reserveAttempts.
@@ -385,33 +422,37 @@ func (s *Service) RequestPasswordReset(ctx context.Context, email string) error 
 	})
 }
 
-// ResetPassword sets a new password using a reset token and ends all the user's sessions.
-func (s *Service) ResetPassword(ctx context.Context, token, newPassword string) error {
+// ResetPassword sets a new password using a reset token and ends all the user's sessions. It
+// returns the known-browser cookie's value: whoever holds the link owns the account, so strangers'
+// guesses can't keep them from signing in here next.
+func (s *Service) ResetPassword(ctx context.Context, token, newPassword string) (string, error) {
 	if err := ValidatePassword(newPassword); err != nil {
-		return err
+		return "", err
 	}
 	if token == "" {
-		return apperr.InvalidToken()
+		return "", apperr.InvalidToken()
 	}
-	limitKey := ipLimitKey(keyPrefixResetIP, reqinfo.From(ctx).IP)
+	info := reqinfo.From(ctx)
+	limitKey := ipLimitKey(keyPrefixResetIP, info.IP)
 	if limitKey != "" {
 		if err := s.checkLimit(ctx, limitKey, s.opts.MaxFailuresPerIP, s.opts.LoginWindow); err != nil {
-			return err
+			return "", err
 		}
 	}
 	// The link is checked before the password is hashed, so made-up links cost no hashing.
 	tokenHash, active := HashToken(token), string(UserStatusActive)
 	_, err := s.store.Q().GetPasswordResetTokenUser(ctx, db.GetPasswordResetTokenUserParams{TokenHash: tokenHash, Active: active})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return s.refuseToken(ctx, limitKey)
+		return "", s.refuseToken(ctx, limitKey)
 	}
 	if err != nil {
-		return err
+		return "", err
 	}
 	hash, err := s.hasher.Hash(ctx, newPassword)
 	if err != nil {
-		return err
+		return "", err
 	}
+	var email string
 	err = s.store.Tx(ctx, func(tx store.Tx) error {
 		userID, err := tx.Q.ConsumePasswordResetToken(ctx, db.ConsumePasswordResetTokenParams{TokenHash: tokenHash, Active: active})
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -434,17 +475,23 @@ func (s *Service) ResetPassword(ctx context.Context, token, newPassword string) 
 			return err
 		}
 		// Someone locked out by wrong guesses can sign in with the new password at once.
-		if err := tx.Q.ClearLoginAttempts(ctx, hashedKey(keyPrefixLoginEmail, user.Email)); err != nil {
-			return err
+		email = NormalizeEmail(user.Email)
+		for _, key := range []string{hashedKey(keyPrefixLoginEmail, email), loginPairKey(email, info.IP)} {
+			if err := tx.Q.ClearLoginAttempts(ctx, key); err != nil {
+				return err
+			}
 		}
 		return audit.Write(ctx, tx.Q, audit.Entry{
 			ActorUserID: &userID, Action: ActionPasswordReset, TargetType: TargetUser, TargetID: &userID,
 		})
 	})
 	if apperr.IsCode(err, apperr.CodeInvalidToken) {
-		return s.refuseToken(ctx, limitKey)
+		return "", s.refuseToken(ctx, limitKey)
 	}
-	return err
+	if err != nil {
+		return "", err
+	}
+	return s.newBrowserToken(email), nil
 }
 
 type NewUser struct {

@@ -32,6 +32,9 @@
 **AI clients (MCP)**
 - Staff connect Claude Code or another MCP client with a personal access token to search and read tickets, reply, add internal notes and change status, assignee or priority
 
+**Sign-in protection**
+- Repeated wrong passwords are blocked per address and per account, and strangers guessing at an account can't lock its owner out of a browser they have signed in on
+
 **Easy to host**
 - One binary with the web app built in, plus PostgreSQL
 - Fonts and assets are self-hosted, so an install works without outside services

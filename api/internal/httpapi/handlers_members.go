@@ -18,8 +18,7 @@ func (s *server) AcceptInvite(ctx context.Context, req gen.AcceptInviteRequestOb
 	if err != nil {
 		return nil, err
 	}
-	cookie := s.sessionCookie(sess.Token, sess.CookieExpires).String()
-	return gen.AcceptInvite200JSONResponse{Body: me, Headers: gen.AcceptInvite200ResponseHeaders{SetCookie: &cookie}}, nil
+	return s.signedInAs(me, sess), nil
 }
 
 func (s *server) ListMembers(ctx context.Context, _ gen.ListMembersRequestObject) (gen.ListMembersResponseObject, error) {
@@ -116,8 +115,7 @@ func (s *server) CompleteSetup(ctx context.Context, req gen.CompleteSetupRequest
 	if err != nil {
 		return nil, err
 	}
-	cookie := s.sessionCookie(sess.Token, sess.CookieExpires).String()
-	return gen.CompleteSetup200JSONResponse{Body: me, Headers: gen.CompleteSetup200ResponseHeaders{SetCookie: &cookie}}, nil
+	return s.signedInAs(me, sess), nil
 }
 
 // RemoveMember takes a supervisor or agent off the organization (admin only).

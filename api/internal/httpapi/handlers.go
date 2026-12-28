@@ -10,7 +10,7 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/organization"
 )
 
-// Login signs in and sets the session cookie.
+// Login signs in and sets the session and known-browser cookies.
 func (s *server) Login(ctx context.Context, req gen.LoginRequestObject) (gen.LoginResponseObject, error) {
 	p, sess, err := s.auth.Login(ctx, req.Body.Email, req.Body.Password)
 	if err != nil {
@@ -20,8 +20,7 @@ func (s *server) Login(ctx context.Context, req gen.LoginRequestObject) (gen.Log
 	if err != nil {
 		return nil, err
 	}
-	cookie := s.sessionCookie(sess.Token, sess.CookieExpires).String()
-	return gen.Login200JSONResponse{Body: me, Headers: gen.Login200ResponseHeaders{SetCookie: &cookie}}, nil
+	return s.signedInAs(me, sess), nil
 }
 
 // Logout ends the session and clears the cookie.
@@ -75,10 +74,11 @@ func (s *server) ForgotPassword(ctx context.Context, req gen.ForgotPasswordReque
 }
 
 func (s *server) ResetPassword(ctx context.Context, req gen.ResetPasswordRequestObject) (gen.ResetPasswordResponseObject, error) {
-	if err := s.auth.ResetPassword(ctx, req.Body.Token, req.Body.Password); err != nil {
+	browser, err := s.auth.ResetPassword(ctx, req.Body.Token, req.Body.Password)
+	if err != nil {
 		return nil, err
 	}
-	return gen.ResetPassword204Response{}, nil
+	return passwordResetResponse{browser: s.browserCookie(browser)}, nil
 }
 
 // ListUsers lists the active organization's people, with their role there (admin only).

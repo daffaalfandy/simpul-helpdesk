@@ -23,7 +23,12 @@ const (
 const (
 	cookieNameSecure   = "__Host-sd_session"
 	cookieNameInsecure = "sd_session"
-	cookiePath         = "/"
+	// The known-browser cookie gives the owner's sign-ins their own limit (auth/browser.go). It
+	// signs nobody in, so signing out leaves it.
+	browserCookieNameSecure   = "__Host-sd_browser"
+	browserCookieNameInsecure = "sd_browser"
+	browserCookieMaxAge       = 180 * 24 * time.Hour
+	cookiePath                = "/"
 )
 
 const (

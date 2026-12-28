@@ -14,16 +14,23 @@ const tokenBytes = 32
 
 // Rate-limit key prefixes. Emails are hashed so raw addresses aren't stored.
 const (
-	keyPrefixLoginEmail = "email:"
-	keyPrefixLoginIP    = "ip:"
-	keyPrefixReset      = "reset:"
-	keyPrefixInviteIP   = "invite-ip:"
-	keyPrefixSetupIP    = "setup-ip:"
-	keyPrefixTokenIP    = "token-ip:"
+	// keyPrefixLoginEmail counts wrong passwords for an email from every unknown browser;
+	// keyPrefixLoginPair those from one address, and keyPrefixLoginBrowser a known browser's.
+	keyPrefixLoginEmail   = "email:"
+	keyPrefixLoginPair    = "email-ip:"
+	keyPrefixLoginBrowser = "browser:"
+	keyPrefixLoginIP      = "ip:"
+	keyPrefixReset        = "reset:"
+	keyPrefixInviteIP     = "invite-ip:"
+	keyPrefixSetupIP      = "setup-ip:"
+	keyPrefixTokenIP      = "token-ip:"
 	// keyPrefixResetIP counts wrong reset links; keyPrefixResetRequestIP counts reset requests.
 	keyPrefixResetIP        = "reset-ip:"
 	keyPrefixResetRequestIP = "reset-request-ip:"
 )
+
+// pairSeparator joins an email and an address in one key.
+const pairSeparator = " "
 
 // ipv6LimitPrefixBits groups IPv6 addresses by /64 for rate limits: a single host is usually
 // given a whole /64, so counting each address would let it rotate through them freely.
@@ -62,6 +69,12 @@ func ipLimitKey(prefix string, ip netip.Addr) string {
 		}
 	}
 	return prefix + ip.String()
+}
+
+// loginPairKey is the rate-limit key for one email from one address (addresses that can't be read
+// count as one).
+func loginPairKey(email string, ip netip.Addr) string {
+	return hashedKey(keyPrefixLoginPair, email+pairSeparator+ipLimitKey("", ip))
 }
 
 // hashedKey builds a rate-limit key from a prefix and a hashed email.

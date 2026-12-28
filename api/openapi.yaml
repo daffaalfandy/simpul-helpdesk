@@ -359,6 +359,10 @@ paths:
     post:
       operationId: login
       summary: Sign in with email and password
+      description: |
+        After 5 wrong passwords in 15 minutes for one email from one address (30 from every address
+        together, 20 for any email from one address) sign-in answers `rate_limited` (429). A browser
+        where the owner signed in or reset their password before is limited on its own, at 10.
       tags: [auth]
       security: []
       requestBody:
@@ -371,7 +375,9 @@ paths:
           description: Signed in. The session cookie is set.
           headers:
             Set-Cookie:
-              description: Session cookie (HttpOnly, SameSite=Lax).
+              description: |
+                Session cookie (HttpOnly, SameSite=Lax), and in a second header the known-browser
+                cookie (HttpOnly, SameSite=Strict): sign-ins from here get their own limit.
               schema: { type: string }
           content:
             application/json:
@@ -439,7 +445,11 @@ paths:
             schema: { $ref: "#/components/schemas/ResetPasswordRequest" }
       responses:
         "204":
-          description: Password changed.
+          description: Password changed. The known-browser cookie is set, so sign-ins from here get their own limit.
+          headers:
+            Set-Cookie:
+              description: Known-browser cookie (HttpOnly, SameSite=Strict).
+              schema: { type: string }
         "400": { $ref: "#/components/responses/Problem" }
         default: { $ref: "#/components/responses/Problem" }
 
@@ -462,7 +472,9 @@ paths:
           description: Password set and signed in. The session cookie is set.
           headers:
             Set-Cookie:
-              description: Session cookie (HttpOnly, SameSite=Lax).
+              description: |
+                Session cookie (HttpOnly, SameSite=Lax), and in a second header the known-browser
+                cookie (HttpOnly, SameSite=Strict): sign-ins from here get their own limit.
               schema: { type: string }
           content:
             application/json:
@@ -493,7 +505,9 @@ paths:
           description: Set up and signed in. The session cookie is set.
           headers:
             Set-Cookie:
-              description: Session cookie (HttpOnly, SameSite=Lax).
+              description: |
+                Session cookie (HttpOnly, SameSite=Lax), and in a second header the known-browser
+                cookie (HttpOnly, SameSite=Strict): sign-ins from here get their own limit.
               schema: { type: string }
           content:
             application/json:

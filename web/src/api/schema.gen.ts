@@ -226,7 +226,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign in with email and password */
+        /**
+         * Sign in with email and password
+         * @description After 5 wrong passwords in 15 minutes for one email from one address (30 from every address
+         *     together, 20 for any email from one address) sign-in answers `rate_limited` (429). A browser
+         *     where the owner signed in or reset their password before is limited on its own, at 10.
+         */
         post: operations["login"];
         delete?: never;
         options?: never;
@@ -3667,7 +3672,10 @@ export interface operations {
             /** @description Signed in. The session cookie is set. */
             200: {
                 headers: {
-                    /** @description Session cookie (HttpOnly, SameSite=Lax). */
+                    /**
+                     * @description Session cookie (HttpOnly, SameSite=Lax), and in a second header the known-browser
+                     *     cookie (HttpOnly, SameSite=Strict): sign-ins from here get their own limit.
+                     */
                     "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
@@ -3759,9 +3767,11 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Password changed. */
+            /** @description Password changed. The known-browser cookie is set, so sign-ins from here get their own limit. */
             204: {
                 headers: {
+                    /** @description Known-browser cookie (HttpOnly, SameSite=Strict). */
+                    "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -3786,7 +3796,10 @@ export interface operations {
             /** @description Password set and signed in. The session cookie is set. */
             200: {
                 headers: {
-                    /** @description Session cookie (HttpOnly, SameSite=Lax). */
+                    /**
+                     * @description Session cookie (HttpOnly, SameSite=Lax), and in a second header the known-browser
+                     *     cookie (HttpOnly, SameSite=Strict): sign-ins from here get their own limit.
+                     */
                     "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
@@ -3815,7 +3828,10 @@ export interface operations {
             /** @description Set up and signed in. The session cookie is set. */
             200: {
                 headers: {
-                    /** @description Session cookie (HttpOnly, SameSite=Lax). */
+                    /**
+                     * @description Session cookie (HttpOnly, SameSite=Lax), and in a second header the known-browser
+                     *     cookie (HttpOnly, SameSite=Strict): sign-ins from here get their own limit.
+                     */
                     "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };

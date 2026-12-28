@@ -193,6 +193,11 @@ func newApp(ctx context.Context, runJobs bool) (*app, error) {
 		return nil, err
 	}
 	opts := auth.DefaultOptions()
+	if opts.BrowserKey, err = auth.BrowserKey(cfg.EncryptionKey); err != nil {
+		_ = files.Close()
+		st.Close()
+		return nil, fmt.Errorf("known-browser key: %w", err)
+	}
 	workers := river.NewWorkers()
 	river.AddWorker(workers, auth.NewResetEmailWorker(st, mailer, cfg.AppURL, opts.ResetTokenTTL))
 	river.AddWorker(workers, auth.NewInviteEmailWorker(st, mailer, cfg.AppURL, auth.DefaultInviteTTL))

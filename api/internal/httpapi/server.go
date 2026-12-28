@@ -90,7 +90,7 @@ func New(d Deps) (http.Handler, error) {
 
 	r := chi.NewRouter()
 	r.Use(withRequestID)
-	r.Use(withRequestInfo(d.Config.TrustedProxies, d.Logger))
+	r.Use(withRequestInfo(d.Config.TrustedProxies, browserCookieName(d.Config.CookieSecure), d.Logger))
 	r.Use(requestLogger(d.Logger))
 	r.Use(recoverer(d.Logger))
 	r.Use(securityHeaders(d.Config.CookieSecure))
@@ -282,6 +282,20 @@ func (s *server) clearCookie() *http.Cookie {
 	return &http.Cookie{
 		Name: s.cookieName, Value: "", Path: cookiePath, MaxAge: -1,
 		HttpOnly: true, Secure: s.cfg.CookieSecure, SameSite: http.SameSiteLaxMode,
+	}
+}
+
+func browserCookieName(secure bool) string {
+	if secure {
+		return browserCookieNameSecure
+	}
+	return browserCookieNameInsecure
+}
+
+func (s *server) browserCookie(value string) *http.Cookie {
+	return &http.Cookie{
+		Name: browserCookieName(s.cfg.CookieSecure), Value: value, Path: cookiePath, MaxAge: int(browserCookieMaxAge.Seconds()),
+		HttpOnly: true, Secure: s.cfg.CookieSecure, SameSite: http.SameSiteStrictMode,
 	}
 }
 

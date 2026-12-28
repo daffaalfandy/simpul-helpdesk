@@ -17,6 +17,7 @@ All notable changes to SimDesk are listed here. The format follows [Keep a Chang
 
 ### Security
 
+- Someone who knows an email address can no longer keep its owner out by guessing passwords. A browser where the owner signed in or reset their password before has its own limit; everyone else shares limits per address and per account.
 - Production refuses to start with `COOKIE_SECURE=false`, an `APP_URL` without `https://`, or a database on another machine that may be reached without TLS. `DATABASE_TLS=off` allows the last one on a private network.
 - A warning in the log when a proxy that isn't in `TRUSTED_PROXIES` forwards requests: every visitor would share its sign-in limit.
 - Built with Go 1.26.12 and `golang.org/x/net` 0.65.0, which fix denial-of-service bugs in HTTP header and multipart parsing.

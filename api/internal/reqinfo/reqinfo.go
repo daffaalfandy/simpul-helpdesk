@@ -11,6 +11,8 @@ type Info struct {
 	IP        netip.Addr
 	UserAgent string
 	RequestID string
+	// Browser is the known-browser cookie as sent; internal/auth checks it.
+	Browser string
 }
 
 type key struct{}

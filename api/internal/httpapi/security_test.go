@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -225,5 +226,180 @@ func TestAuthPurge(t *testing.T) {
 		if n != want {
 			t.Errorf("%s: %d rows left, want %d", table, n, want)
 		}
+	}
+}
+
+// visitor is one browser: the address it comes from and the cookies it keeps.
+type visitor struct {
+	e       *env
+	address string
+	cookies map[string]*http.Cookie
+}
+
+func (e *env) visitor(address string) *visitor {
+	return &visitor{e: e, address: address, cookies: map[string]*http.Cookie{}}
+}
+
+func (v *visitor) post(t *testing.T, path string, body any) *httptest.ResponseRecorder {
+	t.Helper()
+	b, err := json.Marshal(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPost, apiBase+path, strings.NewReader(string(b)))
+	req.Header.Set("Content-Type", "application/json")
+	req.RemoteAddr = v.address + ":40000"
+	for _, c := range v.cookies {
+		req.AddCookie(c)
+	}
+	rec := httptest.NewRecorder()
+	v.e.handler.ServeHTTP(rec, req)
+	for _, c := range rec.Result().Cookies() {
+		v.cookies[c.Name] = c
+	}
+	return rec
+}
+
+func (v *visitor) login(t *testing.T, email, pw string) int {
+	t.Helper()
+	return v.post(t, "/auth/login", gen.LoginRequest{Email: email, Password: pw}).Code
+}
+
+const (
+	browserCookie   = "sd_browser"
+	ownerAddress    = "198.51.100.7"
+	strangerAddress = "203.0.113.9"
+	wrongPassword   = "wrong-password"
+)
+
+func (v *visitor) guess(t *testing.T, email string, times int) (last int) {
+	t.Helper()
+	for range times {
+		last = v.login(t, email, wrongPassword)
+	}
+	return last
+}
+
+// Strangers guessing at an account, from one address or many, don't lock its owner out of a
+// browser they signed in on before.
+func TestStrangersCannotLockTheOwnerOut(t *testing.T) {
+	e := newEnv(t)
+	email := e.users[auth.RoleAdmin]
+	owner := e.visitor(ownerAddress)
+	if code := owner.login(t, email, password); code != http.StatusOK {
+		t.Fatalf("first sign-in: %d", code)
+	}
+	for i := range 2 * auth.DefaultMaxFailuresPerEmailWide / auth.DefaultMaxFailuresPerEmail {
+		e.visitor(fmt.Sprintf("203.0.113.%d", i+1)).guess(t, email, auth.DefaultMaxFailuresPerEmail)
+	}
+	if code := e.visitor("192.0.2.200").login(t, email, password); code != http.StatusTooManyRequests {
+		t.Fatalf("an unknown browser during the attack: %d, want 429", code)
+	}
+	if code := owner.login(t, email, password); code != http.StatusOK {
+		t.Fatalf("the owner's browser during the attack: %d, want 200", code)
+	}
+	// Someone guessing from the owner's own address (an office, a mobile network) doesn't either.
+	e.visitor(ownerAddress).guess(t, email, 2*auth.DefaultMaxFailuresPerIP)
+	if code := owner.login(t, email, password); code != http.StatusOK {
+		t.Fatalf("the owner's browser, guesses from its address: %d, want 200", code)
+	}
+}
+
+// One stranger's guesses only block their own address: the owner signs in from a new browser.
+func TestOneStrangerBlocksOnlyThemselves(t *testing.T) {
+	e := newEnv(t)
+	email := e.users[auth.RoleAdmin]
+	stranger := e.visitor(strangerAddress)
+	stranger.guess(t, email, auth.DefaultMaxFailuresPerEmail)
+	if code := stranger.login(t, email, password); code != http.StatusTooManyRequests {
+		t.Fatalf("the stranger: %d, want 429", code)
+	}
+	if code := e.visitor(ownerAddress).login(t, email, password); code != http.StatusOK {
+		t.Fatalf("the owner elsewhere: %d, want 200", code)
+	}
+}
+
+// A reset gets the owner back in for good: more guesses don't lock that browser again.
+func TestResetMakesTheBrowserKnown(t *testing.T) {
+	e := newEnv(t)
+	email := e.users[auth.RoleAgent]
+	attack := func() {
+		for i := range auth.DefaultMaxFailuresPerEmailWide / auth.DefaultMaxFailuresPerEmail {
+			e.visitor(fmt.Sprintf("203.0.113.%d", i+1)).guess(t, email, auth.DefaultMaxFailuresPerEmail)
+		}
+	}
+	attack()
+	owner := e.visitor(ownerAddress)
+	if code := owner.login(t, email, password); code != http.StatusTooManyRequests {
+		t.Fatalf("a new browser during the attack: %d, want 429", code)
+	}
+	const newPassword = "brand-new-password"
+	if rec := owner.post(t, "/auth/password/reset", gen.ResetPasswordRequest{Token: e.resetToken(t, email), Password: newPassword}); rec.Code != http.StatusNoContent {
+		t.Fatalf("reset: %d %s", rec.Code, rec.Body)
+	}
+	attack()
+	if code := owner.login(t, email, newPassword); code != http.StatusOK {
+		t.Fatalf("after the reset, under attack again: %d, want 200", code)
+	}
+}
+
+// A known browser has a limit of its own, and its cookie helps with no other account.
+func TestKnownBrowserIsLimitedToo(t *testing.T) {
+	e := newEnv(t)
+	email, other := e.users[auth.RoleAgent], e.users[auth.RoleAdmin]
+	b := e.visitor(ownerAddress)
+	if code := b.login(t, email, password); code != http.StatusOK {
+		t.Fatalf("sign-in: %d", code)
+	}
+	if code := b.guess(t, email, auth.DefaultMaxFailuresPerBrowser); code != http.StatusUnauthorized {
+		t.Fatalf("guess %d: %d, want 401", auth.DefaultMaxFailuresPerBrowser, code)
+	}
+	if code := b.login(t, email, password); code != http.StatusTooManyRequests {
+		t.Fatalf("one past the limit: %d, want 429", code)
+	}
+	if code := b.guess(t, other, auth.DefaultMaxFailuresPerEmail+1); code != http.StatusTooManyRequests {
+		t.Fatalf("another account: %d, want the strangers' limit", code)
+	}
+}
+
+// A made-up or altered cookie is a stranger's.
+func TestForgedBrowserCookieIsUnknown(t *testing.T) {
+	e := newEnv(t)
+	email := e.users[auth.RoleAgent]
+	b := e.visitor(ownerAddress)
+	b.login(t, email, password)
+	issued := b.cookies[browserCookie].Value
+	for i, tt := range []struct{ name, value string }{
+		{"not base64", "%%%"},
+		{"too short", issued[:20]},
+		{"another nonce", strings.Repeat("A", 8) + issued[8:]},
+	} {
+		// Each forger has its own address, so only its cookie decides which limit applies.
+		forger := e.visitor(fmt.Sprintf("203.0.113.%d", i+1))
+		forger.cookies[browserCookie] = &http.Cookie{Name: browserCookie, Value: tt.value}
+		if code := forger.guess(t, email, auth.DefaultMaxFailuresPerEmail); code != http.StatusUnauthorized {
+			t.Errorf("%s: guess %d answered %d, want 401", tt.name, auth.DefaultMaxFailuresPerEmail, code)
+		}
+		if code := forger.guess(t, email, 1); code != http.StatusTooManyRequests {
+			t.Errorf("%s: %d, want the strangers' limit", tt.name, code)
+		}
+	}
+}
+
+// The cookie is hard to steal or misuse, and doesn't say whose browser it is.
+func TestBrowserCookieAttributes(t *testing.T) {
+	e := newEnv(t)
+	b := e.visitor(ownerAddress)
+	b.login(t, e.users[auth.RoleAgent], password)
+	c := b.cookies[browserCookie]
+	if c == nil || !c.HttpOnly || c.SameSite != http.SameSiteStrictMode || c.MaxAge <= 0 || c.Path != "/" {
+		t.Fatalf("cookie = %+v", c)
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(c.Value)
+	if err != nil || strings.Contains(string(raw), "example.test") {
+		t.Fatalf("value %q: %v", raw, err)
+	}
+	if b.cookies["sd_session"] == nil {
+		t.Fatal("the session cookie went missing")
 	}
 }

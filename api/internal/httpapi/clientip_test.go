@@ -53,7 +53,7 @@ func TestUntrustedProxyWarnsOnce(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var logged bytes.Buffer
-			h := withRequestInfo(trusted, slog.New(slog.NewTextHandler(&logged, nil)))(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+			h := withRequestInfo(trusted, browserCookieNameSecure, slog.New(slog.NewTextHandler(&logged, nil)))(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 			for range 3 {
 				r := httptest.NewRequest(http.MethodGet, "/", nil)
 				r.RemoteAddr = tt.remote
