@@ -65,6 +65,13 @@ DELETE FROM login_attempts WHERE key = @key;
 -- name: PruneLoginAttempts :exec
 DELETE FROM login_attempts WHERE at < @before;
 
+-- name: InsertSignInFailure :exec
+INSERT INTO sign_in_failures (user_id, ip, request_id)
+VALUES (sqlc.narg(user_id), sqlc.narg(ip), sqlc.narg(request_id));
+
+-- name: PurgeSignInFailures :exec
+DELETE FROM sign_in_failures WHERE at < @before;
+
 -- name: PurgeExpiredSessions :exec
 DELETE FROM sessions WHERE expires_at < @before;
 

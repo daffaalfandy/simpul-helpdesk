@@ -281,6 +281,14 @@ type Session struct {
 	UserAgent  *string
 }
 
+type SignInFailure struct {
+	ID        uuid.UUID
+	At        time.Time
+	UserID    *uuid.UUID
+	Ip        *netip.Addr
+	RequestID *string
+}
+
 type Ticket struct {
 	ID              uuid.UUID
 	Number          int64
@@ -360,6 +368,7 @@ type TicketWatcher struct {
 	UserID    uuid.UUID
 	AddedBy   uuid.UUID
 	CreatedAt time.Time
+	ClientID  uuid.UUID
 }
 
 type User struct {

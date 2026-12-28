@@ -28,7 +28,6 @@ import (
 // Audit actions written by this package.
 const (
 	ActionLogin                  = "auth.login"
-	ActionLoginFailed            = "auth.login_failed"
 	ActionLogout                 = "auth.logout"
 	ActionPasswordResetRequested = "auth.password_reset_requested"
 	ActionPasswordReset          = "auth.password_reset"
@@ -64,6 +63,8 @@ const (
 	DefaultMaxResetsPerEmail       = 3
 	DefaultResetTokenTTL           = time.Hour
 
+	// SignInFailureRetention is how long failed sign-ins are kept (owner, 28 Dec).
+	SignInFailureRetention = 90 * 24 * time.Hour
 	// loginAttemptRetention is how long attempt rows are kept before pruning.
 	loginAttemptRetention = 24 * time.Hour
 	// minRetryAfter is the smallest Retry-After sent with a 429.
@@ -160,14 +161,18 @@ func (s *Service) Login(ctx context.Context, email, password string) (*Principal
 	found := err == nil
 	if !found || user.PasswordHash == nil || !IsActive(user.Status) {
 		s.hasher.VerifyDummy(ctx, password)
-		return nil, NewSession{}, s.loginFailed(ctx, found, user.ID, user.Name)
+		var known *uuid.UUID
+		if found {
+			known = &user.ID
+		}
+		return nil, NewSession{}, s.loginFailed(ctx, known)
 	}
 	ok, rehash, err := s.hasher.Verify(ctx, password, *user.PasswordHash)
 	if err != nil && !errors.Is(err, ErrMalformedHash) {
 		return nil, NewSession{}, err
 	}
 	if !ok {
-		return nil, NewSession{}, s.loginFailed(ctx, true, user.ID, user.Name)
+		return nil, NewSession{}, s.loginFailed(ctx, &user.ID)
 	}
 
 	var newHash string
@@ -260,13 +265,14 @@ func (s *Service) startSession(ctx context.Context, tx store.Tx, p *Principal, i
 	}, nil
 }
 
-// loginFailed audits a refused sign-in. The attempt itself was recorded by reserveAttempts.
-func (s *Service) loginFailed(ctx context.Context, userKnown bool, userID uuid.UUID, name string) error {
-	e := audit.Entry{Action: ActionLoginFailed, ActorKind: audit.ActorSystem}
-	if userKnown {
-		e.TargetType, e.TargetID, e.ActorName = TargetUser, &userID, name
-	}
-	if err := audit.Write(ctx, s.store.Q(), e); err != nil {
+// loginFailed records a refused sign-in, for looking into an attack later. It isn't an audit
+// entry: anyone can cause one, it holds their address, and the audit log is for good. The attempt
+// itself was counted by reserveAttempts.
+func (s *Service) loginFailed(ctx context.Context, userID *uuid.UUID) error {
+	info := reqinfo.From(ctx)
+	if err := s.store.Q().InsertSignInFailure(ctx, db.InsertSignInFailureParams{
+		UserID: userID, Ip: ipPtr(info), RequestID: strPtr(info.RequestID),
+	}); err != nil {
 		return err
 	}
 	return apperr.InvalidCredentials()

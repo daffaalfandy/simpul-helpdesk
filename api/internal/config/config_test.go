@@ -16,7 +16,7 @@ func prodEnv(t *testing.T) {
 	for name, value := range map[string]string{
 		VarAppEnv: EnvProd, VarAppURL: "https://help.example.test", VarDatabaseURL: "postgres://localhost/simdesk",
 		VarStorageDir: "/var/lib/simdesk", VarEncryptionKey: key, VarTrustedProxies: "", VarSMTPTLS: "",
-		VarCookieSecure: "", VarDatabaseTLS: "",
+		VarCookieSecure: "", VarDatabaseTLS: "", VarMigrateURL: "",
 	} {
 		t.Setenv(name, value)
 	}
@@ -27,6 +27,9 @@ func TestLoadProduction(t *testing.T) {
 	c, err := Load()
 	if err != nil {
 		t.Fatal(err)
+	}
+	if c.MigrateDatabaseURL != c.DatabaseURL {
+		t.Fatalf("migrations use %q, want the app's own role by default", c.MigrateDatabaseURL)
 	}
 	if !c.CookieSecure || c.DocsEnabled || c.SMTPTLS != mail.TLSAuto {
 		t.Fatalf("production defaults = %+v", c)
@@ -49,6 +52,7 @@ func TestLoadRefusesUnsafeSettings(t *testing.T) {
 		{"a remote database without TLS", VarDatabaseURL, "postgres://db.example.test/simdesk?sslmode=disable", "without TLS"},
 		{"a remote database that may skip TLS", VarDatabaseURL, "postgres://db.example.test/simdesk", "without TLS"},
 		{"a second database host without TLS", VarDatabaseURL, "postgres://localhost,db.example.test/simdesk?sslmode=disable", "without TLS"},
+		{"a remote database without TLS for migrations", VarMigrateURL, "postgres://db.example.test/simdesk?sslmode=disable", VarMigrateURL},
 		{"an unknown database TLS policy", VarDatabaseTLS, "maybe", VarDatabaseTLS},
 	}
 	for _, tt := range tests {

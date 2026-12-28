@@ -34,7 +34,12 @@ const (
 	adminUser   = "postgres"
 	adminPass   = "postgres"
 	sslDisabled = "sslmode=disable"
-	exitFailure = 1
+	// appUser is the restricted role of NewAsApp.
+	appUser = "simdesk_test_app"
+	appPass = "simdesk_test_app"
+	// duplicateObject answers CREATE ROLE for a role that exists.
+	duplicateObject = "42710"
+	exitFailure     = 1
 
 	startAttempts   = 3
 	startRetryDelay = 2 * time.Second
@@ -114,7 +119,20 @@ func buildTemplate(ctx context.Context) error {
 	if err := store.MigrateUp(ctx, pool, io.Discard); err != nil {
 		return err
 	}
+	if err := createAppRole(ctx, pool); err != nil {
+		return err
+	}
 	return addOrganization(ctx, db.New(pool))
+}
+
+// createAppRole makes the restricted role of NewAsApp and grants it the template's tables, which
+// every clone keeps. Roles belong to the server, which other packages' tests may share.
+func createAppRole(ctx context.Context, pool *pgxpool.Pool) error {
+	_, err := pool.Exec(ctx, fmt.Sprintf("CREATE ROLE %s LOGIN PASSWORD '%s'", appUser, appPass))
+	if code, _, ok := store.Violation(err); err != nil && (!ok || (code != duplicateObject && code != store.SQLStateUniqueViolation)) {
+		return err
+	}
+	return store.GrantApp(ctx, pool, appUser)
 }
 
 // addOrganization gives the template one organization, as an install has after first-run
@@ -168,6 +186,20 @@ func New(tb testing.TB) *store.Store {
 		tb.Fatalf("testdb: create database: %v", err)
 	}
 	return open(tb, name)
+}
+
+// NewAsApp is New connected as the restricted role `simdesk migrate` sets up, not as the owner.
+func NewAsApp(tb testing.TB) *store.Store {
+	tb.Helper()
+	owner := New(tb)
+	cfg := owner.Pool().Config()
+	cfg.ConnConfig.User, cfg.ConnConfig.Password = appUser, appPass
+	pool, err := pgxpool.NewWithConfig(context.Background(), cfg)
+	if err != nil {
+		tb.Fatalf("testdb: connect as %s: %v", appUser, err)
+	}
+	tb.Cleanup(pool.Close)
+	return store.New(pool)
 }
 
 // open connects to database name and drops it when the test ends.

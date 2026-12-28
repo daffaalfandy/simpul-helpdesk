@@ -35,8 +35,9 @@ ORDER BY lower(u.name), u.id
 LIMIT @row_limit;
 
 -- name: AddTicketWatcher :execrows
-INSERT INTO ticket_watchers (ticket_id, user_id, added_by)
-VALUES (@ticket_id, @user_id, @added_by)
+-- client_id ties the ticket and both people to one client (composite foreign keys).
+INSERT INTO ticket_watchers (ticket_id, client_id, user_id, added_by)
+SELECT t.id, t.client_id, @user_id, @added_by FROM tickets t WHERE t.id = @ticket_id
 ON CONFLICT DO NOTHING;
 
 -- name: RemoveTicketWatcher :execrows

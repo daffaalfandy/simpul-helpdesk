@@ -17,6 +17,9 @@ All notable changes to SimDesk are listed here. The format follows [Keep a Chang
 
 ### Security
 
+- SimDesk can run as a restricted database role that can't change or delete audit log entries: set `MIGRATE_DATABASE_URL` to the owner, and `simdesk migrate up` grants the role in `DATABASE_URL` what it needs. With one role it logs a warning in production.
+- The database itself refuses a requester or follower of another client, and an assignee from another organization, on a ticket.
+- Failed sign-ins are kept for 90 days in a table of their own. The ones recorded so far move there from the audit log, which keeps its entries (with IP addresses) for good.
 - Making a personal access token asks for your password, and you get an email about every new one. A stolen session can no longer be turned into a token that outlives it.
 - New passwords can't be a common one, a single repeated character, or the account's own email address. Existing passwords keep working.
 - Someone who knows an email address can no longer keep its owner out by guessing passwords. A browser where the owner signed in or reset their password before has its own limit; everyone else shares limits per address and per account.

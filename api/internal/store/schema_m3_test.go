@@ -20,7 +20,7 @@ const (
 	constraintTicketClosedAt        = "tickets_closed_at"
 	constraintTicketKeyFormat       = "tickets_key_format"
 	constraintTicketKeyMatches      = "tickets_key_matches_number"
-	constraintTicketClientFK        = "tickets_client_id_fkey"
+	constraintUserClientFK          = "users_client_id_fkey"
 	constraintTicketProjectFK       = "tickets_project_fkey"
 	constraintTicketCatalogItemFK   = "tickets_catalog_item_id_fkey"
 	constraintAttachmentMessageFK   = "attachments_message_fkey"
@@ -52,6 +52,9 @@ func newTicketFixture(t *testing.T) *ticketFixture {
 	scan(&f.client, `INSERT INTO clients (organization_id, name) VALUES ((SELECT id FROM organizations), 'C') RETURNING id`)
 	scan(&f.requester, `INSERT INTO users (email, name, role, client_id) VALUES ('r@c.test', 'R', 'requester', $1) RETURNING id`, f.client)
 	scan(&f.agent, `INSERT INTO users (email, name, role) VALUES ('a@v.test', 'A', 'staff') RETURNING id`)
+	if _, err := f.pool.Exec(ctx, `INSERT INTO organization_members (user_id, organization_id, role) SELECT $1, id, 'agent' FROM organizations`, f.agent); err != nil {
+		t.Fatal(err)
+	}
 	f.project = testdb.Project(t, st, f.client, "e-Office", true)
 	scan(&f.catalogItem, `INSERT INTO catalog_items (organization_id, name) VALUES ((SELECT id FROM organizations), 'VPN') RETURNING id`)
 	return f
@@ -175,18 +178,12 @@ func TestTicketConstraints(t *testing.T) {
 func TestTicketsBlockDeletingWhatTheyUse(t *testing.T) {
 	ctx := context.Background()
 	f := newTicketFixture(t)
-	// A client with tickets but no users, so only the tickets block the delete.
-	var bare uuid.UUID
-	if err := f.pool.QueryRow(ctx, `INSERT INTO clients (organization_id, name) VALUES ((SELECT id FROM organizations), 'Bare') RETURNING id`).Scan(&bare); err != nil {
-		t.Fatal(err)
-	}
-	bareProject := testdb.Project(t, f.st, bare, "Bare project", true)
-	f.mustInsert(t, ticket{client: &bare, project: &bareProject})
 	f.mustInsert(t, ticket{typ: "request", catalogItem: &f.catalogItem})
 
 	for constraint, sql := range map[string]string{
-		constraintTicketClientFK:      `DELETE FROM clients WHERE name = 'Bare'`,
-		constraintTicketProjectFK:     `DELETE FROM projects WHERE name = 'Bare project'`,
+		// A ticket's requester belongs to its client, and Postgres names that reference first.
+		constraintUserClientFK:        `DELETE FROM clients WHERE name = 'C'`,
+		constraintTicketProjectFK:     `DELETE FROM projects WHERE name = 'e-Office'`,
 		constraintTicketCatalogItemFK: `DELETE FROM catalog_items`,
 	} {
 		_, err := f.pool.Exec(ctx, sql)

@@ -21,5 +21,6 @@ Include what an attacker can do, the steps or a proof of concept, the version or
 
 - Run with `APP_ENV=prod` behind HTTPS (a reverse proxy or a tunnel), and set `TRUSTED_PROXIES` to that proxy's address only, so the sign-in limits see real client addresses.
 - Generate your own `ENCRYPTION_KEY` and keep it secret. SimDesk refuses the public development key in production.
+- Use two database roles: the owner in `MIGRATE_DATABASE_URL`, set only while you run `simdesk migrate`, and a restricted one in `DATABASE_URL` for the app. Then even someone who takes over the app can't rewrite the audit log. The README shows how.
 - Never load the demo data (`simdesk seed`) on an install other people can reach: every demo account shares a password printed in this repository.
 - Keep a mail catcher such as Mailpit private or behind a password: it holds password reset and invite links.

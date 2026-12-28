@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -85,8 +86,13 @@ var testEncryptionKey = bytes.Repeat([]byte{0x5d}, secretbox.KeyBytes)
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
+	return newEnvOn(t, testdb.New(t))
+}
+
+// newEnvOn is newEnv on a given database.
+func newEnvOn(t *testing.T, st *store.Store) *env {
+	t.Helper()
 	ctx := context.Background()
-	st := testdb.New(t)
 	u, _ := url.Parse(appURL)
 	cfg := config.Config{Env: config.EnvDev, AppURL: u}
 	log := slog.New(slog.DiscardHandler)
@@ -469,21 +475,32 @@ func TestExpiredResetTokenIsRejected(t *testing.T) {
 	}
 }
 
-func TestAuditTrailRecordsSignIns(t *testing.T) {
+// Sign-ins are audited. Failed ones aren't: anyone can cause them and they hold an address, so
+// they go to a table that is emptied.
+func TestSignInsAreRecorded(t *testing.T) {
 	e := newEnv(t)
+	ctx := context.Background()
 	e.sessionFor(auth.RoleAgent)
 	e.login(e.users[auth.RoleAgent], "wrong-password")
-	var actions []string
-	rows, err := e.st.Pool().Query(context.Background(), `SELECT action FROM audit_log WHERE action LIKE 'auth.%' ORDER BY at`)
+	e.login("nobody@example.test", "wrong-password")
+	rows, err := e.st.Pool().Query(ctx, `SELECT action FROM audit_log WHERE action LIKE 'auth.%' ORDER BY at`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	actions, err = pgx.CollectRows(rows, pgx.RowTo[string])
+	actions, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Join(actions, ",") != auth.ActionLogin+","+auth.ActionLoginFailed {
+	if !slices.Equal(actions, []string{auth.ActionLogin}) {
 		t.Fatalf("audit actions = %v", actions)
+	}
+	var known, unknown int
+	if err := e.st.Pool().QueryRow(ctx, `SELECT count(*) FILTER (WHERE user_id = $1), count(*) FILTER (WHERE user_id IS NULL)
+		FROM sign_in_failures WHERE ip IS NOT NULL AND request_id IS NOT NULL`, userID(t, e, auth.RoleAgent)).Scan(&known, &unknown); err != nil {
+		t.Fatal(err)
+	}
+	if known != 1 || unknown != 1 {
+		t.Fatalf("failures of the agent %d, of nobody %d; want 1 and 1", known, unknown)
 	}
 }
 

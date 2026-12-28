@@ -15,7 +15,8 @@ const (
 	purgeMaxAttempts = 3
 )
 
-// PurgeArgs deletes expired sessions, spent or expired reset links and old sign-in attempts.
+// PurgeArgs deletes expired sessions, spent or expired reset links, old failed sign-ins and old
+// sign-in attempts.
 // Sessions are otherwise deleted only when someone presents them, so abandoned ones (with their
 // IP address and browser) would stay forever.
 type PurgeArgs struct{}
@@ -51,6 +52,9 @@ func (w *PurgeWorker) Work(ctx context.Context, _ *river.Job[PurgeArgs]) error {
 		return err
 	}
 	if err := q.PurgeSpentResetTokens(ctx, now); err != nil {
+		return err
+	}
+	if err := q.PurgeSignInFailures(ctx, now.Add(-SignInFailureRetention)); err != nil {
 		return err
 	}
 	return q.PruneLoginAttempts(ctx, now.Add(-loginAttemptRetention))

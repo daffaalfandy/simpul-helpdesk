@@ -64,8 +64,13 @@ func TestBackfillMovesTicketsToProjects(t *testing.T) {
 	scan(&alreadyProject, `INSERT INTO clients (name) VALUES ('Already has a project') RETURNING id`)
 	existing := testdb.LegacyProject(t, st, alreadyProject, "e-Office", true)
 
-	var requester, system, item uuid.UUID
-	scan(&requester, `INSERT INTO users (email, name, role, client_id) VALUES ('r@c.test', 'R', 'requester', $1) RETURNING id`, withTickets)
+	var system, item uuid.UUID
+	requesters := map[uuid.UUID]uuid.UUID{}
+	for i, client := range []uuid.UUID{withTickets, onGold, alreadyProject} {
+		var id uuid.UUID
+		scan(&id, `INSERT INTO users (email, name, role, client_id) VALUES ($1, 'R', 'requester', $2) RETURNING id`, fmt.Sprintf("r@c%d.test", i), client)
+		requesters[client] = id
+	}
 	exec(`INSERT INTO users (email, name, role, client_id) VALUES ('r2@c.test', 'R2', 'requester', $1)`, onlyRequesters)
 	scan(&system, `INSERT INTO systems (name) VALUES ('e-Office') RETURNING id`)
 	scan(&item, `INSERT INTO catalog_items (name, delivery_minutes) VALUES ('VPN', 2160) RETURNING id`)
@@ -76,7 +81,7 @@ func TestBackfillMovesTicketsToProjects(t *testing.T) {
 		exec(`INSERT INTO tickets (number, key, type, status, priority, channel, client_id, requester_id, created_by,
 			system_id, catalog_item_id, subject, description, sla_snapshot, created_at, updated_at)
 			VALUES ($1, $2, $3, 'new', 'P3', 'portal', $4, $5, $5, $6, $7, 'S', 'D', $8, $9, $9)`,
-			number, fmt.Sprintf("HD-%d", number), typ, client, requester, systemID, itemID, v1Snapshot, stamp)
+			number, fmt.Sprintf("HD-%d", number), typ, client, requesters[client], systemID, itemID, v1Snapshot, stamp)
 	}
 	insertTicket(1, withTickets, "incident", &system, nil)
 	insertTicket(2, withTickets, "request", nil, &item)

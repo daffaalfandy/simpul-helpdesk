@@ -19,6 +19,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"golang.org/x/term"
@@ -275,6 +276,9 @@ func runServe(ctx context.Context, args []string) error {
 		return err
 	}
 	defer a.close()
+	if err := a.warnIfOwner(ctx); err != nil {
+		return err
+	}
 
 	handler, err := httpapi.New(httpapi.Deps{
 		Config: a.cfg, Store: a.store, Auth: a.auth, Clients: a.clients, SLA: a.sla, Catalog: a.catalog,
@@ -330,6 +334,9 @@ func runWorker(ctx context.Context) error {
 		return err
 	}
 	defer a.close()
+	if err := a.warnIfOwner(ctx); err != nil {
+		return err
+	}
 	if err := a.jobs.Start(ctx); err != nil {
 		return fmt.Errorf("start jobs: %w", err)
 	}
@@ -345,7 +352,7 @@ func runMigrate(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	st, err := store.Open(ctx, cfg.DatabaseURL)
+	st, err := store.Open(ctx, cfg.MigrateDatabaseURL)
 	if err != nil {
 		return err
 	}
@@ -356,7 +363,10 @@ func runMigrate(ctx context.Context, args []string) error {
 	}
 	switch direction {
 	case migrateUp:
-		return store.MigrateUp(ctx, st.Pool(), os.Stdout)
+		if err := store.MigrateUp(ctx, st.Pool(), os.Stdout); err != nil {
+			return err
+		}
+		return grantApp(ctx, st, cfg)
 	case migrateDown:
 		return store.MigrateDown(ctx, st.Pool(), os.Stdout)
 	case migrateStatus:
@@ -364,6 +374,38 @@ func runMigrate(ctx context.Context, args []string) error {
 	default:
 		return fmt.Errorf("unknown migrate direction %q (use %s, %s or %s)", direction, migrateUp, migrateDown, migrateStatus)
 	}
+}
+
+// grantApp gives the app's own role its privileges, when it isn't the one migrating.
+func grantApp(ctx context.Context, st *store.Store, cfg config.Config) error {
+	app, err := pgconn.ParseConfig(cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	if owner := st.Pool().Config().ConnConfig.User; app.User == owner {
+		return nil
+	}
+	if err := store.GrantApp(ctx, st.Pool(), app.User); err != nil {
+		return err
+	}
+	fmt.Printf("granted %s what the app needs\n", app.User)
+	return nil
+}
+
+// warnIfOwner says, in production, that nothing but a trigger protects the audit log.
+func (a *app) warnIfOwner(ctx context.Context) error {
+	if a.cfg.IsDev() {
+		return nil
+	}
+	can, err := a.store.CanRewriteAuditLog(ctx)
+	if err != nil {
+		return fmt.Errorf("check database role: %w", err)
+	}
+	if can {
+		a.log.Warn("the database role in " + config.VarDatabaseURL + " owns the audit log and could rewrite it: " +
+			"use a restricted role, and the owner only in " + config.VarMigrateURL + " (see the README)")
+	}
+	return nil
 }
 
 func runSeed(ctx context.Context) error {

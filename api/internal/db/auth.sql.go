@@ -258,6 +258,22 @@ func (q *Queries) GetUserInviteUser(ctx context.Context, arg GetUserInviteUserPa
 	return i, err
 }
 
+const insertSignInFailure = `-- name: InsertSignInFailure :exec
+INSERT INTO sign_in_failures (user_id, ip, request_id)
+VALUES ($1, $2, $3)
+`
+
+type InsertSignInFailureParams struct {
+	UserID    *uuid.UUID
+	Ip        *netip.Addr
+	RequestID *string
+}
+
+func (q *Queries) InsertSignInFailure(ctx context.Context, arg InsertSignInFailureParams) error {
+	_, err := q.db.Exec(ctx, insertSignInFailure, arg.UserID, arg.Ip, arg.RequestID)
+	return err
+}
+
 const invalidateUserInvites = `-- name: InvalidateUserInvites :exec
 UPDATE user_invites SET used_at = now() WHERE user_id = $1 AND used_at IS NULL
 `
@@ -316,6 +332,15 @@ DELETE FROM sessions WHERE expires_at < $1
 
 func (q *Queries) PurgeExpiredSessions(ctx context.Context, before time.Time) error {
 	_, err := q.db.Exec(ctx, purgeExpiredSessions, before)
+	return err
+}
+
+const purgeSignInFailures = `-- name: PurgeSignInFailures :exec
+DELETE FROM sign_in_failures WHERE at < $1
+`
+
+func (q *Queries) PurgeSignInFailures(ctx context.Context, before time.Time) error {
+	_, err := q.db.Exec(ctx, purgeSignInFailures, before)
 	return err
 }
 

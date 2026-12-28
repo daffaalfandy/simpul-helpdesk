@@ -32,8 +32,9 @@
 **AI clients (MCP)**
 - Staff connect Claude Code or another MCP client with a personal access token to search and read tickets, reply, add internal notes and change status, assignee or priority
 
-**Sign-in protection**
+**Security**
 - Repeated wrong passwords are blocked per address and per account, and strangers guessing at an account can't lock its owner out of a browser they have signed in on
+- The audit log is append-only; with a second database role, not even the app can rewrite it
 
 **Easy to host**
 - One binary with the web app built in, plus PostgreSQL
@@ -57,6 +58,7 @@ make build        # writes bin/simdesk
 | `APP_URL` | The address people open, e.g. `https://helpdesk.example.com` (used in email links). It must be `https://` |
 | `HTTP_ADDR` | Where SimDesk listens, e.g. `127.0.0.1:8080` behind a proxy |
 | `DATABASE_URL` | `postgres://user:password@localhost:5432/simdesk?sslmode=disable`. A database on another machine needs `sslmode=require` or `verify-full` |
+| `MIGRATE_DATABASE_URL` | Optional: the role that owns the tables, for `simdesk migrate` only (see step 3). Don't set it for `simdesk serve` |
 | `DATABASE_TLS` | Leave it unset. `off` allows a database on a private network without TLS |
 | `COOKIE_SECURE` | Leave it unset. Production refuses `false` |
 | `STORAGE_DIR` | An absolute path for uploaded attachments |
@@ -66,7 +68,23 @@ make build        # writes bin/simdesk
 
 Production serves cookies over HTTPS only, so put SimDesk behind an HTTPS proxy or a tunnel (Caddy, nginx, Cloudflare Tunnel). Keep `ENCRYPTION_KEY` and `STORAGE_DIR` with your database backups: without the key, stored webhook secrets can't be read.
 
-**3. Create the database schema and the first administrator:**
+**3. Create the database schema and the first administrator.**
+
+*Optional, but better for production:* give SimDesk two database roles. The one in `MIGRATE_DATABASE_URL` owns the tables and is used only by `simdesk migrate`. The one in `DATABASE_URL` runs the app and can add to the audit log but not change or delete what is in it, even if someone takes over the app. Create it once, connected as the owner or a superuser:
+
+```sql
+CREATE ROLE simdesk_app LOGIN PASSWORD 'another-password';
+```
+
+Set `DATABASE_URL` to `simdesk_app`, and give `MIGRATE_DATABASE_URL` (the owner) only to the `simdesk migrate` command. Keep it out of the settings `simdesk serve` runs with: whoever takes over the app can read those.
+
+```sh
+MIGRATE_DATABASE_URL='postgres://owner:password@localhost:5432/simdesk?sslmode=disable' simdesk migrate up
+```
+
+`migrate up` gives `simdesk_app` what it needs, every time you run it. With a single role SimDesk works the same, and logs a warning when it starts.
+
+Then, either way:
 
 ```sh
 simdesk migrate up

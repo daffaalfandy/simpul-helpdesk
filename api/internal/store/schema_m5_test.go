@@ -91,7 +91,7 @@ func TestWatchersAreUniquePerTicket(t *testing.T) {
 	f := newTicketFixture(t)
 	tk := f.mustInsert(t, ticket{})
 	add := func() error {
-		_, err := f.pool.Exec(ctx, `INSERT INTO ticket_watchers (ticket_id, user_id, added_by) VALUES ($1, $2, $2)`, tk, f.requester)
+		_, err := f.pool.Exec(ctx, `INSERT INTO ticket_watchers (ticket_id, client_id, user_id, added_by) VALUES ($1, $2, $3, $3)`, tk, f.client, f.requester)
 		return err
 	}
 	if err := add(); err != nil {

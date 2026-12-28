@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,12 +13,17 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/apperr"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/auth"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/db"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/httpapi/gen"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/notification"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/richtext"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/testdb"
 )
 
 // Tests from the M10 security review.
@@ -211,6 +217,9 @@ func TestAuthPurge(t *testing.T) {
 	for i, at := range []time.Time{now.Add(-25 * time.Hour), now.Add(-time.Hour)} {
 		exec(`INSERT INTO login_attempts (key, at) VALUES ($1, $2)`, fmt.Sprintf("test:%d", i), at)
 	}
+	for _, at := range []time.Time{now.Add(-auth.SignInFailureRetention - time.Minute), now.Add(-auth.SignInFailureRetention + time.Hour)} {
+		exec(`INSERT INTO sign_in_failures (user_id, at) VALUES ($1, $2)`, agentID, at)
+	}
 	_, hash, _ := auth.NewToken()
 	exec(`INSERT INTO password_reset_tokens (token_hash, user_id, expires_at, used_at) VALUES ($1, $2, $3, $4)`,
 		hash, agentID, now.Add(time.Hour), now.Add(-time.Minute))
@@ -218,7 +227,7 @@ func TestAuthPurge(t *testing.T) {
 	if err := auth.NewPurgeWorker(e.st).Work(ctx, &river.Job[auth.PurgeArgs]{}); err != nil {
 		t.Fatal(err)
 	}
-	for table, want := range map[string]int{"sessions": 1, "password_reset_tokens": 1, "login_attempts": 1} {
+	for table, want := range map[string]int{"sessions": 1, "password_reset_tokens": 1, "login_attempts": 1, "sign_in_failures": 1} {
 		var n int
 		if err := e.st.Pool().QueryRow(ctx, `SELECT count(*) FROM `+table).Scan(&n); err != nil {
 			t.Fatal(err)
@@ -481,4 +490,59 @@ func TestNewTokensAreEmailed(t *testing.T) {
 	if strings.Contains(args+msg.Subject+msg.Text+msg.HTML, made.Secret) {
 		t.Fatal("the secret left the response")
 	}
+}
+
+// The app works as the restricted role: people sign in and work, a real job client runs what they
+// queue, and the purges delete what they should.
+func TestAppRunsAsTheRestrictedRole(t *testing.T) {
+	e := newEnvOn(t, testdb.NewAsApp(t))
+	ctx := t.Context()
+	admin := e.as(auth.RoleAdmin)
+	project := testdb.Project(t, e.st, requesterClientID(t, e), "e-Office", true)
+	tk := e.as(auth.RoleRequester).report(t, incident(project, "Printer on fire"))
+	if rec := admin.message(tk.Key, gen.MessageVisibilityPublic, "On it."); rec.Code != http.StatusCreated {
+		t.Fatalf("reply: %d %s", rec.Code, rec.Body)
+	}
+	admin.tokenFor(t, gen.TokenAccessRead)
+	e.login("nobody@example.test", wrongPassword)
+
+	workers := river.NewWorkers()
+	river.AddWorker(workers, e.tokenCreated)
+	river.AddWorker(workers, e.fanoutWorker)
+	river.AddWorker(workers, auth.NewPurgeWorker(e.st))
+	jobs, err := river.NewClient(riverpgxv5.New(e.st.Pool()), &river.Config{
+		Workers: workers, Queues: map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 1}},
+		PeriodicJobs: []*river.PeriodicJob{auth.PurgeJob()}, Logger: slog.New(slog.DiscardHandler),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	done, cancel := jobs.Subscribe(river.EventKindJobCompleted, river.EventKindJobFailed)
+	defer cancel()
+	if err := jobs.Start(ctx); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = jobs.Stop(context.Background()) }()
+	want := map[string]bool{auth.JobKindTokenCreated: true, auth.JobKindPurge: true, notification.JobKindFanout: true}
+	timeout := time.After(20 * time.Second)
+	for len(want) > 0 {
+		select {
+		case ev := <-done:
+			if ev.Kind == river.EventKindJobFailed {
+				t.Fatalf("%s: %+v", ev.Job.Kind, ev.Job.Errors)
+			}
+			delete(want, ev.Job.Kind)
+		case <-timeout:
+			t.Fatalf("jobs that never ran: %v", want)
+		}
+	}
+}
+
+func requesterClientID(t *testing.T, e *env) uuid.UUID {
+	t.Helper()
+	c, err := e.st.Q().GetClientByName(context.Background(), db.GetClientByNameParams{OrganizationID: e.org, Name: requesterClient})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c.ID
 }

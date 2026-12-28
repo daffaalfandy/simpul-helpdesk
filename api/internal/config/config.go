@@ -31,6 +31,7 @@ const (
 	VarAppURL         = "APP_URL"
 	VarHTTPAddr       = "HTTP_ADDR"
 	VarDatabaseURL    = "DATABASE_URL"
+	VarMigrateURL     = "MIGRATE_DATABASE_URL"
 	VarDatabaseTLS    = "DATABASE_TLS"
 	VarCookieSecure   = "COOKIE_SECURE"
 	VarTrustedProxies = "TRUSTED_PROXIES"
@@ -82,21 +83,24 @@ const (
 var DatabaseTLSPolicies = []DatabaseTLS{DatabaseTLSAuto, DatabaseTLSOff}
 
 type Config struct {
-	Env            string
-	AppURL         *url.URL
-	HTTPAddr       string
-	DatabaseURL    string
-	CookieSecure   bool
-	TrustedProxies []netip.Prefix
-	SMTPAddr       string
-	SMTPUser       string
-	SMTPPass       string
-	SMTPTLS        mail.TLSPolicy
-	MailFrom       string
-	MailFromName   string
-	DocsEnabled    bool
-	StorageDir     string
-	EncryptionKey  []byte // secretbox key for secrets stored in the database
+	Env         string
+	AppURL      *url.URL
+	HTTPAddr    string
+	DatabaseURL string
+	// MigrateDatabaseURL connects as the tables' owner, for `simdesk migrate` only. DatabaseURL
+	// when unset: then the app owns its tables.
+	MigrateDatabaseURL string
+	CookieSecure       bool
+	TrustedProxies     []netip.Prefix
+	SMTPAddr           string
+	SMTPUser           string
+	SMTPPass           string
+	SMTPTLS            mail.TLSPolicy
+	MailFrom           string
+	MailFromName       string
+	DocsEnabled        bool
+	StorageDir         string
+	EncryptionKey      []byte // secretbox key for secrets stored in the database
 }
 
 func (c Config) IsDev() bool { return c.Env == EnvDev }
@@ -128,6 +132,9 @@ func Load() (Config, error) {
 		errs = append(errs, fmt.Errorf("%s is required", VarDatabaseURL))
 	} else if !c.IsDev() && dbTLS == DatabaseTLSAuto {
 		errs = append(errs, checkDatabaseTLS(VarDatabaseURL, c.DatabaseURL))
+	}
+	if c.MigrateDatabaseURL = getenv(VarMigrateURL, c.DatabaseURL); c.MigrateDatabaseURL != c.DatabaseURL && !c.IsDev() && dbTLS == DatabaseTLSAuto {
+		errs = append(errs, checkDatabaseTLS(VarMigrateURL, c.MigrateDatabaseURL))
 	}
 
 	rawURL := os.Getenv(VarAppURL)

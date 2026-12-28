@@ -12,19 +12,20 @@ import (
 )
 
 const addTicketWatcher = `-- name: AddTicketWatcher :execrows
-INSERT INTO ticket_watchers (ticket_id, user_id, added_by)
-VALUES ($1, $2, $3)
+INSERT INTO ticket_watchers (ticket_id, client_id, user_id, added_by)
+SELECT t.id, t.client_id, $1, $2 FROM tickets t WHERE t.id = $3
 ON CONFLICT DO NOTHING
 `
 
 type AddTicketWatcherParams struct {
-	TicketID uuid.UUID
 	UserID   uuid.UUID
 	AddedBy  uuid.UUID
+	TicketID uuid.UUID
 }
 
+// client_id ties the ticket and both people to one client (composite foreign keys).
 func (q *Queries) AddTicketWatcher(ctx context.Context, arg AddTicketWatcherParams) (int64, error) {
-	result, err := q.db.Exec(ctx, addTicketWatcher, arg.TicketID, arg.UserID, arg.AddedBy)
+	result, err := q.db.Exec(ctx, addTicketWatcher, arg.UserID, arg.AddedBy, arg.TicketID)
 	if err != nil {
 		return 0, err
 	}
