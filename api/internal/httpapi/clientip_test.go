@@ -1,7 +1,12 @@
 package httpapi
 
 import (
+	"bytes"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"net/netip"
+	"strings"
 	"testing"
 )
 
@@ -28,6 +33,37 @@ func TestClientIP(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := ClientIP(tt.remote, tt.xff, tt.trusted); got.String() != tt.want {
 				t.Fatalf("ClientIP = %s, want %s", got, tt.want)
+			}
+		})
+	}
+}
+
+// A proxy missing from TRUSTED_PROXIES is worth one warning, not one per request; a trusted one
+// and direct visitors are worth none.
+func TestUntrustedProxyWarnsOnce(t *testing.T) {
+	trusted := []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")}
+	tests := []struct {
+		name, remote, forwarded string
+		warnings                int
+	}{
+		{"a proxy that isn't listed", "10.1.2.3:443", "198.51.100.9", 1},
+		{"a listed proxy", "127.0.0.1:443", "198.51.100.9", 0},
+		{"a direct visitor", "203.0.113.7:5000", "", 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var logged bytes.Buffer
+			h := withRequestInfo(trusted, slog.New(slog.NewTextHandler(&logged, nil)))(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+			for range 3 {
+				r := httptest.NewRequest(http.MethodGet, "/", nil)
+				r.RemoteAddr = tt.remote
+				if tt.forwarded != "" {
+					r.Header.Set(headerForwardedFor, tt.forwarded)
+				}
+				h.ServeHTTP(httptest.NewRecorder(), r)
+			}
+			if got := strings.Count(logged.String(), "level=WARN"); got != tt.warnings {
+				t.Fatalf("%d warnings, want %d:\n%s", got, tt.warnings, logged.String())
 			}
 		})
 	}

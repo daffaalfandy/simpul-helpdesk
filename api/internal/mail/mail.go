@@ -189,7 +189,7 @@ func (s *SMTP) Send(ctx context.Context, m Message) error {
 		opts = append(opts, gomail.WithSSL())
 	case s.cfg.TLS == TLSOff:
 		opts = append(opts, gomail.WithTLSPolicy(gomail.NoTLS))
-	case s.cfg.TLS == TLSOpportunistic || (s.cfg.TLS == TLSAuto && isLoopback(s.host)):
+	case s.cfg.TLS == TLSOpportunistic || (s.cfg.TLS == TLSAuto && IsLoopback(s.host)):
 		opts = append(opts, gomail.WithTLSPolicy(gomail.TLSOpportunistic))
 	default:
 		opts = append(opts, gomail.WithTLSPolicy(gomail.TLSMandatory))
@@ -210,8 +210,8 @@ func (s *SMTP) Send(ctx context.Context, m Message) error {
 	return nil
 }
 
-// isLoopback reports whether host names this machine.
-func isLoopback(host string) bool {
+// IsLoopback reports whether host names this machine.
+func IsLoopback(host string) bool {
 	if host == localhostName {
 		return true
 	}

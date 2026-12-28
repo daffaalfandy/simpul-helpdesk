@@ -90,7 +90,7 @@ func New(d Deps) (http.Handler, error) {
 
 	r := chi.NewRouter()
 	r.Use(withRequestID)
-	r.Use(withRequestInfo(d.Config.TrustedProxies))
+	r.Use(withRequestInfo(d.Config.TrustedProxies, d.Logger))
 	r.Use(requestLogger(d.Logger))
 	r.Use(recoverer(d.Logger))
 	r.Use(securityHeaders(d.Config.CookieSecure))

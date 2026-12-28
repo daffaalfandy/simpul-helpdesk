@@ -16,6 +16,7 @@ func prodEnv(t *testing.T) {
 	for name, value := range map[string]string{
 		VarAppEnv: EnvProd, VarAppURL: "https://help.example.test", VarDatabaseURL: "postgres://localhost/simdesk",
 		VarStorageDir: "/var/lib/simdesk", VarEncryptionKey: key, VarTrustedProxies: "", VarSMTPTLS: "",
+		VarCookieSecure: "", VarDatabaseTLS: "",
 	} {
 		t.Setenv(name, value)
 	}
@@ -43,6 +44,12 @@ func TestLoadRefusesUnsafeSettings(t *testing.T) {
 		{"trusting every IPv4 address", VarTrustedProxies, "10.0.0.1, 0.0.0.0/0", "trusts every address"},
 		{"trusting every IPv6 address", VarTrustedProxies, "::/0", "trusts every address"},
 		{"an unknown TLS policy", VarSMTPTLS, "sometimes", VarSMTPTLS},
+		{"an insecure session cookie", VarCookieSecure, "false", VarCookieSecure},
+		{"a plain HTTP address", VarAppURL, "http://help.example.test", "https://"},
+		{"a remote database without TLS", VarDatabaseURL, "postgres://db.example.test/simdesk?sslmode=disable", "without TLS"},
+		{"a remote database that may skip TLS", VarDatabaseURL, "postgres://db.example.test/simdesk", "without TLS"},
+		{"a second database host without TLS", VarDatabaseURL, "postgres://localhost,db.example.test/simdesk?sslmode=disable", "without TLS"},
+		{"an unknown database TLS policy", VarDatabaseTLS, "maybe", VarDatabaseTLS},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -50,6 +57,31 @@ func TestLoadRefusesUnsafeSettings(t *testing.T) {
 			t.Setenv(tt.variable, tt.value)
 			if _, err := Load(); err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("Load() error = %v, want it to mention %q", err, tt.want)
+			}
+		})
+	}
+}
+
+// Addresses on this machine need no TLS, and a private network can opt out.
+func TestLoadAcceptsSafeSettings(t *testing.T) {
+	tests := []struct {
+		name string
+		env  map[string]string
+	}{
+		{"a local address over HTTP", map[string]string{VarAppURL: "http://localhost:8080"}},
+		{"a local database without TLS", map[string]string{VarDatabaseURL: "postgres://127.0.0.1/simdesk?sslmode=disable"}},
+		{"a database socket", map[string]string{VarDatabaseURL: "host=/var/run/postgresql dbname=simdesk"}},
+		{"a remote database with TLS", map[string]string{VarDatabaseURL: "postgres://db.example.test/simdesk?sslmode=require"}},
+		{"a private database, opted out", map[string]string{VarDatabaseURL: "postgres://db/simdesk", VarDatabaseTLS: "off"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			prodEnv(t)
+			for name, value := range tt.env {
+				t.Setenv(name, value)
+			}
+			if _, err := Load(); err != nil {
+				t.Fatal(err)
 			}
 		})
 	}

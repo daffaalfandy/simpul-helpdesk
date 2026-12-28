@@ -3,14 +3,18 @@ package config
 
 import (
 	"bytes"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/mail"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/secretbox"
@@ -27,6 +31,7 @@ const (
 	VarAppURL         = "APP_URL"
 	VarHTTPAddr       = "HTTP_ADDR"
 	VarDatabaseURL    = "DATABASE_URL"
+	VarDatabaseTLS    = "DATABASE_TLS"
 	VarCookieSecure   = "COOKIE_SECURE"
 	VarTrustedProxies = "TRUSTED_PROXIES"
 	VarSMTPAddr       = "SMTP_ADDR"
@@ -56,7 +61,25 @@ const (
 	DefaultDevEncryptionKey = "c2ltZGVzay1kZXYtb25seS1rZXktZG8tbm90LXVzZSE="
 )
 
-const listSeparator = ","
+const (
+	listSeparator = ","
+	schemeHTTPS   = "https"
+	// unixSocketPrefix starts a database host that is a socket directory on this machine.
+	unixSocketPrefix = "/"
+)
+
+// DatabaseTLS says whether production may reach the database without TLS.
+type DatabaseTLS string
+
+const (
+	// DatabaseTLSAuto requires TLS, except for a database on this machine.
+	DatabaseTLSAuto DatabaseTLS = "auto"
+	// DatabaseTLSOff allows a database without TLS (one on a private network).
+	DatabaseTLSOff DatabaseTLS = "off"
+)
+
+// DatabaseTLSPolicies lists the accepted values.
+var DatabaseTLSPolicies = []DatabaseTLS{DatabaseTLSAuto, DatabaseTLSOff}
 
 type Config struct {
 	Env            string
@@ -97,8 +120,14 @@ func Load() (Config, error) {
 	if c.Env != EnvDev && c.Env != EnvProd {
 		errs = append(errs, fmt.Errorf("%s must be %s or %s, got %q", VarAppEnv, EnvDev, EnvProd, c.Env))
 	}
+	dbTLS := DatabaseTLS(strings.ToLower(getenv(VarDatabaseTLS, string(DatabaseTLSAuto))))
+	if !slices.Contains(DatabaseTLSPolicies, dbTLS) {
+		errs = append(errs, fmt.Errorf("%s must be one of %v, got %q", VarDatabaseTLS, DatabaseTLSPolicies, dbTLS))
+	}
 	if c.DatabaseURL == "" {
 		errs = append(errs, fmt.Errorf("%s is required", VarDatabaseURL))
+	} else if !c.IsDev() && dbTLS == DatabaseTLSAuto {
+		errs = append(errs, checkDatabaseTLS(VarDatabaseURL, c.DatabaseURL))
 	}
 
 	rawURL := os.Getenv(VarAppURL)
@@ -109,11 +138,17 @@ func Load() (Config, error) {
 		errs = append(errs, fmt.Errorf("%s must be an absolute URL, got %q", VarAppURL, rawURL))
 	} else {
 		c.AppURL = u
+		if !c.IsDev() && u.Scheme != schemeHTTPS && !mail.IsLoopback(u.Hostname()) {
+			// Reset links and sessions would cross the network in plain text.
+			errs = append(errs, fmt.Errorf("%s must start with https:// in production, got %q", VarAppURL, rawURL))
+		}
 	}
 
 	var err error
 	if c.CookieSecure, err = getbool(VarCookieSecure, !c.IsDev()); err != nil {
 		errs = append(errs, err)
+	} else if !c.IsDev() && !c.CookieSecure {
+		errs = append(errs, fmt.Errorf("%s can't be false in production: browsers would send the session over plain HTTP", VarCookieSecure))
 	}
 	if c.DocsEnabled, err = getbool(VarDocsEnabled, c.IsDev()); err != nil {
 		errs = append(errs, err)
@@ -146,6 +181,27 @@ func Load() (Config, error) {
 		}
 	}
 	return c, errors.Join(errs...)
+}
+
+// checkDatabaseTLS refuses a database on another machine that the connection may reach without
+// TLS: sslmode disable, allow, or prefer (the default), which falls back to plain text.
+func checkDatabaseTLS(variable, databaseURL string) error {
+	c, err := pgconn.ParseConfig(databaseURL)
+	if err != nil {
+		return fmt.Errorf("%s: %w", variable, err)
+	}
+	plain := func(host string, t *tls.Config) bool {
+		return t == nil && !strings.HasPrefix(host, unixSocketPrefix) && !mail.IsLoopback(host)
+	}
+	refused := plain(c.Host, c.TLSConfig)
+	for _, f := range c.Fallbacks {
+		refused = refused || plain(f.Host, f.TLSConfig)
+	}
+	if !refused {
+		return nil
+	}
+	return fmt.Errorf("%s may reach the database on %s without TLS: add sslmode=require (or verify-full), or set %s=%s on a private network",
+		variable, c.Host, VarDatabaseTLS, DatabaseTLSOff)
 }
 
 func isDevKey(key []byte) bool {

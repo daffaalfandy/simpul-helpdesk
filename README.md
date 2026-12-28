@@ -51,13 +51,15 @@ make build        # writes bin/simdesk
 | Variable | Value |
 |---|---|
 | `APP_ENV` | `prod` |
-| `APP_URL` | The address people open, e.g. `https://helpdesk.example.com` (used in email links) |
+| `APP_URL` | The address people open, e.g. `https://helpdesk.example.com` (used in email links). It must be `https://` |
 | `HTTP_ADDR` | Where SimDesk listens, e.g. `127.0.0.1:8080` behind a proxy |
-| `DATABASE_URL` | `postgres://user:password@localhost:5432/simdesk?sslmode=disable` |
+| `DATABASE_URL` | `postgres://user:password@localhost:5432/simdesk?sslmode=disable`. A database on another machine needs `sslmode=require` or `verify-full` |
+| `DATABASE_TLS` | Leave it unset. `off` allows a database on a private network without TLS |
+| `COOKIE_SECURE` | Leave it unset. Production refuses `false` |
 | `STORAGE_DIR` | An absolute path for uploaded attachments |
 | `ENCRYPTION_KEY` | 32 random bytes, base64: `openssl rand -base64 32` |
 | `SMTP_ADDR`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Your mail server and sender address |
-| `TRUSTED_PROXIES` | The address of your HTTPS proxy or tunnel, e.g. `127.0.0.1/32` |
+| `TRUSTED_PROXIES` | The address of your HTTPS proxy or tunnel, e.g. `127.0.0.1/32`. Without it every visitor counts as the proxy, so one person's failed sign-ins block everyone's |
 
 Production serves cookies over HTTPS only, so put SimDesk behind an HTTPS proxy or a tunnel (Caddy, nginx, Cloudflare Tunnel). Keep `ENCRYPTION_KEY` and `STORAGE_DIR` with your database backups: without the key, stored webhook secrets can't be read.
 

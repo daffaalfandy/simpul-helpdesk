@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/netip"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5/middleware"
@@ -15,22 +16,15 @@ import (
 
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/apperr"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/auth"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/config"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/reqinfo"
 )
 
 // ClientIP returns the client address. X-Forwarded-For is only honoured when
 // the direct peer is a trusted proxy; the right-most untrusted hop wins.
 func ClientIP(remoteAddr string, xff []string, trusted []netip.Prefix) netip.Addr {
-	host, _, err := net.SplitHostPort(remoteAddr)
-	if err != nil {
-		host = remoteAddr
-	}
-	peer, err := netip.ParseAddr(host)
-	if err != nil {
-		return netip.Addr{}
-	}
-	peer = peer.Unmap()
-	if !isTrusted(peer, trusted) {
+	peer := peerAddr(remoteAddr)
+	if !peer.IsValid() || !isTrusted(peer, trusted) {
 		return peer
 	}
 	var hops []netip.Addr
@@ -50,6 +44,19 @@ func ClientIP(remoteAddr string, xff []string, trusted []netip.Prefix) netip.Add
 		return hops[0]
 	}
 	return peer
+}
+
+// peerAddr is the address of the direct peer, invalid when it can't be read.
+func peerAddr(remoteAddr string) netip.Addr {
+	host, _, err := net.SplitHostPort(remoteAddr)
+	if err != nil {
+		host = remoteAddr
+	}
+	peer, err := netip.ParseAddr(host)
+	if err != nil {
+		return netip.Addr{}
+	}
+	return peer.Unmap()
 }
 
 func isTrusted(a netip.Addr, trusted []netip.Prefix) bool {
@@ -72,10 +79,21 @@ func withRequestID(next http.Handler) http.Handler {
 	})
 }
 
-// withRequestInfo stores client IP, user agent and request ID in the context.
-func withRequestInfo(trusted []netip.Prefix) func(http.Handler) http.Handler {
+// withRequestInfo stores client IP, user agent and request ID in the context. It warns once when
+// a peer outside TRUSTED_PROXIES forwards an address: behind such a proxy every visitor counts as
+// the proxy's address, so one person's failed sign-ins block everyone's.
+func withRequestInfo(trusted []netip.Prefix, log *slog.Logger) func(http.Handler) http.Handler {
+	var warn sync.Once
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get(headerForwardedFor) != "" {
+				if peer := peerAddr(r.RemoteAddr); !isTrusted(peer, trusted) {
+					warn.Do(func() {
+						log.WarnContext(r.Context(), "ignoring "+headerForwardedFor+" from an address outside "+config.VarTrustedProxies+
+							": if it is your proxy, add it, or every visitor shares its address and its sign-in limit", "peer", peer.String())
+					})
+				}
+			}
 			ua := r.UserAgent()
 			if len(ua) > maxUserAgentLen {
 				ua = ua[:maxUserAgentLen]
