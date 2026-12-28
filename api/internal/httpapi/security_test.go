@@ -24,6 +24,7 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/notification"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/richtext"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/testdb"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/tickets"
 )
 
 // Tests from the M10 security review.
@@ -545,4 +546,65 @@ func requesterClientID(t *testing.T, e *env) uuid.UUID {
 		t.Fatal(err)
 	}
 	return c.ID
+}
+
+// A script with a requester's session can't flood the team: tickets, messages and rejected tests
+// stop at an hourly limit, which is the person's own and clears as the hour passes.
+func TestWritesAreLimited(t *testing.T) {
+	te := newTicketEnv(t)
+	first := te.requester.report(t, incident(te.projectA, "First"))
+	open := func(s session) *httptest.ResponseRecorder {
+		return s.do(http.MethodPost, "/tickets", incident(te.projectA, "Again"))
+	}
+	var codes sync.Map
+	var wg sync.WaitGroup
+	for i := range tickets.MaxRequesterTickets + 5 {
+		wg.Go(func() { codes.Store(i, open(te.requester).Code) })
+	}
+	wg.Wait()
+	created := 1
+	codes.Range(func(_, code any) bool {
+		if code == http.StatusCreated {
+			created++
+		}
+		return true
+	})
+	if created != tickets.MaxRequesterTickets {
+		t.Fatalf("%d tickets from a parallel burst, want %d", created, tickets.MaxRequesterTickets)
+	}
+	rec := open(te.requester)
+	expectProblem(t, rec, http.StatusTooManyRequests, apperr.CodeRateLimited)
+	if s := rec.Header().Get("Retry-After"); s == "" || s == "0" {
+		t.Fatalf("Retry-After = %q", s)
+	}
+	te.supervisor.logFor(t, te.clientA, te.requesterID, incident(te.projectA, "By phone"))
+
+	te.exec(t, `INSERT INTO ticket_messages (ticket_id, author_id, visibility, body)
+		SELECT $1, $2, 'public', 'spam' FROM generate_series(1, $3::int)`, te.ticketID(t, first.Key), te.requesterID, tickets.MaxRequesterMessages)
+	expectProblem(t, te.requester.message(first.Key, gen.MessageVisibilityPublic, "More"), http.StatusTooManyRequests, apperr.CodeRateLimited)
+	te.toUAT(t, first.Key)
+	expectProblem(t, te.requester.answer(first.Key, gen.UatAnswerReject, "Still broken"), http.StatusTooManyRequests, apperr.CodeRateLimited)
+	if rec := te.agent.message(first.Key, gen.MessageVisibilityPublic, "Looking into it."); rec.Code != http.StatusCreated {
+		t.Fatalf("the agent: %d %s", rec.Code, rec.Body)
+	}
+
+	te.exec(t, `UPDATE ticket_messages SET created_at = created_at - interval '1 hour'`)
+	te.exec(t, `UPDATE tickets SET created_at = created_at - interval '1 hour'`)
+	if rec := te.requester.answer(first.Key, gen.UatAnswerReject, "Still broken"); rec.Code != http.StatusOK {
+		t.Fatalf("a rejected test an hour later: %d %s", rec.Code, rec.Body)
+	}
+	if rec := open(te.requester); rec.Code != http.StatusCreated {
+		t.Fatalf("a ticket an hour later: %d %s", rec.Code, rec.Body)
+	}
+}
+
+func TestUploadsAreLimited(t *testing.T) {
+	te := newTicketEnv(t)
+	tk := te.requester.report(t, incident(te.projectA, "First"))
+	te.exec(t, `INSERT INTO attachments (storage_key, filename, content_type, size_bytes, sha256, uploaded_by, ticket_id, linked_at)
+		SELECT 'k' || g, 'a.png', 'image/png', 1, sha256('x'), $1, $2, now() FROM generate_series(1, $3::int) AS g`,
+		te.requesterID, te.ticketID(t, tk.Key), tickets.MaxUploads)
+	expectProblem(t, te.requester.uploadFile("shot.png", pngBytes), http.StatusTooManyRequests, apperr.CodeRateLimited)
+	te.exec(t, `UPDATE attachments SET created_at = created_at - interval '1 hour'`)
+	te.requester.attach(t, "shot.png")
 }

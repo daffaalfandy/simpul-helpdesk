@@ -65,6 +65,9 @@ func (s *Service) Create(ctx context.Context, p *auth.Principal, in CreateInput)
 
 	var key string
 	err = s.store.Tx(ctx, func(tx store.Tx) error {
+		if err := s.ticketRoom(ctx, tx, a, p.UserID); err != nil {
+			return err
+		}
 		if a.staff {
 			if err := s.checkStaffTarget(ctx, tx.Q, a, clientID, requesterID); err != nil {
 				return err

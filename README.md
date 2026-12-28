@@ -35,6 +35,7 @@
 **Security**
 - Repeated wrong passwords are blocked per address and per account, and strangers guessing at an account can't lock its owner out of a browser they have signed in on
 - The audit log is append-only; with a second database role, not even the app can rewrite it
+- Hourly limits on the tickets, messages and uploads one person can send
 
 **Easy to host**
 - One binary with the web app built in, plus PostgreSQL

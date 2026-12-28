@@ -79,6 +79,9 @@ func (s *Service) AnswerUAT(ctx context.Context, p *auth.Principal, key string, 
 			move.cause = ticket.CauseUATApproved
 			return s.writeStatus(ctx, tx, cs, actor, move)
 		}
+		if err := s.messageRoom(ctx, tx, access{org: row.OrganizationID}, p.UserID); err != nil {
+			return err
+		}
 		created, err := tx.Q.CreateTicketMessage(ctx, db.CreateTicketMessageParams{
 			TicketID: row.ID, AuthorID: p.UserID, Visibility: string(ticket.VisibilityPublic), Body: message,
 		})

@@ -17,6 +17,8 @@ All notable changes to SimDesk are listed here. The format follows [Keep a Chang
 
 ### Security
 
+- Hourly limits per person: 30 tickets and 120 messages for requesters, 300 and 600 for staff (AI clients included), 200 uploads for everyone. Past them SimDesk answers "too many requests" until the hour passes.
+- Database queries, locks and idle transactions have time limits, so a slow one can't hold a connection forever.
 - SimDesk can run as a restricted database role that can't change or delete audit log entries: set `MIGRATE_DATABASE_URL` to the owner, and `simdesk migrate up` grants the role in `DATABASE_URL` what it needs. With one role it logs a warning in production.
 - The database itself refuses a requester or follower of another client, and an assignee from another organization, on a ticket.
 - Failed sign-ins are kept for 90 days in a table of their own. The ones recorded so far move there from the audit log, which keeps its entries (with IP addresses) for good.

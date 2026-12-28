@@ -56,6 +56,9 @@ func (s *Service) AddMessage(ctx context.Context, p *auth.Principal, key string,
 		if from.Locked() {
 			return errTicketClosed()
 		}
+		if err := s.messageRoom(ctx, tx, a, p.UserID); err != nil {
+			return err
+		}
 		created, err := tx.Q.CreateTicketMessage(ctx, db.CreateTicketMessageParams{
 			TicketID: row.ID, AuthorID: p.UserID, Visibility: string(in.Visibility), Body: in.Body,
 		})

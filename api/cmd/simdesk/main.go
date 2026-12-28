@@ -352,7 +352,7 @@ func runMigrate(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	st, err := store.Open(ctx, cfg.MigrateDatabaseURL)
+	st, err := store.OpenForMigrations(ctx, cfg.MigrateDatabaseURL)
 	if err != nil {
 		return err
 	}

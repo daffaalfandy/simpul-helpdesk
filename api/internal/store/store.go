@@ -4,6 +4,8 @@ package store
 import (
 	"context"
 	"fmt"
+	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -22,6 +24,8 @@ const (
 	LockClassRateLimit int32 = 1
 	// LockClassPendingUploads serialises one user's count-then-insert of pending uploads.
 	LockClassPendingUploads int32 = 2
+	// LockClassWrites serialises one user's count-then-insert of tickets and messages.
+	LockClassWrites int32 = 3
 )
 
 // LockKey holds an advisory lock on key until tx ends, so a count and the insert it allows
@@ -36,11 +40,40 @@ type Tx struct {
 	PG pgx.Tx
 }
 
-// Open connects to Postgres and verifies the connection.
+// Time limits on the app's connections, so a slow query, a stuck lock or a forgotten transaction
+// can't hold one forever. No answer takes longer than the server's one-minute write timeout. A
+// DATABASE_URL that sets a parameter itself (?statement_timeout=…) keeps its value.
+const (
+	statementTimeout         = time.Minute
+	lockTimeout              = 10 * time.Second
+	idleInTransactionTimeout = time.Minute
+)
+
+var appTimeouts = map[string]time.Duration{
+	"statement_timeout":                   statementTimeout,
+	"lock_timeout":                        lockTimeout,
+	"idle_in_transaction_session_timeout": idleInTransactionTimeout,
+}
+
+// Open connects the app to Postgres and verifies the connection.
 func Open(ctx context.Context, databaseURL string) (*Store, error) {
+	return open(ctx, databaseURL, appTimeouts)
+}
+
+// OpenForMigrations is Open without time limits: a migration may rewrite a large table.
+func OpenForMigrations(ctx context.Context, databaseURL string) (*Store, error) {
+	return open(ctx, databaseURL, nil)
+}
+
+func open(ctx context.Context, databaseURL string, timeouts map[string]time.Duration) (*Store, error) {
 	cfg, err := pgxpool.ParseConfig(databaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("parse DATABASE_URL: %w", err)
+	}
+	for name, d := range timeouts {
+		if _, set := cfg.ConnConfig.RuntimeParams[name]; !set {
+			cfg.ConnConfig.RuntimeParams[name] = strconv.FormatInt(d.Milliseconds(), 10)
+		}
 	}
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {

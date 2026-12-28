@@ -101,7 +101,7 @@ func (s *Service) Upload(ctx context.Context, p *auth.Principal, filename string
 }
 
 // pendingRoom refuses another upload while the user already has MaxPendingAttachmentsPerUser
-// files waiting to be sent.
+// files waiting to be sent, or uploaded MaxUploads in the last WriteWindow.
 func (s *Service) pendingRoom(ctx context.Context, q *db.Queries, userID uuid.UUID) error {
 	pending, err := q.CountPendingAttachments(ctx, db.CountPendingAttachmentsParams{
 		UploadedBy: userID, NotBefore: s.now().Add(-PendingAttachmentTTL),
@@ -112,7 +112,11 @@ func (s *Service) pendingRoom(ctx context.Context, q *db.Queries, userID uuid.UU
 	if pending >= MaxPendingAttachmentsPerUser {
 		return apperr.Conflict(apperr.CodeTooManyPendingAttachments, "Too many files waiting to be sent", "Send or remove some first.")
 	}
-	return nil
+	r, err := q.RecentUploads(ctx, db.RecentUploadsParams{UserID: userID, Since: s.now().Add(-WriteWindow)})
+	if err != nil {
+		return err
+	}
+	return s.writeRoom(int(r.Made), r.Oldest, MaxUploads)
 }
 
 // uploadError maps a body over the request limit to the attachment error.
