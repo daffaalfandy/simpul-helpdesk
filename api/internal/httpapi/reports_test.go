@@ -406,7 +406,7 @@ func TestSLAReportExcel(t *testing.T) {
 		}
 		return v
 	}
-	if got := cell("Summary", "A2"); got != "SLA report · October 2026" {
+	if got := cell("Summary", "A2"); got != "SLA report · "+monthName(month.Month) {
 		t.Errorf("heading = %q", got)
 	}
 	if got := cell("Summary", "F6"); got != "Projects below target" {

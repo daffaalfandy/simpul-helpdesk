@@ -13,6 +13,11 @@ All notable changes to SimDesk are listed here. The format follows [Keep a Chang
 ### Changed
 
 - UAT auto-approve can wait 1, 2, 3, 4 or 5 working days (was 3 or 5), or never.
+- The development Postgres and Mailpit listen on this computer only (`127.0.0.1`), no longer on the whole network.
+
+### Security
+
+- Built with Go 1.26.12 and `golang.org/x/net` 0.65.0, which fix denial-of-service bugs in HTTP header and multipart parsing.
 
 ## [1.0.0] - 2026-11-23
 

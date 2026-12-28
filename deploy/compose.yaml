@@ -1,4 +1,5 @@
-# Development services only. Go and Vite run on the host (see Makefile).
+# Development services only. Go and Vite run on the host (see Makefile). Ports listen on this
+# computer only: the database password is public, and Mailpit holds reset and invite links.
 name: simdesk-dev
 
 services:
@@ -9,7 +10,7 @@ services:
       POSTGRES_PASSWORD: simdesk
       POSTGRES_DB: simdesk
     ports:
-      - "54320:5432"
+      - "127.0.0.1:54320:5432"
     volumes:
       # Postgres 18 images keep data under /var/lib/postgresql/<major>/...
       - db:/var/lib/postgresql
@@ -22,8 +23,8 @@ services:
   mailpit:
     image: axllent/mailpit:v1.33.1
     ports:
-      - "1025:1025" # SMTP
-      - "8025:8025" # web UI
+      - "127.0.0.1:1025:1025" # SMTP
+      - "127.0.0.1:8025:8025" # web UI
     healthcheck:
       test: ["CMD", "/mailpit", "readyz"]
       interval: 2s

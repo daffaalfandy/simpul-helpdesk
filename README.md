@@ -86,7 +86,7 @@ Requirements: Go 1.26+, Node 22+, Docker.
 
 ```sh
 cp .env.example .env
-make up        # Postgres + Mailpit
+make up        # Postgres + Mailpit, reachable from this computer only
 make migrate   # database schema
 make seed      # demo data; prints the dev password
 make dev       # API on :8080, web on :5173
