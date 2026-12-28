@@ -22,7 +22,7 @@ const mcpPath = "/api/mcp"
 // tokenFor makes a personal token for the session's user.
 func (s session) tokenFor(t *testing.T, access gen.TokenAccess) gen.CreatedPersonalToken {
 	t.Helper()
-	in := gen.PersonalTokenInput{Name: "Claude Code", Access: access, ExpiresInDays: gen.PersonalTokenInputExpiresInDaysN90}
+	in := gen.PersonalTokenInput{Name: "Claude Code", Password: password, Access: access, ExpiresInDays: gen.PersonalTokenInputExpiresInDaysN90}
 	return decode[gen.CreatedPersonalToken](t, s.do(http.MethodPost, "/me/tokens", in), http.StatusCreated)
 }
 
@@ -108,8 +108,8 @@ func TestPersonalTokens(t *testing.T) {
 
 	expectProblem(t, requester.do(http.MethodGet, "/me/tokens", nil), http.StatusForbidden, apperr.CodeForbidden)
 	expectProblem(t, requester.do(http.MethodPost, "/me/tokens",
-		gen.PersonalTokenInput{Name: "x", Access: gen.TokenAccessRead, ExpiresInDays: gen.PersonalTokenInputExpiresInDaysN30}), http.StatusForbidden, apperr.CodeForbidden)
-	expectProblem(t, agent.do(http.MethodPost, "/me/tokens", map[string]any{"name": "x", "access": "read", "expiresInDays": 7}),
+		gen.PersonalTokenInput{Name: "x", Password: password, Access: gen.TokenAccessRead, ExpiresInDays: gen.PersonalTokenInputExpiresInDaysN30}), http.StatusForbidden, apperr.CodeForbidden)
+	expectProblem(t, agent.do(http.MethodPost, "/me/tokens", map[string]any{"name": "x", "access": "read", "expiresInDays": 7, "password": password}),
 		http.StatusBadRequest, apperr.CodeInvalidRequest)
 
 	// Someone else's token is a 404; the owner's revoke is final.
@@ -123,7 +123,7 @@ func TestPersonalTokens(t *testing.T) {
 	for range auth.MaxTokensPerUser {
 		agent.tokenFor(t, gen.TokenAccessRead)
 	}
-	expectProblem(t, agent.do(http.MethodPost, "/me/tokens", gen.PersonalTokenInput{Name: "one more", Access: gen.TokenAccessRead, ExpiresInDays: gen.PersonalTokenInputExpiresInDaysN30}),
+	expectProblem(t, agent.do(http.MethodPost, "/me/tokens", gen.PersonalTokenInput{Name: "one more", Password: password, Access: gen.TokenAccessRead, ExpiresInDays: gen.PersonalTokenInputExpiresInDaysN30}),
 		http.StatusConflict, apperr.CodeTokenLimit)
 }
 

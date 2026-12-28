@@ -422,3 +422,63 @@ func TestGuessablePasswordsAreRefused(t *testing.T) {
 		t.Fatalf("command line: %v, want %s", err, apperr.CodeWeakPassword)
 	}
 }
+
+// A stolen session can't be turned into a token: that takes the password, tries are limited, and
+// none of it costs the user their session.
+func TestTokensNeedThePassword(t *testing.T) {
+	e := newEnv(t)
+	agent := e.as(auth.RoleAgent)
+	in := gen.PersonalTokenInput{Name: "x", Access: gen.TokenAccessWrite, ExpiresInDays: gen.PersonalTokenInputExpiresInDaysN365}
+	expectProblem(t, agent.do(http.MethodPost, "/me/tokens", in), http.StatusBadRequest, apperr.CodeInvalidRequest)
+	in.Password = wrongPassword
+	for range auth.DefaultMaxFailuresPerEmail {
+		expectProblem(t, agent.do(http.MethodPost, "/me/tokens", in), http.StatusBadRequest, apperr.CodeInvalidPassword)
+	}
+	in.Password = password
+	expectProblem(t, agent.do(http.MethodPost, "/me/tokens", in), http.StatusTooManyRequests, apperr.CodeRateLimited)
+	if list := decode[gen.PersonalTokens](t, agent.do(http.MethodGet, "/me/tokens", nil), http.StatusOK); len(list.Items) != 0 {
+		t.Fatalf("tokens were made: %+v", list.Items)
+	}
+	if code := agent.do(http.MethodGet, "/auth/me", nil).Code; code != http.StatusOK {
+		t.Fatalf("the session after wrong passwords: %d", code)
+	}
+	// The limit is the user's own, and doesn't touch sign-ins.
+	e.as(auth.RoleSupervisor).tokenFor(t, gen.TokenAccessRead)
+	if code := e.login(e.users[auth.RoleAgent], password).Code; code != http.StatusOK {
+		t.Fatalf("sign-in: %d", code)
+	}
+}
+
+// The owner hears about every new token, even one revoked before the email goes out, and the
+// email and its job never hold the secret.
+func TestNewTokensAreEmailed(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	agent := e.as(auth.RoleAgent)
+	made := agent.tokenFor(t, gen.TokenAccessWrite)
+	var args string
+	if err := e.st.Pool().QueryRow(ctx, `SELECT args::text FROM river_job WHERE kind = $1`, auth.JobKindTokenCreated).Scan(&args); err != nil {
+		t.Fatal(err)
+	}
+	if rec := agent.do(http.MethodDelete, "/me/tokens/"+made.Token.Id.String(), nil); rec.Code != http.StatusNoContent {
+		t.Fatalf("revoke: %d", rec.Code)
+	}
+	if n := runJobs(t, e, e.tokenCreated); n != 1 {
+		t.Fatalf("%d emails, want 1", n)
+	}
+	msgs := e.mailer.Messages()
+	msg := msgs[len(msgs)-1]
+	if msg.To != e.users[auth.RoleAgent] {
+		t.Fatalf("sent to %s", msg.To)
+	}
+	for _, body := range []string{msg.Text, msg.HTML} {
+		for _, want := range []string{"Claude Code", "Read and write", appURL + "/" + auth.TokensPath} {
+			if !strings.Contains(body, want) {
+				t.Errorf("the email lacks %q:\n%s", want, body)
+			}
+		}
+	}
+	if strings.Contains(args+msg.Subject+msg.Text+msg.HTML, made.Secret) {
+		t.Fatal("the secret left the response")
+	}
+}

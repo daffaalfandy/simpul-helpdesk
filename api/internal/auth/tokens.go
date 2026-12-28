@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -75,6 +76,9 @@ type TokenInput struct {
 	Name         string
 	Access       TokenAccess
 	LifetimeDays int
+	// Password is the user's current one: a stolen session must not turn into a token that
+	// outlives it.
+	Password string
 }
 
 // TokenSession is who a token signs in, and what it may do.
@@ -103,8 +107,9 @@ func tokenOwner(p *Principal) error {
 	return nil
 }
 
-// CreateToken makes a token for p in the organization p works in, and returns it with the raw
-// secret, which is never stored or shown again.
+// CreateToken makes a token for p in the organization p works in, once their password confirms it
+// is them, and returns it with the raw secret, which is never stored or shown again. The user is
+// emailed about it.
 func (s *Service) CreateToken(ctx context.Context, p *Principal, in TokenInput) (PersonalToken, string, error) {
 	if err := tokenOwner(p); err != nil {
 		return PersonalToken{}, "", err
@@ -117,6 +122,9 @@ func (s *Service) CreateToken(ctx context.Context, p *Principal, in TokenInput) 
 		return PersonalToken{}, "", apperr.InvalidRequest("access")
 	case !slices.Contains(TokenLifetimeDays, in.LifetimeDays):
 		return PersonalToken{}, "", apperr.InvalidRequest("expiresInDays")
+	}
+	if err := s.confirmPassword(ctx, p.UserID, in.Password); err != nil {
+		return PersonalToken{}, "", err
 	}
 	raw, _, err := NewToken()
 	if err != nil {
@@ -144,6 +152,11 @@ func (s *Service) CreateToken(ctx context.Context, p *Principal, in TokenInput) 
 			return err
 		}
 		out = personalToken(db.ListPersonalTokensRow(row))
+		if _, err := s.jobs.InsertTx(ctx, tx.PG, SendTokenCreatedArgs{
+			UserID: p.UserID, OrganizationID: p.OrganizationID, Name: row.Name, Access: TokenAccess(row.Access), ExpiresAt: row.ExpiresAt,
+		}, nil); err != nil {
+			return fmt.Errorf("enqueue token email: %w", err)
+		}
 		return audit.Write(ctx, tx.Q, p.AuditActor().Entry(ActionTokenCreated, TargetToken, &row.ID, map[string]any{
 			auditDataAccess: row.Access, auditDataExpiresAt: row.ExpiresAt,
 		}))
@@ -152,6 +165,37 @@ func (s *Service) CreateToken(ctx context.Context, p *Principal, in TokenInput) 
 		return PersonalToken{}, "", err
 	}
 	return out, secret, nil
+}
+
+// confirmPassword checks a signed-in user's own password before a sensitive change. Wrong ones
+// are limited per user, counted before the check like sign-ins.
+func (s *Service) confirmPassword(ctx context.Context, userID uuid.UUID, password string) error {
+	reserved, err := s.reserveAttempts(ctx, []rateLimit{
+		{keyPrefixConfirm + userID.String(), s.opts.MaxFailuresPerEmail, s.opts.LoginWindow},
+	})
+	if err != nil {
+		return err
+	}
+	hash, err := s.store.Q().GetUserPasswordHash(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if hash == nil {
+		return apperr.InvalidPassword()
+	}
+	ok, _, err := s.hasher.Verify(ctx, password, *hash)
+	if err != nil && !errors.Is(err, ErrMalformedHash) {
+		return err
+	}
+	if !ok {
+		return apperr.InvalidPassword()
+	}
+	for _, id := range reserved {
+		if err := s.store.Q().DeleteLoginAttempt(ctx, id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // ListTokens lists p's tokens in the organization p works in, newest first, expired ones too.

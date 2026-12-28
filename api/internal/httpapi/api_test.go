@@ -63,6 +63,7 @@ type env struct {
 	mailer       *mail.Recorder
 	worker       *auth.ResetEmailWorker
 	invite       *auth.InviteEmailWorker
+	tokenCreated *auth.TokenCreatedEmailWorker
 	fanoutWorker *notifications.FanoutWorker
 	dispatch     *notifications.DispatchWorker
 	ticketEmail  *notifications.TicketEmailWorker
@@ -92,6 +93,7 @@ func newEnv(t *testing.T) *env {
 	mailer := &mail.Recorder{}
 	worker := auth.NewResetEmailWorker(st, mailer, u, auth.DefaultResetTokenTTL)
 	inviteWorker := auth.NewInviteEmailWorker(st, mailer, u, auth.DefaultInviteTTL)
+	tokenCreated := auth.NewTokenCreatedEmailWorker(st, mailer, u)
 	fanout := notifications.NewFanoutWorker(st, log)
 	late := &notifications.LateInserter{}
 	slaSvc := sla.NewService(st, late)
@@ -101,6 +103,7 @@ func newEnv(t *testing.T) *env {
 	workers := river.NewWorkers()
 	river.AddWorker(workers, worker)
 	river.AddWorker(workers, inviteWorker)
+	river.AddWorker(workers, tokenCreated)
 	river.AddWorker(workers, fanout)
 	river.AddWorker(workers, dispatch)
 	river.AddWorker(workers, ticketEmail)
@@ -150,7 +153,7 @@ func newEnv(t *testing.T) *env {
 	if _, err := st.Q().UpsertClient(ctx, db.UpsertClientParams{OrganizationID: org, Name: "Dinas Kominfo Jambi"}); err != nil {
 		t.Fatal(err)
 	}
-	e := &env{org: org, t: t, st: st, handler: h, auth: svc, mailer: mailer, worker: worker, invite: inviteWorker, fanoutWorker: fanout, dispatch: dispatch, ticketEmail: ticketEmail, digest: digest, recompute: recompute, scan: scan, lifecycle: lifecycle, branchSync: branchSync, pic: pic, files: files, connector: connectorSvc, process: process, users: map[auth.Role]string{}}
+	e := &env{org: org, t: t, st: st, handler: h, auth: svc, mailer: mailer, worker: worker, invite: inviteWorker, tokenCreated: tokenCreated, fanoutWorker: fanout, dispatch: dispatch, ticketEmail: ticketEmail, digest: digest, recompute: recompute, scan: scan, lifecycle: lifecycle, branchSync: branchSync, pic: pic, files: files, connector: connectorSvc, process: process, users: map[auth.Role]string{}}
 	for _, r := range []auth.Role{auth.RoleAdmin, auth.RoleSupervisor, auth.RoleAgent, auth.RoleRequester} {
 		in := auth.NewUser{Email: string(r) + "@example.test", Name: "User " + string(r), Password: password, Role: r, OrganizationID: org}
 		if r == auth.RoleRequester {

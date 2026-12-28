@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { NEW_SECRET, tokens } from '../../test/accountApi'
 import { renderApp } from '../../test/renderApp'
-import { ORG, state, USERS } from '../../test/server'
+import { ORG, PASSWORD, state, USERS } from '../../test/server'
 
 const MCP_URL = `${ORG.appUrl}/api/mcp`
 
@@ -44,15 +44,23 @@ describe('MCP access', () => {
     const dialog = within(await screen.findByRole('dialog'))
     await user.click(dialog.getByRole('button', { name: 'Make token' }))
     expect(dialog.getByText('Give the token a name.')).toBeInTheDocument()
+    expect(dialog.getByText('Enter your password.')).toBeInTheDocument()
     expect(tokens.created).toEqual([])
 
     await user.type(dialog.getByRole('textbox', { name: 'Name' }), 'Cursor at the office')
     await user.click(dialog.getByRole('button', { name: /Access/ }))
     await user.click(await screen.findByRole('option', { name: /^Read and write/ }))
+    await user.type(dialog.getByLabelText('Your password'), 'not my password')
+    await user.click(dialog.getByRole('button', { name: 'Make token' }))
+    expect(await dialog.findByRole('alert')).toHaveTextContent("That password isn't right.")
+    expect(tokens.created).toEqual([])
+
+    await user.clear(dialog.getByLabelText('Your password'))
+    await user.type(dialog.getByLabelText('Your password'), PASSWORD)
     await user.click(dialog.getByRole('button', { name: 'Make token' }))
 
     const created = within(await screen.findByRole('dialog', { name: /Copy your token/ }))
-    expect(tokens.created).toEqual([{ name: 'Cursor at the office', access: 'write', expiresInDays: 90 }])
+    expect(tokens.created).toEqual([{ name: 'Cursor at the office', access: 'write', expiresInDays: 90, password: PASSWORD }])
     expect(created.getByText(NEW_SECRET)).toBeInTheDocument()
     expect(created.getByText(new RegExp(`--header "Authorization: Bearer ${NEW_SECRET}"`))).toBeInTheDocument()
     await user.click(created.getByRole('button', { name: 'Done' }))

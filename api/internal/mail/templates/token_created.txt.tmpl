@@ -1,0 +1,16 @@
+{{define "token_created.subject"}}New access token for your {{.OrgName}} account{{end -}}
+{{define "token_created.access"}}{{if .CanWrite}}Read and write{{else}}Read only{{end}}{{end -}}
+Hello {{.Name}},
+
+A personal access token was made with your {{.OrgName}} service desk account. It lets an AI client work as you.
+
+Name: {{.TokenName}}
+Access: {{template "token_created.access" .}}
+Expires: {{.ExpiresOn}}
+
+If this was you, there is nothing to do.
+
+If it wasn't, someone knows your password. Revoke the token, then reset your password. A reset doesn't revoke tokens, so do both:
+{{.Link}}
+
+The {{.OrgName}} support team

@@ -332,6 +332,18 @@ func (q *Queries) GetUserForUpdate(ctx context.Context, id uuid.UUID) (GetUserFo
 	return i, err
 }
 
+const getUserPasswordHash = `-- name: GetUserPasswordHash :one
+SELECT password_hash FROM users WHERE id = $1
+`
+
+// To confirm it is the user before a sensitive change.
+func (q *Queries) GetUserPasswordHash(ctx context.Context, id uuid.UUID) (*string, error) {
+	row := q.db.QueryRow(ctx, getUserPasswordHash, id)
+	var password_hash *string
+	err := row.Scan(&password_hash)
+	return password_hash, err
+}
+
 const listAssignableUsers = `-- name: ListAssignableUsers :many
 SELECT u.id, u.name, coalesce(m.role, u.role)::text AS role, u.job_title,
        (SELECT count(*) FROM tickets t

@@ -137,6 +137,7 @@ export const ErrorCode = {
   RateLimited: 'rate_limited',
   InvalidToken: 'invalid_token',
   WeakPassword: 'weak_password',
+  InvalidPassword: 'invalid_password',
   ClientNameTaken: 'client_name_taken',
   ClientInUse: 'client_in_use',
   HolidayDateTaken: 'holiday_date_taken',

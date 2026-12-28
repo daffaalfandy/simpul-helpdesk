@@ -39,6 +39,7 @@ const (
 	TemplateDigest        = "digest"
 	TemplatePicBreach     = "sla_breach_pic"
 	TemplateInvite        = "invite"
+	TemplateTokenCreated  = "token_created"
 )
 
 // Headers for automatic email: auto-responders stay quiet (RFC 3834, and Exchange's own
@@ -94,6 +95,17 @@ type InviteData struct {
 	ClientName  string // requesters' client
 	Link        string
 	ExpiresIn   string
+}
+
+// TokenCreatedData fills the token_created template: a personal access token was made.
+type TokenCreatedData struct {
+	Name      string
+	OrgName   string
+	LogoURL   string // the organisation logo, absolute; empty without one
+	TokenName string
+	CanWrite  bool
+	ExpiresOn string // "28 March 2027"
+	Link      string // where tokens are revoked
 }
 
 type Message struct {

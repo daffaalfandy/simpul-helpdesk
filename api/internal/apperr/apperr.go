@@ -20,6 +20,7 @@ const (
 	CodeInvalidRequest     = "invalid_request"
 	CodeInvalidToken       = "invalid_token"
 	CodeWeakPassword       = "weak_password"
+	CodeInvalidPassword    = "invalid_password"
 	CodeInvalidEmail       = "invalid_email"
 	CodeInvalidName        = "invalid_name"
 	CodeInvalidRole        = "invalid_role"
@@ -213,6 +214,12 @@ func InvalidRequest(detail string) *Error {
 // InvalidToken means a reset or action token is unknown, used or expired.
 func InvalidToken() *Error {
 	return Invalid(CodeInvalidToken, "This link is invalid or has expired", "")
+}
+
+// InvalidPassword means the password confirming a sensitive change is wrong. It isn't a 401: the
+// session is fine, and clients take a 401 for a lost one.
+func InvalidPassword() *Error {
+	return Invalid(CodeInvalidPassword, "That password isn't right", "")
 }
 
 // WeakPassword means the new password does not meet the policy.

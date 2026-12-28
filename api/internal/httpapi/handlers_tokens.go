@@ -33,6 +33,7 @@ func (s *server) CreateMyToken(ctx context.Context, req gen.CreateMyTokenRequest
 	}
 	t, secret, err := s.auth.CreateToken(ctx, p, auth.TokenInput{
 		Name: req.Body.Name, Access: auth.TokenAccess(req.Body.Access), LifetimeDays: int(req.Body.ExpiresInDays),
+		Password: req.Body.Password,
 	})
 	if err != nil {
 		return nil, err

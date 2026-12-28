@@ -112,7 +112,7 @@ claude mcp add --transport http simdesk https://helpdesk.example.com/api/mcp \
   --header "Authorization: Bearer simdesk_pat_…"
 ```
 
-A token acts as you in the organization you made it in, until it expires or you revoke it.
+Making a token asks for your password, and SimDesk emails you about every new one. A token acts as you in the organization you made it in, until it expires or you revoke it. It keeps working after you reset your password, so if one may have leaked, revoke it on the same page.
 
 ## Stack
 

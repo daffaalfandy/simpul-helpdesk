@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 
 import type { CreatedPersonalToken, PersonalToken, PersonalTokenInput } from '../api/client'
-import { ORG } from './server'
+import { ORG, PASSWORD, problem } from './server'
 
 const API = '*/api/v1'
 
@@ -33,6 +33,7 @@ export const accountHandlers = [
   http.get(`${API}/me/tokens`, () => HttpResponse.json({ mcpUrl: `${ORG.appUrl}/api/mcp`, items: tokens.items })),
   http.post(`${API}/me/tokens`, async ({ request }) => {
     const body = (await request.json()) as PersonalTokenInput
+    if (body.password !== PASSWORD) return problem(400, 'invalid_password')
     tokens.created.push(body)
     const token: PersonalToken = {
       id: '01a1cedf-0000-7000-8000-0000000000c3', name: body.name, lastFour: NEW_SECRET.slice(-4), access: body.access,

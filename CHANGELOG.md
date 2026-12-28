@@ -17,6 +17,7 @@ All notable changes to SimDesk are listed here. The format follows [Keep a Chang
 
 ### Security
 
+- Making a personal access token asks for your password, and you get an email about every new one. A stolen session can no longer be turned into a token that outlives it.
 - New passwords can't be a common one, a single repeated character, or the account's own email address. Existing passwords keep working.
 - Someone who knows an email address can no longer keep its owner out by guessing passwords. A browser where the owner signed in or reset their password before has its own limit; everyone else shares limits per address and per account.
 - Production refuses to start with `COOKIE_SECURE=false`, an `APP_URL` without `https://`, or a database on another machine that may be reached without TLS. `DATABASE_TLS=off` allows the last one on a private network.

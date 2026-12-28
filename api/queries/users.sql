@@ -40,6 +40,10 @@ SET name = EXCLUDED.name,
     status = EXCLUDED.status
 RETURNING id;
 
+-- name: GetUserPasswordHash :one
+-- To confirm it is the user before a sensitive change.
+SELECT password_hash FROM users WHERE id = @id;
+
 -- name: SetUserPassword :exec
 UPDATE users SET password_hash = @password_hash, password_changed_at = now() WHERE id = @id;
 

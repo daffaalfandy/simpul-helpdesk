@@ -7,7 +7,7 @@ import { CopyField } from '../../components/CopyField'
 import { Dropdown } from '../../components/Dropdown'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { TextInput } from '../../components/TextInput'
-import { DEFAULT_TOKEN_LIFETIME_DAYS, MAX_TOKEN_NAME_LENGTH, TOKEN_LIFETIME_DAYS } from '../../lib/constants'
+import { DEFAULT_TOKEN_LIFETIME_DAYS, MAX_PASSWORD_LENGTH, MAX_TOKEN_NAME_LENGTH, TOKEN_LIFETIME_DAYS } from '../../lib/constants'
 import { useCreateToken, useRevokeToken } from './queries'
 import { snippetsFor } from './snippets'
 
@@ -32,13 +32,15 @@ export function CreateTokenDialog({
   const [name, setName] = useState('')
   const [access, setAccess] = useState<TokenAccess>(DEFAULT_ACCESS)
   const [days, setDays] = useState<Lifetime>(DEFAULT_TOKEN_LIFETIME_DAYS)
+  const [password, setPassword] = useState('')
   const [tried, setTried] = useState(false)
   const missingName = name.trim() === ''
+  const missingPassword = password === ''
 
   const submit = () => {
     setTried(true)
-    if (missingName) return
-    create.mutate({ name: name.trim(), access, expiresInDays: days }, { onSuccess: onCreated })
+    if (missingName || missingPassword) return
+    create.mutate({ name: name.trim(), access, expiresInDays: days, password }, { onSuccess: onCreated })
   }
 
   return (
@@ -74,6 +76,18 @@ export function CreateTokenDialog({
         options={TOKEN_LIFETIME_DAYS.map((d) => ({ id: lifetimeKey(d), label: t(`account.mcp.lifetime.${d}`) }))}
         value={lifetimeKey(days)}
         onChange={(key) => setDays(Number(key) as Lifetime)}
+      />
+      <TextInput
+        type="password"
+        autoComplete="current-password"
+        label={t('account.mcp.passwordLabel')}
+        description={t('account.mcp.passwordHint')}
+        value={password}
+        onChange={setPassword}
+        maxLength={MAX_PASSWORD_LENGTH}
+        isRequired
+        isInvalid={tried && missingPassword}
+        errorMessage={t('account.mcp.passwordRequired')}
       />
     </FormDialog>
   )

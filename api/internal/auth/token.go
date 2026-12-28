@@ -20,10 +20,12 @@ const (
 	keyPrefixLoginPair    = "email-ip:"
 	keyPrefixLoginBrowser = "browser:"
 	keyPrefixLoginIP      = "ip:"
-	keyPrefixReset        = "reset:"
-	keyPrefixInviteIP     = "invite-ip:"
-	keyPrefixSetupIP      = "setup-ip:"
-	keyPrefixTokenIP      = "token-ip:"
+	// keyPrefixConfirm counts wrong passwords confirming a signed-in user's sensitive changes.
+	keyPrefixConfirm  = "confirm:"
+	keyPrefixReset    = "reset:"
+	keyPrefixInviteIP = "invite-ip:"
+	keyPrefixSetupIP  = "setup-ip:"
+	keyPrefixTokenIP  = "token-ip:"
 	// keyPrefixResetIP counts wrong reset links; keyPrefixResetRequestIP counts reset requests.
 	keyPrefixResetIP        = "reset-ip:"
 	keyPrefixResetRequestIP = "reset-request-ip:"

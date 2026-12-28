@@ -161,6 +161,9 @@ export interface paths {
          * @description The token acts as the user in the active organization, read only or read and write,
          *     until it expires. `secret` is shown in this response only. At most 20 unexpired tokens
          *     per user and organization (`token_limit`). Vendor staff only.
+         *
+         *     The user's password confirms it is them: a wrong one answers `invalid_password` (400), and
+         *     `rate_limited` (429) after 5 in 15 minutes. The user is emailed about every new token.
          */
         post: operations["createMyToken"];
         delete?: never;
@@ -1963,6 +1966,8 @@ export interface components {
             items: components["schemas"]["PersonalToken"][];
         };
         PersonalTokenInput: {
+            /** @description The user's current password. */
+            password: string;
             name: string;
             access: components["schemas"]["TokenAccess"];
             /** @enum {integer} */
@@ -3546,6 +3551,7 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            429: components["responses"]["RateLimited"];
             default: components["responses"]["Problem"];
         };
     };

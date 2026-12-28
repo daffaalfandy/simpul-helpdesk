@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<body style="margin:0;padding:24px;background:{{color "bg"}};font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color:{{color "ink"}}">
+  <div style="max-width:520px;margin:0 auto;background:{{color "surface"}};border:1px solid {{color "border"}};border-radius:18px;padding:28px">
+    {{if .LogoURL}}<img src="{{.LogoURL}}" alt="" height="32" style="display:block;height:32px;max-width:160px;margin-bottom:16px">{{end}}
+    <h1 style="margin:0 0 12px;font-size:20px;font-weight:800;letter-spacing:-0.02em">A new access token was made</h1>
+    <p style="margin:0 0 12px;font-size:14px;line-height:1.6">Hello {{.Name}},</p>
+    <p style="margin:0 0 12px;font-size:14px;line-height:1.6">A personal access token was made with your {{.OrgName}} service desk account. It lets an AI client work as you.</p>
+    <p style="margin:0 0 20px;font-size:14px;line-height:1.6">Name: <strong>{{.TokenName}}</strong><br>Access: <strong>{{text "token_created.access" .}}</strong><br>Expires: <strong>{{.ExpiresOn}}</strong></p>
+    <p style="margin:0 0 12px;font-size:14px;line-height:1.6">If this was you, there is nothing to do.</p>
+    <p style="margin:0 0 20px;font-size:14px;line-height:1.6">If it wasn't, someone knows your password. Revoke the token, then reset your password. A reset doesn't revoke tokens, so do both.</p>
+    <p style="margin:0"><a href="{{.Link}}" style="display:inline-block;padding:12px 20px;border-radius:12px;background:{{color "primary"}};color:{{color "on-primary"}};text-decoration:none;font-size:15px;font-weight:800">See your tokens</a></p>
+  </div>
+</body>
+</html>
