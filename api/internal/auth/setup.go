@@ -38,7 +38,7 @@ func (s *Service) Setup(ctx context.Context, in SetupInput) (*Principal, NewSess
 	if err := ValidateNewUser(in.Email, in.Name, ""); err != nil {
 		return nil, NewSession{}, err
 	}
-	if err := ValidatePassword(in.Password); err != nil {
+	if err := ValidatePassword(in.Password, in.Email); err != nil {
 		return nil, NewSession{}, err
 	}
 	info := reqinfo.From(ctx)

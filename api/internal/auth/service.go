@@ -426,7 +426,7 @@ func (s *Service) RequestPasswordReset(ctx context.Context, email string) error 
 // returns the known-browser cookie's value: whoever holds the link owns the account, so strangers'
 // guesses can't keep them from signing in here next.
 func (s *Service) ResetPassword(ctx context.Context, token, newPassword string) (string, error) {
-	if err := ValidatePassword(newPassword); err != nil {
+	if err := ValidatePassword(newPassword, ""); err != nil {
 		return "", err
 	}
 	if token == "" {
@@ -441,11 +441,14 @@ func (s *Service) ResetPassword(ctx context.Context, token, newPassword string) 
 	}
 	// The link is checked before the password is hashed, so made-up links cost no hashing.
 	tokenHash, active := HashToken(token), string(UserStatusActive)
-	_, err := s.store.Q().GetPasswordResetTokenUser(ctx, db.GetPasswordResetTokenUserParams{TokenHash: tokenHash, Active: active})
+	account, err := s.store.Q().GetPasswordResetTokenUser(ctx, db.GetPasswordResetTokenUserParams{TokenHash: tokenHash, Active: active})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", s.refuseToken(ctx, limitKey)
 	}
 	if err != nil {
+		return "", err
+	}
+	if err := ValidatePassword(newPassword, account.Email); err != nil {
 		return "", err
 	}
 	hash, err := s.hasher.Hash(ctx, newPassword)
@@ -522,7 +525,7 @@ func (s *Service) CreateUser(ctx context.Context, in NewUser) (uuid.UUID, error)
 	case in.Role != RoleRequester && in.ClientName != "":
 		return uuid.Nil, apperr.Invalid(apperr.CodeClientNotAllowed, "Only requesters belong to a client", "")
 	}
-	if err := ValidatePassword(in.Password); err != nil {
+	if err := ValidatePassword(in.Password, in.Email); err != nil {
 		return uuid.Nil, err
 	}
 	hash, err := s.hasher.Hash(ctx, in.Password)

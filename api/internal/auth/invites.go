@@ -148,7 +148,7 @@ func (s *Service) QueueInvite(ctx context.Context, tx store.Tx, orgID, userID uu
 // AcceptInvite sets the first password from an invite link, activates the account and signs it
 // in. A wrong or used token counts against the caller's address like a failed sign-in.
 func (s *Service) AcceptInvite(ctx context.Context, token, password string) (*Principal, NewSession, error) {
-	if err := ValidatePassword(password); err != nil {
+	if err := ValidatePassword(password, ""); err != nil {
 		return nil, NewSession{}, err
 	}
 	info := reqinfo.From(ctx)
@@ -160,9 +160,14 @@ func (s *Service) AcceptInvite(ctx context.Context, token, password string) (*Pr
 	}
 	// The link is checked before the password is hashed, so made-up links cost no hashing.
 	invite := db.GetUserInviteUserParams{TokenHash: HashToken(token), Invited: string(UserStatusInvited)}
-	if _, err := s.store.Q().GetUserInviteUser(ctx, invite); errors.Is(err, pgx.ErrNoRows) {
+	account, err := s.store.Q().GetUserInviteUser(ctx, invite)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, NewSession{}, s.refuseToken(ctx, limitKey)
-	} else if err != nil {
+	}
+	if err != nil {
+		return nil, NewSession{}, err
+	}
+	if err := ValidatePassword(password, account.Email); err != nil {
 		return nil, NewSession{}, err
 	}
 	hash, err := s.hasher.Hash(ctx, password)

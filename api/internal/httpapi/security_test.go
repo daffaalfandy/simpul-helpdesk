@@ -403,3 +403,22 @@ func TestBrowserCookieAttributes(t *testing.T) {
 		t.Fatal("the session cookie went missing")
 	}
 }
+
+// Every way to set a password refuses one an attacker tries first, and a refusal doesn't use up
+// the link.
+func TestGuessablePasswordsAreRefused(t *testing.T) {
+	e := newEnv(t)
+	email := e.users[auth.RoleRequester]
+	token := e.resetToken(t, email)
+	for _, pw := range []string{"password123", "aaaaaaaaaa", strings.ToUpper(email)} {
+		expectProblem(t, e.resetPassword(token, pw), http.StatusBadRequest, apperr.CodeWeakPassword)
+	}
+	if rec := e.resetPassword(token, "brand-new-password"); rec.Code != http.StatusNoContent {
+		t.Fatalf("the same link with a good password: %d %s", rec.Code, rec.Body)
+	}
+
+	in := auth.NewUser{Email: "new.person@example.test", Name: "New", Password: "New.Person", Role: auth.RoleAdmin}
+	if _, err := e.auth.CreateUser(context.Background(), in); !apperr.IsCode(err, apperr.CodeWeakPassword) {
+		t.Fatalf("command line: %v, want %s", err, apperr.CodeWeakPassword)
+	}
+}

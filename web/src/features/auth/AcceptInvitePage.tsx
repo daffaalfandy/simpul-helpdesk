@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Form } from 'react-aria-components'
 
 import { ApiError, ErrorCode } from '../../api/client'
+import { errorMessage } from '../../api/errors'
 import { useAcceptInvite } from '../../api/queries'
 import { Alert } from '../../components/Alert'
 import { Button } from '../../components/Button'
@@ -51,7 +52,7 @@ export function AcceptInvitePage() {
   return (
     <AuthLayout title={t('invite.title')} intro={t('invite.intro')}>
       <Form onSubmit={onSubmit} className={authCard}>
-        {accept.error && <Alert tone="error">{invalidToken ? t('invite.invalidToken') : t('common.errorGeneric')}</Alert>}
+        {accept.error && <Alert tone="error">{invalidToken ? t('invite.invalidToken') : errorMessage(t, accept.error)}</Alert>}
         <TextInput
           name="password"
           type="password"

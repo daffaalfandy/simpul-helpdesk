@@ -138,6 +138,17 @@ describe('password reset', () => {
     expect(state.resetBodies).toEqual([])
   })
 
+  it('says why a guessable password is refused', async () => {
+    server.use(http.post('*/api/v1/auth/password/reset', () => problem(400, 'weak_password')))
+    window.history.replaceState(null, '', '/reset-password#token=valid-token-0123456789abcdef')
+    renderApp('/reset-password')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('New password'), 'password123')
+    await user.type(screen.getByLabelText('Repeat new password'), 'password123')
+    await user.click(screen.getByRole('button', { name: 'Save new password' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("isn't a common one or your email address")
+  })
+
   it('explains an expired link and offers a new one', async () => {
     window.history.replaceState(null, '', '/reset-password#token=expired-token-0123456789abc')
     renderApp('/reset-password')
@@ -162,6 +173,17 @@ describe('accepting an invite', () => {
     await user.click(screen.getByRole('button', { name: 'Set password and sign in' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/board'))
     expect(state.acceptBodies).toEqual([{ token: INVITE_TOKEN, password: 'brand-new-password' }])
+  })
+
+  it('says why a guessable password is refused', async () => {
+    server.use(http.post('*/api/v1/auth/invite/accept', () => problem(400, 'weak_password')))
+    window.history.replaceState(null, '', `/accept-invite#token=${INVITE_TOKEN}`)
+    renderApp('/accept-invite')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('Password'), 'password123')
+    await user.type(screen.getByLabelText('Repeat password'), 'password123')
+    await user.click(screen.getByRole('button', { name: 'Set password and sign in' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("isn't a common one or your email address")
   })
 
   it('says when the link no longer works', async () => {

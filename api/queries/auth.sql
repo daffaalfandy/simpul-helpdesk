@@ -32,7 +32,7 @@ WHERE user_id = @user_id AND used_at IS NULL;
 
 -- name: GetPasswordResetTokenUser :one
 -- A live reset link of an active account, read before any password is hashed.
-SELECT t.user_id
+SELECT t.user_id, u.email
 FROM password_reset_tokens t
 JOIN users u ON u.id = t.user_id
 WHERE t.token_hash = @token_hash AND t.used_at IS NULL AND t.expires_at > now() AND u.status = @active;
@@ -81,7 +81,7 @@ UPDATE user_invites SET used_at = now() WHERE user_id = @user_id AND used_at IS 
 -- name: GetUserInviteUser :one
 -- A live invite of an account still waiting for its first password, read before any password
 -- is hashed.
-SELECT i.user_id
+SELECT i.user_id, u.email
 FROM user_invites i
 JOIN users u ON u.id = i.user_id
 WHERE i.token_hash = @token_hash AND i.used_at IS NULL AND i.expires_at > now() AND u.status = @invited;

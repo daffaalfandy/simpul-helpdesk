@@ -77,15 +77,22 @@ func TestValidatePassword(t *testing.T) {
 		pw   string
 		ok   bool
 	}{
-		{"too short", "123456789", false},
-		{"minimum", "1234567890", true},
-		{"multibyte counts characters", strings.Repeat("é", MinPasswordLen), true},
-		{"maximum", strings.Repeat("a", MaxPasswordLen), true},
-		{"too long", strings.Repeat("a", MaxPasswordLen+1), false},
+		{"too short", "ab3456789", false},
+		{"minimum", "ab34567890", true},
+		{"multibyte counts characters", strings.Repeat("éà", MinPasswordLen/2), true},
+		{"maximum", strings.Repeat("ab", MaxPasswordLen/2), true},
+		{"too long", strings.Repeat("ab", MaxPasswordLen/2) + "c", false},
+		{"common", "1234567890", false},
+		{"common in capitals", "PassWord123", false},
+		{"one character", strings.Repeat("a", MinPasswordLen), false},
+		{"one multibyte character", strings.Repeat("é", MinPasswordLen), false},
+		{"the email", "hendra.wijaya@example.test", false},
+		{"the email's name in capitals", "Hendra.Wijaya", false},
+		{"a passphrase with the name in it", "hendra.wijaya likes durian", true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := ValidatePassword(tt.pw)
+			err := ValidatePassword(tt.pw, "hendra.wijaya@example.test")
 			if tt.ok != (err == nil) {
 				t.Fatalf("ValidatePassword() err = %v, want ok=%v", err, tt.ok)
 			}

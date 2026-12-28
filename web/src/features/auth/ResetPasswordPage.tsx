@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Form } from 'react-aria-components'
 
 import { ApiError, ErrorCode } from '../../api/client'
+import { errorMessage } from '../../api/errors'
 import { useResetPassword } from '../../api/queries'
 import { Alert } from '../../components/Alert'
 import { Button } from '../../components/Button'
@@ -77,7 +78,7 @@ export function ResetPasswordPage() {
               {t('reset.errors.invalidToken')} {requestNewLink}
             </Alert>
           ) : (
-            <Alert tone="error">{t('common.errorGeneric')}</Alert>
+            <Alert tone="error">{errorMessage(t, reset.error)}</Alert>
           ))}
         <TextInput
           name="password"

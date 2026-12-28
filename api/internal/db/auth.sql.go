@@ -156,7 +156,7 @@ func (q *Queries) DeleteUserSessions(ctx context.Context, userID uuid.UUID) erro
 }
 
 const getPasswordResetTokenUser = `-- name: GetPasswordResetTokenUser :one
-SELECT t.user_id
+SELECT t.user_id, u.email
 FROM password_reset_tokens t
 JOIN users u ON u.id = t.user_id
 WHERE t.token_hash = $1 AND t.used_at IS NULL AND t.expires_at > now() AND u.status = $2
@@ -167,12 +167,17 @@ type GetPasswordResetTokenUserParams struct {
 	Active    string
 }
 
+type GetPasswordResetTokenUserRow struct {
+	UserID uuid.UUID
+	Email  string
+}
+
 // A live reset link of an active account, read before any password is hashed.
-func (q *Queries) GetPasswordResetTokenUser(ctx context.Context, arg GetPasswordResetTokenUserParams) (uuid.UUID, error) {
+func (q *Queries) GetPasswordResetTokenUser(ctx context.Context, arg GetPasswordResetTokenUserParams) (GetPasswordResetTokenUserRow, error) {
 	row := q.db.QueryRow(ctx, getPasswordResetTokenUser, arg.TokenHash, arg.Active)
-	var user_id uuid.UUID
-	err := row.Scan(&user_id)
-	return user_id, err
+	var i GetPasswordResetTokenUserRow
+	err := row.Scan(&i.UserID, &i.Email)
+	return i, err
 }
 
 const getSessionPrincipal = `-- name: GetSessionPrincipal :one
@@ -228,7 +233,7 @@ func (q *Queries) GetSessionPrincipal(ctx context.Context, tokenHash []byte) (Ge
 }
 
 const getUserInviteUser = `-- name: GetUserInviteUser :one
-SELECT i.user_id
+SELECT i.user_id, u.email
 FROM user_invites i
 JOIN users u ON u.id = i.user_id
 WHERE i.token_hash = $1 AND i.used_at IS NULL AND i.expires_at > now() AND u.status = $2
@@ -239,13 +244,18 @@ type GetUserInviteUserParams struct {
 	Invited   string
 }
 
+type GetUserInviteUserRow struct {
+	UserID uuid.UUID
+	Email  string
+}
+
 // A live invite of an account still waiting for its first password, read before any password
 // is hashed.
-func (q *Queries) GetUserInviteUser(ctx context.Context, arg GetUserInviteUserParams) (uuid.UUID, error) {
+func (q *Queries) GetUserInviteUser(ctx context.Context, arg GetUserInviteUserParams) (GetUserInviteUserRow, error) {
 	row := q.db.QueryRow(ctx, getUserInviteUser, arg.TokenHash, arg.Invited)
-	var user_id uuid.UUID
-	err := row.Scan(&user_id)
-	return user_id, err
+	var i GetUserInviteUserRow
+	err := row.Scan(&i.UserID, &i.Email)
+	return i, err
 }
 
 const invalidateUserInvites = `-- name: InvalidateUserInvites :exec

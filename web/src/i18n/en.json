@@ -1097,7 +1097,7 @@
     "cannot_change_self": "You can’t change your own role or suspend yourself. Ask another administrator.",
     "not_invited": "This person has already set their password, so there is no invite to resend.",
     "setup_closed": "This install is already set up. Sign in instead.",
-    "weak_password": "Choose a password of at least 10 characters.",
+    "weak_password": "Choose a password of at least 10 characters that isn't a common one or your email address.",
     "member_has_open_tickets": "Reassign their open tickets in this organization first.",
     "ticket_prefix_taken": "Another organization uses this ticket prefix.",
     "organization_required": "Choose an organization first.",

@@ -13,6 +13,7 @@ import (
 	"golang.org/x/crypto/argon2"
 
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/apperr"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/auth/commonpasswords"
 )
 
 // Password length limits, in characters.
@@ -79,7 +80,10 @@ func NewHasher(p Params, maxConcurrent int) *Hasher {
 	return h
 }
 
-func ValidatePassword(pw string) error {
+// ValidatePassword refuses passwords of the wrong length and ones an attacker tries first: common
+// ones, one character repeated, and the account's own email address or the part before its "@".
+// email may be empty while the account isn't known yet.
+func ValidatePassword(pw, email string) error {
 	n := utf8.RuneCountInString(pw)
 	if n < MinPasswordLen {
 		return apperr.WeakPassword(fmt.Sprintf("Use at least %d characters.", MinPasswordLen))
@@ -87,7 +91,20 @@ func ValidatePassword(pw string) error {
 	if n > MaxPasswordLen {
 		return apperr.WeakPassword(fmt.Sprintf("Use at most %d characters.", MaxPasswordLen))
 	}
+	if commonpasswords.Contains(pw) || oneCharacter(pw) {
+		return apperr.WeakPassword("This password is too common.")
+	}
+	name, _, _ := strings.Cut(email, emailAt)
+	if email != "" && (strings.EqualFold(pw, email) || strings.EqualFold(pw, name)) {
+		return apperr.WeakPassword("Don't use your email address.")
+	}
 	return nil
+}
+
+// oneCharacter reports whether pw repeats a single character.
+func oneCharacter(pw string) bool {
+	first, size := utf8.DecodeRuneInString(pw)
+	return strings.Trim(pw[size:], string(first)) == ""
 }
 
 // Hash returns a PHC-formatted argon2id hash.
