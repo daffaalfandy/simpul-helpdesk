@@ -102,7 +102,12 @@ simdesk serve --worker
 
 To load a year's Indonesian holidays into the business-hours calendar: `simdesk holidays load-preset --year 2027`.
 
-**To update:** build again, replace the binary, run `simdesk migrate up` and restart `simdesk serve --worker`.
+**To update:** back up the database and `STORAGE_DIR`, build again, replace the binary, run `simdesk migrate up` and restart `simdesk serve --worker`.
+
+**Updating from 1.0:**
+- SimDesk now refuses to start in production with `COOKIE_SECURE=false`, an `APP_URL` without `https://`, or a database on another machine that may be reached without TLS. Check these before you restart.
+- To add the restricted database role from step 3 to an existing install, create `simdesk_app`, point `DATABASE_URL` at it, and run `migrate up` with `MIGRATE_DATABASE_URL` set to the role you used until now. Nothing changes owner.
+- Failed sign-ins move from the audit log to a table that keeps them for 90 days. To go back to the 1.0 binary, run `simdesk migrate down` three times first.
 
 ## Development
 
