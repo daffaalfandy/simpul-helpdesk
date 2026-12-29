@@ -110,6 +110,46 @@ describe('settings', () => {
       expect(lastRequest('POST', '/clients')?.body).toMatchObject({ contractStart: '2026-03-01', contractEnd: '2026-03-31' })
     })
 
+    it('gives a client its own working hours, and the organisation’s again', async () => {
+      const user = userEvent.setup()
+      renderApp('/settings/clients')
+      await user.click(await screen.findByRole('button', { name: 'Edit BPKAD Kota Batam' }))
+      let dialog = await screen.findByRole('dialog', { name: 'Edit BPKAD Kota Batam' })
+      const source = within(dialog).getByRole('radiogroup', { name: 'Working hours' })
+      expect(source).toHaveAccessibleDescription(/Times are in Asia\/Jakarta. Holidays are the organisation's./)
+      expect(within(source).getByRole('radio', { name: /Same as the organisation.*Monday – Friday, 08:00 – 17:00 WIB/ })).toBeChecked()
+      expect(within(dialog).queryByRole('button', { name: /Opens/ })).not.toBeInTheDocument()
+      expect(within(dialog).queryByText(/Saving recalculates/)).not.toBeInTheDocument()
+
+      await user.click(within(source).getByRole('radio', { name: /Own hours/ }))
+      expect(within(dialog).getByText(/Saving recalculates the due times/)).toBeInTheDocument()
+      await user.click(within(dialog).getByRole('checkbox', { name: 'Saturday' }))
+      await user.click(within(dialog).getByRole('button', { name: /Opens/ }))
+      await user.click(await screen.findByRole('option', { name: '07:00' }))
+      await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+      expect(await screen.findByRole('status')).toHaveTextContent('BPKAD Kota Batam saved.')
+      expect(lastRequest('PUT', `/clients/${IDS.batam}/business-hours`)?.body).toEqual({
+        hours: { weekdays: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'], opens: '07:00', closes: '17:00' },
+      })
+      expect(await screen.findByText('Own hours: Monday – Saturday, 07:00 – 17:00 WIB')).toBeInTheDocument()
+
+      // Saving without touching the hours leaves them alone.
+      settings.requests.length = 0
+      await user.click(screen.getByRole('button', { name: 'Edit BPKAD Kota Batam' }))
+      dialog = await screen.findByRole('dialog', { name: 'Edit BPKAD Kota Batam' })
+      expect(within(dialog).getByRole('radio', { name: /Own hours/ })).toBeChecked()
+      await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+      expect(await screen.findByRole('status')).toHaveTextContent('BPKAD Kota Batam saved.')
+      expect(lastRequest('PUT', '/business-hours')).toBeUndefined()
+
+      await user.click(screen.getByRole('button', { name: 'Edit BPKAD Kota Batam' }))
+      dialog = await screen.findByRole('dialog', { name: 'Edit BPKAD Kota Batam' })
+      await user.click(within(dialog).getByRole('radio', { name: /Same as the organisation/ }))
+      await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+      await waitFor(() => expect(lastRequest('PUT', '/business-hours')?.body).toEqual({ hours: null }))
+      await waitFor(() => expect(screen.queryByText(/Own hours: /)).not.toBeInTheDocument())
+    })
+
     it('shows the API message when the name is taken', async () => {
       const user = userEvent.setup()
       renderApp('/settings/clients')

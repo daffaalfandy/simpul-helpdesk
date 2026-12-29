@@ -31,7 +31,7 @@ type IntakeItem struct {
 }
 
 // Intake is what a report form needs for one client: its active projects with their targets,
-// the project service requests go to, the working hours, and the visible catalogue items.
+// the project service requests go to, the client's working hours, and the visible catalogue items.
 type Intake struct {
 	ClientID uuid.UUID
 	Hours    sla.Hours
@@ -63,7 +63,7 @@ func (s *Service) Intake(ctx context.Context, p *auth.Principal, clientID *uuid.
 		return Intake{}, notFound(err)
 	}
 	out := Intake{ClientID: id}
-	if out.Hours, err = s.sla.BusinessHours(ctx, a.org); err != nil {
+	if out.Hours, err = s.sla.ClientHours(ctx, a.org, id); err != nil {
 		return Intake{}, err
 	}
 	rows, err := q.ListActiveClientProjects(ctx, db.ListActiveClientProjectsParams{

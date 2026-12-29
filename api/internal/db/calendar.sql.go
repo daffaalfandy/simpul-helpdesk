@@ -38,6 +38,20 @@ func (q *Queries) DeleteBusinessHours(ctx context.Context, organizationID uuid.U
 	return err
 }
 
+const deleteClientBusinessHours = `-- name: DeleteClientBusinessHours :exec
+DELETE FROM client_business_hours WHERE client_id = $1 AND organization_id = $2
+`
+
+type DeleteClientBusinessHoursParams struct {
+	ClientID       uuid.UUID
+	OrganizationID uuid.UUID
+}
+
+func (q *Queries) DeleteClientBusinessHours(ctx context.Context, arg DeleteClientBusinessHoursParams) error {
+	_, err := q.db.Exec(ctx, deleteClientBusinessHours, arg.ClientID, arg.OrganizationID)
+	return err
+}
+
 const deleteHoliday = `-- name: DeleteHoliday :one
 DELETE FROM holidays WHERE id = $1 AND organization_id = $2 RETURNING date, name
 `
@@ -92,6 +106,30 @@ func (q *Queries) InsertBusinessHours(ctx context.Context, arg InsertBusinessHou
 	return err
 }
 
+const insertClientBusinessHours = `-- name: InsertClientBusinessHours :exec
+INSERT INTO client_business_hours (organization_id, client_id, weekday, open_minute, close_minute)
+VALUES ($1, $2, $3, $4, $5)
+`
+
+type InsertClientBusinessHoursParams struct {
+	OrganizationID uuid.UUID
+	ClientID       uuid.UUID
+	Weekday        int16
+	OpenMinute     int16
+	CloseMinute    int16
+}
+
+func (q *Queries) InsertClientBusinessHours(ctx context.Context, arg InsertClientBusinessHoursParams) error {
+	_, err := q.db.Exec(ctx, insertClientBusinessHours,
+		arg.OrganizationID,
+		arg.ClientID,
+		arg.Weekday,
+		arg.OpenMinute,
+		arg.CloseMinute,
+	)
+	return err
+}
+
 const insertHolidayIfMissing = `-- name: InsertHolidayIfMissing :execrows
 INSERT INTO holidays (organization_id, date, name) VALUES ($1, $2, $3)
 ON CONFLICT (organization_id, date) DO NOTHING
@@ -133,6 +171,52 @@ func (q *Queries) ListBusinessHours(ctx context.Context, organizationID uuid.UUI
 	for rows.Next() {
 		var i ListBusinessHoursRow
 		if err := rows.Scan(&i.Weekday, &i.OpenMinute, &i.CloseMinute); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listClientBusinessHours = `-- name: ListClientBusinessHours :many
+SELECT client_id, weekday, open_minute, close_minute FROM client_business_hours
+WHERE organization_id = $1
+  AND ($2::uuid IS NULL OR client_id = $2::uuid)
+ORDER BY client_id, weekday
+`
+
+type ListClientBusinessHoursParams struct {
+	OrganizationID uuid.UUID
+	ClientID       *uuid.UUID
+}
+
+type ListClientBusinessHoursRow struct {
+	ClientID    uuid.UUID
+	Weekday     int16
+	OpenMinute  int16
+	CloseMinute int16
+}
+
+// Working hours of the organization's clients that have their own; client_id NULL lists every
+// client's. A client without rows follows the organization's hours.
+func (q *Queries) ListClientBusinessHours(ctx context.Context, arg ListClientBusinessHoursParams) ([]ListClientBusinessHoursRow, error) {
+	rows, err := q.db.Query(ctx, listClientBusinessHours, arg.OrganizationID, arg.ClientID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListClientBusinessHoursRow{}
+	for rows.Next() {
+		var i ListClientBusinessHoursRow
+		if err := rows.Scan(
+			&i.ClientID,
+			&i.Weekday,
+			&i.OpenMinute,
+			&i.CloseMinute,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

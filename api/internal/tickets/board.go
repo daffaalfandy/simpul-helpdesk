@@ -186,14 +186,14 @@ func (s *Service) Board(ctx context.Context, p *auth.Principal, f BoardFilter) (
 			}
 			pending = pendingFor(sd, r.HasRepository, r.DodDone)
 			if status == ticket.StatusInUAT {
-				uat = cardUAT(sd, r.StatusChangedAt, schedules, now)
+				uat = cardUAT(sd, r.StatusChangedAt, schedules.For(r.ClientID), now)
 			}
 		}
 		col.Cards = append(col.Cards, BoardCard{
 			ID: r.ID, Key: r.Key, Type: ticket.Type(r.Type), Status: status, Priority: sla.Priority(r.Priority),
 			Subject: r.Subject, Client: Ref{r.ClientID, r.ClientName}, Assignee: optionalRef(r.AssigneeID, r.AssigneeName),
 			AllowedStatuses: ticket.AllowedMoves(status, r.AssigneeID != nil),
-			SLA:             cardSLA(r, status, schedules, now),
+			SLA:             cardSLA(r, status, schedules.For(r.ClientID), now),
 			DoDPending:      pending,
 			DoDMandatory:    r.DodMandatory,
 			UAT:             uat,

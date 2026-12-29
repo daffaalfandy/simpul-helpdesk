@@ -44,6 +44,8 @@ export type SaveClient = {
   agentIds: string[]
   /** Agents before editing; the agents call is skipped when the set is unchanged. */
   previousAgentIds: string[]
+  /** The client's own working hours, null for the organisation's; undefined leaves them as they are. */
+  hours?: BusinessHoursInput | null
 }
 
 function sameSet(a: readonly string[], b: readonly string[]) {
@@ -53,7 +55,7 @@ function sameSet(a: readonly string[], b: readonly string[]) {
 export function useSaveClient() {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: async ({ id, input, agentIds, previousAgentIds }: SaveClient) => {
+    mutationFn: async ({ id, input, agentIds, previousAgentIds, hours }: SaveClient) => {
       let client = id
         ? await unwrap(api.PUT('/clients/{clientId}', { params: { path: { clientId: id } }, body: input }))
         : await unwrap(api.POST('/clients', { body: input }))
@@ -62,9 +64,15 @@ export function useSaveClient() {
           api.PUT('/clients/{clientId}/agents', { params: { path: { clientId: client.id } }, body: { userIds: agentIds } }),
         )
       }
+      if (hours !== undefined) {
+        client = await unwrap(
+          api.PUT('/clients/{clientId}/business-hours', { params: { path: { clientId: client.id } }, body: { hours } }),
+        )
+      }
       return client
     },
-    onSettled: () => invalidate(queryKeys.clients),
+    // Projects compare working-day targets by the client's hours, and the report form shows them.
+    onSettled: () => invalidate(queryKeys.clients, queryKeys.projects, queryKeys.intake),
   })
 }
 
@@ -208,9 +216,13 @@ export function useCreateOrganization() {
 
 export function useUpdateBusinessHours() {
   const queryClient = useQueryClient()
+  const invalidate = useInvalidate()
   return useMutation({
     mutationFn: (input: BusinessHoursInput) => unwrap(api.PUT('/business-hours', { body: input })),
-    onSuccess: (hours) => queryClient.setQueryData(queryKeys.businessHours, hours),
+    onSuccess: (hours) => {
+      queryClient.setQueryData(queryKeys.businessHours, hours)
+      return invalidate(queryKeys.clients, queryKeys.projects, queryKeys.intake)
+    },
   })
 }
 

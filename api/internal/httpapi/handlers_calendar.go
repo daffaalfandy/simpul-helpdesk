@@ -30,14 +30,9 @@ func (s *server) UpdateBusinessHours(ctx context.Context, req gen.UpdateBusiness
 	if err != nil {
 		return nil, err
 	}
-	opens, errOpen := calendar.ParseClock(req.Body.Opens)
-	closes, errClose := calendar.ParseClock(req.Body.Closes)
-	if errOpen != nil || errClose != nil {
-		return nil, apperr.Invalid(apperr.CodeInvalidBusinessHours, "Check the business hours", calendar.ErrInvalidClock.Error())
-	}
-	in := sla.HoursInput{Opens: opens, Closes: closes}
-	for _, d := range req.Body.Weekdays {
-		in.Weekdays = append(in.Weekdays, weekdays[d])
+	in, err := hoursInput(*req.Body)
+	if err != nil {
+		return nil, err
 	}
 	h, err := s.sla.UpdateBusinessHours(ctx, p.AuditActor(), p.OrganizationID, in)
 	if err != nil {
@@ -143,6 +138,19 @@ func (s *server) LoadHolidayPreset(ctx context.Context, req gen.LoadHolidayPrese
 		return nil, err
 	}
 	return gen.LoadHolidayPreset200JSONResponse{Year: r.Year, AddedCount: r.Added, SkippedCount: r.Skipped}, nil
+}
+
+func hoursInput(b gen.BusinessHoursInput) (sla.HoursInput, error) {
+	opens, errOpen := calendar.ParseClock(b.Opens)
+	closes, errClose := calendar.ParseClock(b.Closes)
+	if errOpen != nil || errClose != nil {
+		return sla.HoursInput{}, apperr.Invalid(apperr.CodeInvalidBusinessHours, "Check the business hours", calendar.ErrInvalidClock.Error())
+	}
+	in := sla.HoursInput{Opens: opens, Closes: closes}
+	for _, d := range b.Weekdays {
+		in.Weekdays = append(in.Weekdays, weekdays[d])
+	}
+	return in, nil
 }
 
 func apiHours(h sla.Hours) gen.BusinessHours {

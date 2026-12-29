@@ -71,10 +71,15 @@ func readHours(ctx context.Context, q *db.Queries, orgID uuid.UUID) (Hours, erro
 	}
 	h := Hours{Timezone: tz}
 	for _, r := range rows {
-		h.Weekdays = append(h.Weekdays, time.Weekday(r.Weekday))
-		h.Opens, h.Closes = fromMinutes(r.OpenMinute), fromMinutes(r.CloseMinute)
+		h.open(r.Weekday, r.OpenMinute, r.CloseMinute)
 	}
 	return h, nil
+}
+
+// open adds a stored weekday to the window. Every working day has the same window.
+func (h *Hours) open(weekday, openMinute, closeMinute int16) {
+	h.Weekdays = append(h.Weekdays, time.Weekday(weekday))
+	h.Opens, h.Closes = fromMinutes(openMinute), fromMinutes(closeMinute)
 }
 
 // describeHours is the audit form, e.g. "Monday,Tuesday 08:00-17:00".
@@ -207,44 +212,90 @@ func (s *Service) LoadHolidayPreset(ctx context.Context, actor audit.Actor, orgI
 	return result, nil
 }
 
-// Schedules builds an organization's working-time clocks from its time zone, business hours and
-// holidays.
-func (s *Service) Schedules(ctx context.Context, orgID uuid.UUID) (Schedules, error) {
-	return LoadSchedules(ctx, s.store.Q(), orgID)
+// Schedules builds the working-time clocks of an organization and its clients from its time zone,
+// holidays and everyone's business hours.
+func (s *Service) Schedules(ctx context.Context, orgID uuid.UUID) (OrgSchedules, error) {
+	return LoadOrgSchedules(ctx, s.store.Q(), orgID)
 }
 
-// LoadSchedules is Schedules on the caller's connection: inside a transaction, pass its queries
-// so the read doesn't take a second connection from the pool while the first is held.
-func LoadSchedules(ctx context.Context, q *db.Queries, orgID uuid.UUID) (Schedules, error) {
-	hours, err := readHours(ctx, q, orgID)
+// OrgSchedules are an organization's working-time clocks: its own, and one set for each client
+// with working hours of its own.
+type OrgSchedules struct {
+	own      Schedules
+	byClient map[uuid.UUID]Schedules
+}
+
+// For returns the clocks a client's tickets run on: the client's own hours, or the
+// organization's when it has none.
+func (o OrgSchedules) For(clientID uuid.UUID) Schedules {
+	if s, ok := o.byClient[clientID]; ok {
+		return s
+	}
+	return o.own
+}
+
+// ShortestWorkingDay is the shortest working day of the organization and its clients: no
+// working-day deadline of any client can pass sooner.
+func (o OrgSchedules) ShortestWorkingDay() time.Duration {
+	shortest := o.own.WorkingDay
+	for _, s := range o.byClient {
+		shortest = min(shortest, s.WorkingDay)
+	}
+	return shortest
+}
+
+// LoadSchedules returns the clocks of one client's tickets on the caller's connection: inside a
+// transaction, pass its queries so the read doesn't take a second connection from the pool while
+// the first is held.
+func LoadSchedules(ctx context.Context, q *db.Queries, orgID, clientID uuid.UUID) (Schedules, error) {
+	o, err := LoadOrgSchedules(ctx, q, orgID)
 	if err != nil {
 		return Schedules{}, err
 	}
-	loc, err := ParseLocation(hours.Timezone)
+	return o.For(clientID), nil
+}
+
+// LoadOrgSchedules is Service.Schedules on the caller's connection. It takes the same few queries
+// however many clients have hours of their own.
+func LoadOrgSchedules(ctx context.Context, q *db.Queries, orgID uuid.UUID) (OrgSchedules, error) {
+	hours, err := LoadOrgHours(ctx, q, orgID)
 	if err != nil {
-		return Schedules{}, err
+		return OrgSchedules{}, err
+	}
+	loc, err := ParseLocation(hours.own.Timezone)
+	if err != nil {
+		return OrgSchedules{}, err
 	}
 	rows, err := q.ListHolidays(ctx, db.ListHolidaysParams{OrganizationID: orgID})
 	if err != nil {
-		return Schedules{}, err
+		return OrgSchedules{}, err
 	}
 	holidays := make([]calendar.Date, 0, len(rows))
 	for _, r := range rows {
 		holidays = append(holidays, r.Date)
 	}
+	out := OrgSchedules{byClient: make(map[uuid.UUID]Schedules, len(hours.byClient))}
+	if out.own, err = schedulesFor(hours.own, loc, holidays); err != nil {
+		return OrgSchedules{}, err
+	}
+	for id, h := range hours.byClient {
+		if out.byClient[id], err = schedulesFor(h, loc, holidays); err != nil {
+			return OrgSchedules{}, err
+		}
+	}
+	return out, nil
+}
+
+func schedulesFor(h Hours, loc *time.Location, holidays []calendar.Date) (Schedules, error) {
 	business, err := calendar.NewBusinessHours(calendar.Config{
 		Location: loc,
-		Week:     calendar.UniformWeek(hours.Weekdays, calendar.Window{Open: hours.Opens, Close: hours.Closes}),
+		Week:     calendar.UniformWeek(h.Weekdays, calendar.Window{Open: h.Opens, Close: h.Closes}),
 		Holidays: holidays,
 	})
 	if err != nil {
 		return Schedules{}, fmt.Errorf("business hours: %w", err)
 	}
-	workingDay := hours.WorkingDay()
-	if workingDay <= 0 {
-		workingDay = DefaultWorkingDay
-	}
-	return Schedules{Business: business, Always: calendar.Always{}, WorkingDay: workingDay}, nil
+	return Schedules{Business: business, Always: calendar.Always{}, WorkingDay: h.WorkingDayOrDefault()}, nil
 }
 
 func yearBounds(year int) (calendar.Date, calendar.Date) {
@@ -275,20 +326,20 @@ func ParseLocation(tz string) (*time.Location, error) {
 // for one run only: the API and the worker can't share a cache that calendar edits would have
 // to invalidate in both.
 type Calendars struct {
-	loaded map[uuid.UUID]Schedules
+	loaded map[uuid.UUID]OrgSchedules
 }
 
-func NewCalendars() *Calendars { return &Calendars{loaded: map[uuid.UUID]Schedules{}} }
+func NewCalendars() *Calendars { return &Calendars{loaded: map[uuid.UUID]OrgSchedules{}} }
 
-// For returns the organization's schedules, loading them on q the first time.
-func (c *Calendars) For(ctx context.Context, q *db.Queries, orgID uuid.UUID) (Schedules, error) {
-	if s, ok := c.loaded[orgID]; ok {
-		return s, nil
+// For returns the clocks of a client's tickets, loading its organization's on q the first time.
+func (c *Calendars) For(ctx context.Context, q *db.Queries, orgID, clientID uuid.UUID) (Schedules, error) {
+	o, ok := c.loaded[orgID]
+	if !ok {
+		var err error
+		if o, err = LoadOrgSchedules(ctx, q, orgID); err != nil {
+			return Schedules{}, err
+		}
+		c.loaded[orgID] = o
 	}
-	s, err := LoadSchedules(ctx, q, orgID)
-	if err != nil {
-		return Schedules{}, err
-	}
-	c.loaded[orgID] = s
-	return s, nil
+	return o.For(clientID), nil
 }

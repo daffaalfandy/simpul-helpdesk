@@ -33,13 +33,13 @@ func (s *Service) replaySLA(ctx context.Context, q *db.Queries, ticketID uuid.UU
 }
 
 // ReplaySLA is replaySLA with the run's calendars, for the scan and the recompute job: each
-// ticket runs on its organization's calendar.
+// ticket runs on its client's working hours and its organization's holidays.
 func ReplaySLA(ctx context.Context, q *db.Queries, cals *sla.Calendars, ticketID uuid.UUID, now time.Time) error {
 	t, err := q.GetTicketForSLA(ctx, ticketID)
 	if err != nil {
 		return err
 	}
-	schedules, err := cals.For(ctx, q, t.OrganizationID)
+	schedules, err := cals.For(ctx, q, t.OrganizationID, t.ClientID)
 	if err != nil {
 		return err
 	}

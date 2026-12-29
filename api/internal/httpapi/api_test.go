@@ -147,7 +147,7 @@ func newEnvOn(t *testing.T, st *store.Store) *env {
 	orgSvc := organization.NewService(st, files, slaSvc)
 	h, err := httpapi.New(httpapi.Deps{
 		Config: cfg, Store: st, Auth: svc, Clients: clients.NewService(st, svc), SLA: slaSvc,
-		Catalog: catalog.NewService(st), Projects: projects.NewService(st, slaSvc, jobs), Priorities: priorities.NewService(st),
+		Catalog: catalog.NewService(st), Projects: projects.NewService(st, jobs), Priorities: priorities.NewService(st),
 		Tickets: ticketSvc, Notifications: notifications.NewService(st), Connector: connectorSvc,
 		Reports: reports.NewService(st), Organization: orgSvc, Logger: log,
 		WebUI: fstest.MapFS{"index.html": {Data: []byte(spaMarker)}, "assets/app.js": {Data: []byte("//js")}},

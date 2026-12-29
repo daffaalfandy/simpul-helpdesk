@@ -55,7 +55,7 @@ func (q *Queries) DeleteTicketDoDOverride(ctx context.Context, ticketID uuid.UUI
 }
 
 const getTicketForLifecycle = `-- name: GetTicketForLifecycle :one
-SELECT t.id, t.organization_id, t.status, t.assignee_id, t.resolved_at, t.status_changed_at, p.dod_config,
+SELECT t.id, t.organization_id, t.client_id, t.status, t.assignee_id, t.resolved_at, t.status_changed_at, p.dod_config,
        o.config AS dod_override
 FROM tickets t
 JOIN projects p ON p.id = t.project_id
@@ -67,6 +67,7 @@ FOR UPDATE OF t
 type GetTicketForLifecycleRow struct {
 	ID              uuid.UUID
 	OrganizationID  uuid.UUID
+	ClientID        uuid.UUID
 	Status          string
 	AssigneeID      *uuid.UUID
 	ResolvedAt      *time.Time
@@ -81,6 +82,7 @@ func (q *Queries) GetTicketForLifecycle(ctx context.Context, id uuid.UUID) (GetT
 	err := row.Scan(
 		&i.ID,
 		&i.OrganizationID,
+		&i.ClientID,
 		&i.Status,
 		&i.AssigneeID,
 		&i.ResolvedAt,
@@ -236,7 +238,7 @@ func (q *Queries) ListBranchSyncTickets(ctx context.Context, arg ListBranchSyncT
 }
 
 const listLifecycleCandidates = `-- name: ListLifecycleCandidates :many
-SELECT t.id, t.status, t.resolved_at, t.status_changed_at, p.dod_config, o.config AS dod_override
+SELECT t.id, t.client_id, t.status, t.resolved_at, t.status_changed_at, p.dod_config, o.config AS dod_override
 FROM tickets t
 JOIN projects p ON p.id = t.project_id
 LEFT JOIN ticket_dod_overrides o ON o.ticket_id = t.id
@@ -257,6 +259,7 @@ type ListLifecycleCandidatesParams struct {
 
 type ListLifecycleCandidatesRow struct {
 	ID              uuid.UUID
+	ClientID        uuid.UUID
 	Status          string
 	ResolvedAt      *time.Time
 	StatusChangedAt time.Time
@@ -284,6 +287,7 @@ func (q *Queries) ListLifecycleCandidates(ctx context.Context, arg ListLifecycle
 		var i ListLifecycleCandidatesRow
 		if err := rows.Scan(
 			&i.ID,
+			&i.ClientID,
 			&i.Status,
 			&i.ResolvedAt,
 			&i.StatusChangedAt,

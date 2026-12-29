@@ -308,7 +308,7 @@ func (q *Queries) GetPicEmailContext(ctx context.Context, id uuid.UUID) (GetPicE
 }
 
 const getTicketForFanout = `-- name: GetTicketForFanout :one
-SELECT t.id, t.organization_id, t.priority, t.requester_id, t.assignee_id, t.sla_snapshot, p.dod_config,
+SELECT t.id, t.organization_id, t.client_id, t.priority, t.requester_id, t.assignee_id, t.sla_snapshot, p.dod_config,
        o.config AS dod_override
 FROM tickets t
 JOIN projects p ON p.id = t.project_id
@@ -319,6 +319,7 @@ WHERE t.id = $1
 type GetTicketForFanoutRow struct {
 	ID             uuid.UUID
 	OrganizationID uuid.UUID
+	ClientID       uuid.UUID
 	Priority       string
 	RequesterID    uuid.UUID
 	AssigneeID     *uuid.UUID
@@ -333,6 +334,7 @@ func (q *Queries) GetTicketForFanout(ctx context.Context, id uuid.UUID) (GetTick
 	err := row.Scan(
 		&i.ID,
 		&i.OrganizationID,
+		&i.ClientID,
 		&i.Priority,
 		&i.RequesterID,
 		&i.AssigneeID,

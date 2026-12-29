@@ -45,7 +45,7 @@ const MaxTargetMinutes = 365 * 24 * 60
 // MaxHolidayNameLen matches the holidays.name CHECK constraint.
 const MaxHolidayNameLen = 200
 
-// Hours is the organisation's weekly working window.
+// Hours is the weekly working window of an organisation or of one client.
 type Hours struct {
 	Timezone string
 	Weekdays []time.Weekday // ascending, Sunday = 0
@@ -54,6 +54,14 @@ type Hours struct {
 }
 
 func (h Hours) WorkingDay() time.Duration { return h.Closes - h.Opens }
+
+// WorkingDayOrDefault is the length of a working day, DefaultWorkingDay when no hours are stored.
+func (h Hours) WorkingDayOrDefault() time.Duration {
+	if d := h.WorkingDay(); d > 0 {
+		return d
+	}
+	return DefaultWorkingDay
+}
 
 // HoursInput replaces the working window. The time zone is an organisation setting.
 type HoursInput struct {

@@ -40,20 +40,25 @@ func (w *SLARecomputer) Work(ctx context.Context, job *river.Job[sla.RecomputeAr
 		}
 	}
 	for _, org := range orgs {
-		if err := w.recompute(ctx, org); err != nil {
+		if err := w.recompute(ctx, org, job.Args.ClientID); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// recompute replays one organization's open tickets on its current calendar.
-func (w *SLARecomputer) recompute(ctx context.Context, orgID uuid.UUID) error {
+// recompute replays one organization's open tickets on its current calendar; only one client's
+// when clientID is set.
+func (w *SLARecomputer) recompute(ctx context.Context, orgID, clientID uuid.UUID) error {
 	cals := sla.NewCalendars()
+	var client *uuid.UUID
+	if clientID != uuid.Nil {
+		client = &clientID
+	}
 	var after *uuid.UUID
 	for {
 		ids, err := w.store.Q().ListOpenTicketIDsAfter(ctx, db.ListOpenTicketIDsAfterParams{
-			OrganizationID: orgID, OpenStatuses: statusStrings(ticket.OpenStatuses), After: after, RowLimit: slaBatchSize,
+			OrganizationID: orgID, OpenStatuses: statusStrings(ticket.OpenStatuses), ClientID: client, After: after, RowLimit: slaBatchSize,
 		})
 		if err != nil {
 			return err

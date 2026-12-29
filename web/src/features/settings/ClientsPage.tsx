@@ -4,7 +4,7 @@ import { Building2, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { Client, ClientInput } from '../../api/client'
+import type { BusinessHoursInput, Client, ClientInput } from '../../api/client'
 import { Alert } from '../../components/Alert'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
@@ -12,11 +12,14 @@ import { Checkbox, CheckboxGroup } from '../../components/Checkbox'
 import { DatePicker } from '../../components/DatePicker'
 import { ConfirmDialog, FormDialog } from '../../components/Dialog'
 import { EmptyState } from '../../components/EmptyState'
+import { OptionCard, OptionCardGroup } from '../../components/OptionCard'
 import { RowHeader, Table, Td, Th } from '../../components/Table'
 import { TextInput } from '../../components/TextInput'
 import { formatMonthYear, formatPeriod } from '../../lib/dates'
 import { Roles } from '../../lib/roles'
-import { clientsQueryOptions, useDeleteClient, usersQueryOptions, useSaveClient } from './queries'
+import { sameHours, workingHoursText } from '../../lib/workingHours'
+import { HoursFields, useHoursDraft } from './HoursFields'
+import { businessHoursQueryOptions, clientsQueryOptions, useDeleteClient, usersQueryOptions, useSaveClient } from './queries'
 import { RequestersDialog } from './RequestersDialog'
 import { ErrorAlert, SectionHeader } from './shared'
 
@@ -105,7 +108,14 @@ function ClientsTable({ clients, onEdit, onRequesters }: ClientsTableProps) {
       <tbody>
         {clients.map((c) => (
           <tr key={c.id}>
-            <RowHeader>{c.name}</RowHeader>
+            <RowHeader>
+              {c.name}
+              {c.ownBusinessHours && (
+                <span className="block text-sm font-regular text-muted">
+                  {t('settings.clients.hours.inTable', workingHoursText(t, c.businessHours))}
+                </span>
+              )}
+            </RowHeader>
             <Td className="text-ink-2">{c.contractNo ?? t('common.none')}</Td>
             <Td className="whitespace-nowrap">{period(c)}</Td>
             <Td>
@@ -147,11 +157,15 @@ function ClientsTable({ clients, onEdit, onRequesters }: ClientsTableProps) {
 const blankToNull = (s: string) => (s.trim() === '' ? null : s.trim())
 const toDate = (iso?: string | null) => (iso ? parseDate(iso) : null)
 
+/** Whose working hours a client follows. */
+type HoursSource = 'organisation' | 'own'
+
 type ClientDialogProps = { client: Client | null; onClose: () => void; onDone: (message: string) => void }
 
 function ClientDialog({ client, onClose, onDone }: ClientDialogProps) {
   const { t } = useTranslation()
   const { data: users } = useSuspenseQuery(usersQueryOptions)
+  const { data: orgHours } = useSuspenseQuery(businessHoursQueryOptions)
   const save = useSaveClient()
   const remove = useDeleteClient()
 
@@ -163,6 +177,9 @@ function ClientDialog({ client, onClose, onDone }: ClientDialogProps) {
   const [picEmail, setPicEmail] = useState(client?.picEmail ?? '')
   const previousAgentIds = client?.agents.map((a) => a.id) ?? []
   const [agentIds, setAgentIds] = useState<string[]>(previousAgentIds)
+  const hadOwnHours = client?.ownBusinessHours ?? false
+  const [hoursSource, setHoursSource] = useState<HoursSource>(hadOwnHours ? 'own' : 'organisation')
+  const draft = useHoursDraft(client?.businessHours ?? orgHours)
   const [submitted, setSubmitted] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
 
@@ -170,9 +187,16 @@ function ClientDialog({ client, onClose, onDone }: ClientDialogProps) {
   const periodInvalid = start !== null && end !== null && end.compare(start) < 0
   const nameMissing = name.trim() === ''
 
+  const ownHours = hoursSource === 'own'
+  const hoursInvalid = ownHours && draft.input === null
+  const hoursChanged = ownHours
+    ? !hadOwnHours || !client || !draft.input || !sameHours(draft.input, client.businessHours)
+    : hadOwnHours
+  const hours: BusinessHoursInput | null | undefined = hoursChanged ? (ownHours ? draft.input : null) : undefined
+
   const submit = () => {
     setSubmitted(true)
-    if (nameMissing || periodInvalid) return
+    if (nameMissing || periodInvalid || hoursInvalid) return
     const input: ClientInput = {
       name: name.trim(),
       contractNo: blankToNull(contractNo),
@@ -182,7 +206,7 @@ function ClientDialog({ client, onClose, onDone }: ClientDialogProps) {
       picEmail: blankToNull(picEmail),
     }
     save.mutate(
-      { id: client?.id, input, agentIds, previousAgentIds },
+      { id: client?.id, input, agentIds, previousAgentIds, hours },
       {
         onSuccess: (saved) =>
           onDone(t(client ? 'settings.clients.saved' : 'settings.clients.created', { name: saved.name })),
@@ -242,6 +266,25 @@ function ClientDialog({ client, onClose, onDone }: ClientDialogProps) {
           <TextInput label={t('settings.clients.picName')} value={picName} onChange={setPicName} />
           <TextInput label={t('settings.clients.picEmail')} type="email" value={picEmail} onChange={setPicEmail} />
         </div>
+        <OptionCardGroup
+          label={t('settings.clients.hours.label')}
+          description={t('settings.clients.hours.help', { timezone: orgHours.timezone })}
+          value={hoursSource}
+          onChange={setHoursSource}
+        >
+          <OptionCard value="organisation">
+            <span className="font-extrabold">{t('settings.clients.hours.organisation')}</span>
+            <span className="text-sm text-muted">{t('settings.clients.hours.when', workingHoursText(t, orgHours))}</span>
+          </OptionCard>
+          <OptionCard value="own">
+            <span className="font-extrabold">{t('settings.clients.hours.own')}</span>
+            <span className="text-sm text-muted">{t('settings.clients.hours.ownHint')}</span>
+          </OptionCard>
+        </OptionCardGroup>
+        {ownHours && <HoursFields draft={draft} submitted={submitted} />}
+        {client && hoursChanged && (
+          <p className="rounded-lg bg-surface-subtle px-4 py-3 text-sm text-ink-2">{t('settings.clients.hours.recalculates')}</p>
+        )}
         <CheckboxGroup
           label={t('settings.clients.agents')}
           description={agents.length > 0 ? t('settings.clients.agentsHelp') : t('settings.clients.noActiveAgents')}

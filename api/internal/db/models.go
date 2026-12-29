@@ -80,6 +80,14 @@ type ClientAgent struct {
 	OrganizationID uuid.UUID
 }
 
+type ClientBusinessHour struct {
+	OrganizationID uuid.UUID
+	ClientID       uuid.UUID
+	Weekday        int16
+	OpenMinute     int16
+	CloseMinute    int16
+}
+
 type CodeEvent struct {
 	ID           uuid.UUID
 	RepositoryID uuid.UUID

@@ -588,6 +588,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clients/{clientId}/business-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clientId: components["parameters"]["ClientId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give a client working hours of its own, or the organization's again (admin only)
+         * @description In the organization's time zone and with its holidays. They apply wherever the client's
+         *     working time counts: SLA clocks, test deadlines and the reopen window. The SLA clocks of
+         *     the client's open tickets are recomputed; targets already missed stay missed. Error code
+         *     `invalid_business_hours` (400).
+         */
+        put: operations["setClientBusinessHours"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clients/{clientId}/requesters": {
         parameters: {
             query?: never;
@@ -2114,6 +2139,10 @@ export interface components {
             requesterCount: number;
             /** @description Agents assigned to this client, by name. */
             agents: components["schemas"]["Ref"][];
+            /** @description The working hours the client's tickets run on. */
+            businessHours: components["schemas"]["BusinessHours"];
+            /** @description `businessHours` are the client's own; false when it follows the organization's. */
+            ownBusinessHours: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -2216,6 +2245,11 @@ export interface components {
             /** Format: uuid */
             id: string;
             client: components["schemas"]["Ref"];
+            /**
+             * @description The client's working day, which "working days" targets are compared by.
+             * @example 540
+             */
+            workingDayMinutes: number;
             /** @example e-Office */
             name: string;
             /**
@@ -2276,6 +2310,10 @@ export interface components {
             opens: string;
             /** @example 17:00 */
             closes: string;
+        };
+        ClientBusinessHoursInput: {
+            /** @description null gives the client the organization's hours again. */
+            hours: components["schemas"]["BusinessHoursInput"] | null;
         };
         Holiday: {
             /** Format: uuid */
@@ -4201,6 +4239,37 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ClientAgentsInput"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Client"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setClientBusinessHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clientId: components["parameters"]["ClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientBusinessHoursInput"];
             };
         };
         responses: {

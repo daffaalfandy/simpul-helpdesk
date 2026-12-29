@@ -9,7 +9,6 @@ import { Button } from '../../components/Button'
 import { ExternalLink } from '../../components/ExternalLink'
 import { paths } from '../../lib/constants'
 import { can } from '../../lib/roles'
-import { businessHoursQueryOptions } from '../settings/queries'
 import { useSignedInUser } from '../shell/useSignedInUser'
 import { ProjectDialog } from './ProjectDialog'
 import { ProjectDodCard } from './ProjectDodCard'
@@ -25,7 +24,6 @@ export function ProjectPage({ projectId }: { projectId: string }) {
   const me = useSignedInUser()
   const navigate = useNavigate()
   const { data: project } = useSuspenseQuery(projectQueryOptions(projectId))
-  const { data: hours } = useSuspenseQuery(businessHoursQueryOptions)
   const [editing, setEditing] = useState(false)
   const [flash, setFlash] = useState<string | null>(null)
   const canManage = can.manageProjects(me.role)
@@ -85,7 +83,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
         project={project}
         canEdit={canManage}
         canOpenSettings={can.manageSettings(me.role)}
-        workingDayMinutes={hours.workingDayMinutes}
+        workingDayMinutes={project.workingDayMinutes}
         onEditStart={() => setFlash(null)}
         onSaved={() => setFlash(t('projects.sla.saved'))}
       />

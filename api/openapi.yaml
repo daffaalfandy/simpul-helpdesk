@@ -789,6 +789,35 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /clients/{clientId}/business-hours:
+    parameters:
+      - $ref: "#/components/parameters/ClientId"
+    put:
+      operationId: setClientBusinessHours
+      summary: Give a client working hours of its own, or the organization's again (admin only)
+      description: |
+        In the organization's time zone and with its holidays. They apply wherever the client's
+        working time counts: SLA clocks, test deadlines and the reopen window. The SLA clocks of
+        the client's open tickets are recomputed; targets already missed stay missed. Error code
+        `invalid_business_hours` (400).
+      tags: [clients]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClientBusinessHoursInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Client" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
   /clients/{clientId}/requesters:
     parameters:
       - $ref: "#/components/parameters/ClientId"
@@ -2831,7 +2860,7 @@ components:
     Client:
       type: object
       required: [id, name, contractNo, contractStart, contractEnd, picName, picEmail, projects,
-                 requesterCount, agents, createdAt, updatedAt]
+                 requesterCount, agents, businessHours, ownBusinessHours, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: string, example: Dinas Kominfo Jambi }
@@ -2849,6 +2878,12 @@ components:
           type: array
           description: Agents assigned to this client, by name.
           items: { $ref: "#/components/schemas/Ref" }
+        businessHours:
+          description: The working hours the client's tickets run on.
+          allOf: [{ $ref: "#/components/schemas/BusinessHours" }]
+        ownBusinessHours:
+          type: boolean
+          description: "`businessHours` are the client's own; false when it follows the organization's."
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
 
@@ -2988,10 +3023,14 @@ components:
     Project:
       type: object
       required: [id, client, name, description, isDefault, active, sla, dod, dodMandatory, allowTicketOverride,
-                 repository, openTicketCount, createdAt, updatedAt]
+                 repository, openTicketCount, workingDayMinutes, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         client: { $ref: "#/components/schemas/Ref" }
+        workingDayMinutes:
+          type: integer
+          description: The client's working day, which "working days" targets are compared by.
+          example: 540
         name: { type: string, example: e-Office }
         description:
           type: string
@@ -3067,6 +3106,15 @@ components:
           items: { $ref: "#/components/schemas/Weekday" }
         opens: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", example: "08:00" }
         closes: { type: string, pattern: "^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$", example: "17:00" }
+
+    ClientBusinessHoursInput:
+      type: object
+      required: [hours]
+      properties:
+        hours:
+          allOf: [{ $ref: "#/components/schemas/BusinessHoursInput" }]
+          nullable: true
+          description: null gives the client the organization's hours again.
 
     Holiday:
       type: object

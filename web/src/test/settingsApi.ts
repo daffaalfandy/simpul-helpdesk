@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 
-import type { BusinessHours, Client, Holiday, HolidayImportInput, HolidayImportRow, HolidayPreset, User } from '../api/client'
+import type { BusinessHours, BusinessHoursInput, Client, ClientBusinessHoursInput, Holiday, HolidayImportInput, HolidayImportRow, HolidayPreset, User } from '../api/client'
 
 const API = '*/api/v1'
 const WORKING_DAY = 540
@@ -17,6 +17,14 @@ export const IDS = {
 
 export const THIS_YEAR = new Date().getFullYear()
 
+const orgHours: BusinessHours = {
+  timezone: 'Asia/Jakarta',
+  weekdays: ['mon', 'tue', 'wed', 'thu', 'fri'],
+  opens: '08:00',
+  closes: '17:00',
+  workingDayMinutes: WORKING_DAY,
+}
+
 function fixtures() {
   const clients: Client[] = [
     {
@@ -30,6 +38,8 @@ function fixtures() {
       projects: [{ id: '01a1cedf-0000-7000-8000-00000000e003', name: 'Network & infra support' }],
       requesterCount: 0,
       agents: [],
+      businessHours: orgHours,
+      ownBusinessHours: false,
       createdAt: '2026-11-12T00:00:00Z',
       updatedAt: '2026-11-12T00:00:00Z',
     },
@@ -47,17 +57,13 @@ function fixtures() {
       ],
       requesterCount: 46,
       agents: [{ id: IDS.rina, name: 'Rina Pratiwi' }],
+      businessHours: orgHours,
+      ownBusinessHours: false,
       createdAt: '2026-11-12T00:00:00Z',
       updatedAt: '2026-11-12T00:00:00Z',
     },
   ]
-  const hours: BusinessHours = {
-    timezone: 'Asia/Jakarta',
-    weekdays: ['mon', 'tue', 'wed', 'thu', 'fri'],
-    opens: '08:00',
-    closes: '17:00',
-    workingDayMinutes: WORKING_DAY,
-  }
+  const hours = orgHours
   const holidays: Holiday[] = [{ id: IDS.holiday, date: `${THIS_YEAR}-06-01`, name: 'Hari Lahir Pancasila' }]
   const presets: HolidayPreset[] = [{ year: THIS_YEAR, country: 'ID', holidayCount: 25, missingCount: 3 }]
   const users: User[] = [
@@ -91,6 +97,15 @@ async function record(request: Request) {
   return body
 }
 
+const minutesOf = (s: string) => Number(s.slice(0, 2)) * MINUTES_PER_HOUR + Number(s.slice(3))
+
+/** Working hours as the API answers them: the input plus the zone and the length of a day. */
+const hoursFrom = (input: BusinessHoursInput): BusinessHours => ({
+  ...input,
+  timezone: orgHours.timezone,
+  workingDayMinutes: minutesOf(input.closes) - minutesOf(input.opens),
+})
+
 let nextId = 0
 const newId = () => `01a1cedf-0000-7000-8000-${String(++nextId).padStart(12, '0')}`
 
@@ -110,6 +125,8 @@ export const settingsHandlers = [
       projects: [],
       requesterCount: 0,
       agents: [],
+      businessHours: orgHours,
+      ownBusinessHours: false,
       createdAt: '2026-11-12T00:00:00Z',
       updatedAt: '2026-11-12T00:00:00Z',
     }
@@ -138,12 +155,18 @@ export const settingsHandlers = [
     c.agents = settings.users.filter((u) => userIds.includes(u.id)).map((u) => ({ id: u.id, name: u.name }))
     return HttpResponse.json(c)
   }),
+  http.put(`${API}/clients/:id/business-hours`, async ({ request, params }) => {
+    const { hours } = (await record(request)) as ClientBusinessHoursInput
+    const c = settings.clients.find((x) => x.id === params.id)
+    if (!c) return problem(404, 'not_found')
+    c.businessHours = hours ? hoursFrom(hours) : settings.hours
+    c.ownBusinessHours = hours != null
+    return HttpResponse.json(c)
+  }),
   http.get(`${API}/users`, () => HttpResponse.json(settings.users)),
   http.get(`${API}/business-hours`, () => HttpResponse.json(settings.hours)),
   http.put(`${API}/business-hours`, async ({ request }) => {
-    const body = (await record(request)) as Pick<BusinessHours, 'weekdays' | 'opens' | 'closes'>
-    const minutes = (s: string) => Number(s.slice(0, 2)) * MINUTES_PER_HOUR + Number(s.slice(3))
-    settings.hours = { ...settings.hours, ...body, workingDayMinutes: minutes(body.closes) - minutes(body.opens) }
+    settings.hours = hoursFrom((await record(request)) as BusinessHoursInput)
     return HttpResponse.json(settings.hours)
   }),
   http.get(`${API}/holidays`, ({ request }) => {

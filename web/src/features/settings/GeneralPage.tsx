@@ -9,17 +9,14 @@ import type { BusinessHours, Holiday, Weekday } from '../../api/client'
 import { Alert } from '../../components/Alert'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
-import { Checkbox, CheckboxGroup } from '../../components/Checkbox'
 import { DatePicker } from '../../components/DatePicker'
 import { ConfirmDialog, FormDialog } from '../../components/Dialog'
 import { Dropdown } from '../../components/Dropdown'
 import { RowHeader, Table, Td, Th } from '../../components/Table'
 import { TextInput } from '../../components/TextInput'
-import { TimeSelect } from '../../components/TimeSelect'
-import { parseClock } from '../../lib/clock'
 import { HOLIDAY_YEARS_AROUND, MINUTES_PER_HOUR } from '../../lib/constants'
 import { currentYear, formatLongDate } from '../../lib/dates'
-import { closedDays, WEEK, weekdayRuns } from '../../lib/weekdays'
+import { closedDays, weekdayRuns } from '../../lib/weekdays'
 import {
   businessHoursQueryOptions,
   holidayPresetsQueryOptions,
@@ -30,6 +27,7 @@ import {
   useUpdateBusinessHours,
 } from './queries'
 import { HolidayImportDialog } from './HolidayImportDialog'
+import { HoursFields, useHoursDraft } from './HoursFields'
 import { OrganizationCard } from './OrganizationCard'
 import { ErrorAlert, SectionHeader } from './shared'
 
@@ -114,16 +112,10 @@ function BusinessHoursCard({ onFlash }: CardProps) {
 function HoursDialog({ hours, onClose, onSaved }: { hours: BusinessHours; onClose: () => void; onSaved: () => void }) {
   const { t } = useTranslation()
   const save = useUpdateBusinessHours()
-  const [days, setDays] = useState<string[]>(hours.weekdays)
-  // Times stay "HH:MM" as the API writes them; a day that runs to midnight closes at "24:00".
-  const [opens, setOpens] = useState(hours.opens)
-  const [closes, setCloses] = useState(hours.closes)
+  const draft = useHoursDraft(hours)
   const [submitted, setSubmitted] = useState(false)
 
-  const openMin = parseClock(opens)
-  const closeMin = parseClock(closes)
-  const rangeOk = openMin !== null && closeMin !== null && openMin < closeMin
-  const length = rangeOk ? closeMin - openMin : null
+  const { length } = draft
   const lengthText =
     length === null
       ? t('common.none')
@@ -136,8 +128,7 @@ function HoursDialog({ hours, onClose, onSaved }: { hours: BusinessHours; onClos
 
   const submit = () => {
     setSubmitted(true)
-    if (days.length === 0 || !rangeOk) return
-    save.mutate({ weekdays: WEEK.filter((d) => days.includes(d)), opens, closes }, { onSuccess: onSaved })
+    if (draft.input) save.mutate(draft.input, { onSuccess: onSaved })
   }
 
   return (
@@ -151,33 +142,7 @@ function HoursDialog({ hours, onClose, onSaved }: { hours: BusinessHours; onClos
       isPending={save.isPending}
       error={<ErrorAlert error={save.error} />}
     >
-      <CheckboxGroup
-        label={t('settings.hours.days')}
-        value={days}
-        onChange={setDays}
-        inline
-        isInvalid={submitted && days.length === 0}
-      >
-        {WEEK.map((d) => (
-          <Checkbox key={d} value={d}>
-            {t(`weekday.long.${d}`)}
-          </Checkbox>
-        ))}
-      </CheckboxGroup>
-      {submitted && days.length === 0 && <p className="text-xs font-semibold text-danger">{t('settings.hours.noDays')}</p>}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TimeSelect label={t('settings.hours.opens')} edge="start" value={opens} onChange={setOpens} />
-        <TimeSelect
-          label={t('settings.hours.closes')}
-          edge="end"
-          endOfDayLabel={t('settings.hours.endOfDay')}
-          value={closes}
-          onChange={setCloses}
-        />
-      </div>
-      {submitted && !rangeOk && (
-        <p className="text-xs font-semibold text-danger">{t('settings.hours.closesBeforeOpens')}</p>
-      )}
+      <HoursFields draft={draft} submitted={submitted} />
       <p className="rounded-lg bg-surface-subtle px-4 py-3 text-sm text-ink-2">
         {t('settings.hours.workingDayNote', { length: lengthText })}
       </p>

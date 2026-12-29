@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"time"
 
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/auth"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/httpapi/gen"
@@ -110,7 +111,7 @@ func apiProject(p projects.Project) gen.Project {
 		Id: p.ID, Client: gen.Ref{Id: p.Client.ID, Name: p.Client.Name}, Name: p.Name, Description: p.Description,
 		IsDefault: p.IsDefault, Active: p.Active, Sla: apiProjectSLA(p.SLA), Dod: apiDodConfig(p.DoD),
 		DodMandatory: p.DoDMandatory, AllowTicketOverride: p.AllowTicketOverride, Repository: apiRepositoryRef(p.Repository),
-		OpenTicketCount: p.OpenTicketCount, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt,
+		OpenTicketCount: p.OpenTicketCount, WorkingDayMinutes: int(p.WorkingDay / time.Minute), CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt,
 	}
 }
 

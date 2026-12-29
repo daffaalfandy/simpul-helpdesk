@@ -1,5 +1,5 @@
 -- name: GetTicketForFanout :one
-SELECT t.id, t.organization_id, t.priority, t.requester_id, t.assignee_id, t.sla_snapshot, p.dod_config,
+SELECT t.id, t.organization_id, t.client_id, t.priority, t.requester_id, t.assignee_id, t.sla_snapshot, p.dod_config,
        o.config AS dod_override
 FROM tickets t
 JOIN projects p ON p.id = t.project_id

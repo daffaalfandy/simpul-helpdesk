@@ -26,6 +26,21 @@ DELETE FROM business_hours WHERE organization_id = @organization_id;
 INSERT INTO business_hours (organization_id, weekday, open_minute, close_minute)
 VALUES (@organization_id, @weekday, @open_minute, @close_minute);
 
+-- name: ListClientBusinessHours :many
+-- Working hours of the organization's clients that have their own; client_id NULL lists every
+-- client's. A client without rows follows the organization's hours.
+SELECT client_id, weekday, open_minute, close_minute FROM client_business_hours
+WHERE organization_id = @organization_id
+  AND (sqlc.narg(client_id)::uuid IS NULL OR client_id = sqlc.narg(client_id)::uuid)
+ORDER BY client_id, weekday;
+
+-- name: DeleteClientBusinessHours :exec
+DELETE FROM client_business_hours WHERE client_id = @client_id AND organization_id = @organization_id;
+
+-- name: InsertClientBusinessHours :exec
+INSERT INTO client_business_hours (organization_id, client_id, weekday, open_minute, close_minute)
+VALUES (@organization_id, @client_id, @weekday, @open_minute, @close_minute);
+
 -- name: ListHolidays :many
 -- from/to bound the dates (inclusive); NULL is open-ended.
 SELECT id, date, name

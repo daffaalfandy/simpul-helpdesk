@@ -20,11 +20,10 @@ import { RichTextField, type InlineImagesHandle } from '../../components/RichTex
 import { TextInput } from '../../components/TextInput'
 import { DATE_LOCALE } from '../../i18n/locale'
 import { MAX_DESCRIPTION_LENGTH, paths } from '../../lib/constants'
-import { zoneAbbreviation } from '../../lib/dates'
 import { megabytesOf } from '../../lib/files'
 import { formatTarget } from '../../lib/formatDuration'
 import { runeLength } from '../../lib/text'
-import { weekdayRuns } from '../../lib/weekdays'
+import { workingHoursText } from '../../lib/workingHours'
 import { priorityLong } from '../tickets/labels'
 import { intakeQueryOptions, useCreateTicket } from '../tickets/queries'
 import { targetFor } from '../tickets/sla'
@@ -56,25 +55,13 @@ export function ReportIssuePage() {
 }
 
 /**
- * "08:00 – 17:00 WIB" and "Monday – Friday" from the organisation's business hours, and which
+ * "08:00 – 17:00 WIB" and "Monday – Friday" from the client's working hours, and which
  * priorities the project handles around the clock.
  */
 function useWorkingHours(intake: Intake, targets: ReadonlyArray<ProjectTarget> | null) {
   const { t } = useTranslation()
-  const h = intake.businessHours
-  const hours = t('portal.new.workingHours', {
-    range: t('common.range', { from: h.opens, to: h.closes }),
-    zone: zoneAbbreviation(h.timezone),
-  })
-  const days = list.format(
-    weekdayRuns(h.weekdays).map((r) =>
-      r.first === r.last
-        ? t(`weekday.long.${r.first}`)
-        : t('common.range', { from: t(`weekday.long.${r.first}`), to: t(`weekday.long.${r.last}`) }),
-    ),
-  )
   const always = (targets ?? []).filter((x) => x.calendar === 'always').map((x) => x.priority)
-  return { hours, days, always }
+  return { ...workingHoursText(t, intake.businessHours), always }
 }
 
 /**

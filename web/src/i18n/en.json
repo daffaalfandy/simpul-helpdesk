@@ -336,8 +336,7 @@
         "body": "Priority is <b>{{priority}}</b>, so you'll hear from an agent within <b>{{response}}</b>. You can follow progress on your <home>portal home</home>.",
         "another": "Report another issue",
         "view": "View ticket"
-      },
-      "workingHours": "{{range}} {{zone}}"
+      }
     },
     "ticket": {
       "back": "My tickets",
@@ -478,7 +477,7 @@
     },
     "hours": {
       "title": "Business hours",
-      "helper": "SLA timers only run in these hours, unless the project's clock runs 24/7.",
+      "helper": "SLA time counts in these hours, except on 24-hour tickets. A client can have its own hours, set in Settings › Clients.",
       "timezone": "Times are in {{timezone}}.",
       "closed": "Closed",
       "holidays": "Holidays",
@@ -594,6 +593,16 @@
       "picEmail": "PIC email",
       "agents": "Assigned agents",
       "agentsHelp": "These agents see and work this client's tickets. Supervisors and admins see every client.",
+      "hours": {
+        "label": "Working hours",
+        "help": "Used for this client's SLA, test deadlines and reopen window. Times are in {{timezone}}. Holidays are the organisation's.",
+        "organisation": "Same as the organisation",
+        "when": "{{days}}, {{hours}}",
+        "own": "Own hours",
+        "ownHint": "Choose this client's days and times",
+        "recalculates": "Saving recalculates the due times of this client's open tickets. Targets already missed stay missed.",
+        "inTable": "Own hours: {{days}}, {{hours}}"
+      },
       "noActiveAgents": "There are no active agents yet.",
       "nameRequired": "Enter the client's name.",
       "periodInvalid": "The contract can't end before it starts.",
@@ -1026,6 +1035,9 @@
       "sat": "Saturday",
       "sun": "Sunday"
     }
+  },
+  "workingHours": {
+    "hours": "{{range}} {{zone}}"
   },
   "errors": {
     "forbidden": "You don't have access to this.",
@@ -1518,8 +1530,8 @@
       "pauseTitle": "Pause the clock while",
       "pauseWaitingHint": "The team is waiting for the client to reply",
       "pauseUatHint": "The client is testing a fix",
-      "hoursNote": "Business hours and holidays come from <link>Settings › General</link>.",
-      "hoursNotePlain": "Business hours and holidays come from Settings › General.",
+      "hoursNote": "Working hours are the client's own when it has them, otherwise those in <link>Settings › General</link>. Holidays are always from there.",
+      "hoursNotePlain": "Working hours are the client's own when it has them, otherwise those in Settings › General. Holidays are always from there.",
       "alertsTitle": "Alerts",
       "atRiskLabel": "Mark as “at risk” when this much time is used",
       "notifySupervisor": "Notify the supervisor on breach",

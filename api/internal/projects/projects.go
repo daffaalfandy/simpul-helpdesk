@@ -88,6 +88,8 @@ type Project struct {
 	AllowTicketOverride bool
 	// Repository is where its tickets' commits are read from; nil without one.
 	Repository *RepositoryRef
+	// WorkingDay is how long the client's working day is.
+	WorkingDay time.Duration
 	// OpenTicketCount counts tickets not yet resolved or closed.
 	OpenTicketCount int
 	CreatedAt       time.Time
@@ -129,13 +131,12 @@ type UpdateInput struct {
 
 type Service struct {
 	store *store.Store
-	sla   *sla.Service
 	jobs  sla.JobInserter
 }
 
 // NewService takes the job inserter that queues DoDBranchSyncArgs.
-func NewService(st *store.Store, slaSvc *sla.Service, jobs sla.JobInserter) *Service {
-	return &Service{store: st, sla: slaSvc, jobs: jobs}
+func NewService(st *store.Store, jobs sla.JobInserter) *Service {
+	return &Service{store: st, jobs: jobs}
 }
 
 // DoDBranchSyncArgs re-checks a project's tickets after its Definition of Done started asking for
@@ -177,9 +178,13 @@ func (s *Service) List(ctx context.Context, p *auth.Principal, clientID *uuid.UU
 	if err != nil {
 		return nil, err
 	}
+	hours, err := sla.LoadOrgHours(ctx, q, p.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]Project, 0, len(rows))
 	for _, r := range rows {
-		pr, err := fromRow(db.GetProjectRow(r), targets[r.ID])
+		pr, err := fromRow(db.GetProjectRow(r), targets[r.ID], hours)
 		if err != nil {
 			return nil, err
 		}
@@ -340,22 +345,19 @@ func (s *Service) Delete(ctx context.Context, actor audit.Actor, orgID, id uuid.
 // UpdateSLA replaces a project's targets and settings. Open tickets keep the snapshot they were
 // created with; new tickets use these.
 func (s *Service) UpdateSLA(ctx context.Context, actor audit.Actor, orgID, id uuid.UUID, in sla.ProjectSLA) (Project, error) {
-	hours, err := s.sla.BusinessHours(ctx, orgID)
-	if err != nil {
-		return Project{}, err
-	}
-	workingDay := hours.WorkingDay()
-	if workingDay <= 0 {
-		workingDay = sla.DefaultWorkingDay
-	}
-	next, err := sla.ValidateProjectSLA(in, workingDay)
-	if err != nil {
-		return Project{}, apperr.Invalid(apperr.CodeInvalidSlaTargets, "Check the SLA targets", err.Error())
-	}
-	err = s.store.Tx(ctx, func(tx store.Tx) error {
+	err := s.store.Tx(ctx, func(tx store.Tx) error {
 		old, err := tx.Q.GetProjectForUpdate(ctx, db.GetProjectForUpdateParams{ID: id, OrganizationID: orgID})
 		if err != nil {
 			return notFound(err)
+		}
+		// A working day is as long as the client's own.
+		hours, err := sla.LoadClientHours(ctx, tx.Q, orgID, old.ClientID)
+		if err != nil {
+			return err
+		}
+		next, err := sla.ValidateProjectSLA(in, hours.WorkingDayOrDefault())
+		if err != nil {
+			return apperr.Invalid(apperr.CodeInvalidSlaTargets, "Check the SLA targets", err.Error())
 		}
 		oldTargets, err := TargetsByProject(ctx, tx.Q, orgID, &id)
 		if err != nil {
@@ -506,7 +508,11 @@ func get(ctx context.Context, q *db.Queries, orgID, id uuid.UUID, agentID *uuid.
 	if err != nil {
 		return Project{}, err
 	}
-	return fromRow(r, targets[id])
+	hours, err := sla.LoadOrgHours(ctx, q, orgID)
+	if err != nil {
+		return Project{}, err
+	}
+	return fromRow(r, targets[id], hours)
 }
 
 // TargetsByProject reads targets for one project, or for all of the organization's when id is
@@ -544,7 +550,7 @@ func settingsFromRow(r db.GetProjectForUpdateRow) sla.ProjectSettings {
 	}
 }
 
-func fromRow(r db.GetProjectRow, targets []sla.ProjectTarget) (Project, error) {
+func fromRow(r db.GetProjectRow, targets []sla.ProjectTarget, orgHours sla.OrgHours) (Project, error) {
 	if targets == nil {
 		targets = []sla.ProjectTarget{}
 	}
@@ -552,8 +558,9 @@ func fromRow(r db.GetProjectRow, targets []sla.ProjectTarget) (Project, error) {
 	if err != nil {
 		return Project{}, fmt.Errorf("project %s: definition of done: %w", r.ID, err)
 	}
+	hours, _ := orgHours.For(r.ClientID)
 	return Project{
-		ID: r.ID, Client: clients.Ref{ID: r.ClientID, Name: r.ClientName}, Name: r.Name, Description: r.Description,
+		ID: r.ID, WorkingDay: hours.WorkingDayOrDefault(), Client: clients.Ref{ID: r.ClientID, Name: r.ClientName}, Name: r.Name, Description: r.Description,
 		IsDefault: r.IsDefault, Active: r.Active,
 		SLA: sla.ProjectSLA{Targets: targets, ProjectSettings: sla.ProjectSettings{
 			PauseOnWaitingClient:     r.SlaPauseOnWaitingClient,

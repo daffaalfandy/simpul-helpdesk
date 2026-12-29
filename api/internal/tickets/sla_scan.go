@@ -175,7 +175,7 @@ func (w *SLAScanner) flag(ctx context.Context, cals *sla.Calendars, ticketID uui
 		if err := upsertClocks(ctx, tx.Q, row); err != nil {
 			return err
 		}
-		schedules, err := cals.For(ctx, tx.Q, t.OrganizationID)
+		schedules, err := cals.For(ctx, tx.Q, t.OrganizationID, t.ClientID)
 		if err != nil {
 			return err
 		}

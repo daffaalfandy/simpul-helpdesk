@@ -6,6 +6,7 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/auth"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/clients"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/httpapi/gen"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/sla"
 )
 
 // ListClients lists the clients the user may see.
@@ -84,6 +85,30 @@ func (s *server) SetClientAgents(ctx context.Context, req gen.SetClientAgentsReq
 	return gen.SetClientAgents200JSONResponse(apiClient(c)), nil
 }
 
+// SetClientBusinessHours gives a client its own working hours, or the organization's again.
+func (s *server) SetClientBusinessHours(ctx context.Context, req gen.SetClientBusinessHoursRequestObject) (gen.SetClientBusinessHoursResponseObject, error) {
+	p, err := requireOrg(ctx, auth.CapSettingsManage)
+	if err != nil {
+		return nil, err
+	}
+	var in *sla.HoursInput
+	if req.Body.Hours != nil {
+		h, err := hoursInput(*req.Body.Hours)
+		if err != nil {
+			return nil, err
+		}
+		in = &h
+	}
+	if err := s.sla.SetClientHours(ctx, p.AuditActor(), p.OrganizationID, req.ClientId, in); err != nil {
+		return nil, err
+	}
+	c, err := s.clients.Get(ctx, p, req.ClientId)
+	if err != nil {
+		return nil, err
+	}
+	return gen.SetClientBusinessHours200JSONResponse(apiClient(c)), nil
+}
+
 func clientInput(b gen.ClientInput) clients.Input {
 	return clients.Input{
 		Name: b.Name, ContractNo: b.ContractNo, ContractStart: domainDatePtr(b.ContractStart),
@@ -103,7 +128,7 @@ func apiClient(c clients.Client) gen.Client {
 		Id: c.ID, Name: c.Name, ContractNo: c.ContractNo, ContractStart: apiDatePtr(c.ContractStart),
 		ContractEnd: apiDatePtr(c.ContractEnd), PicName: c.PicName, PicEmail: c.PicEmail,
 		Projects: refs(c.Projects), RequesterCount: c.RequesterCount,
-		Agents: refs(c.Agents), CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
+		Agents: refs(c.Agents), BusinessHours: apiHours(c.Hours), OwnBusinessHours: c.OwnHours, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 	}
 }
 

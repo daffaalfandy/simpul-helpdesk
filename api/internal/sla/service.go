@@ -51,6 +51,8 @@ type JobInserter interface {
 // reading. A job queued before organizations existed has no OrganizationID and runs for all.
 type RecomputeArgs struct {
 	OrganizationID uuid.UUID `json:"organization_id,omitzero"`
+	// ClientID limits the run to one client's tickets: only its own hours changed.
+	ClientID uuid.UUID `json:"client_id,omitzero"`
 }
 
 // JobKindRecompute is RecomputeArgs' job kind; the worker lives in internal/tickets.
@@ -58,7 +60,7 @@ const JobKindRecompute = "sla_recompute"
 
 func (RecomputeArgs) Kind() string { return JobKindRecompute }
 
-// Service manages each organization's business hours and holidays. SLA targets live on each
+// Service manages each organization's business hours, its clients' own hours and its holidays. SLA targets live on each
 // project (internal/projects).
 type Service struct {
 	store *store.Store

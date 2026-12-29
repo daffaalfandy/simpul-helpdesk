@@ -23,10 +23,14 @@ func TestMain(m *testing.M) { os.Exit(testdb.Main(m)) }
 var actor = audit.SystemActor(audit.ActorNameCLI)
 
 // queued records the jobs an edit queues.
-type queued struct{ kinds []string }
+type queued struct {
+	kinds []string
+	args  []river.JobArgs
+}
 
 func (q *queued) InsertTx(_ context.Context, _ pgx.Tx, args river.JobArgs, _ *river.InsertOpts) (*rivertype.JobInsertResult, error) {
 	q.kinds = append(q.kinds, args.Kind())
+	q.args = append(q.args, args)
 	return &rivertype.JobInsertResult{}, nil
 }
 
@@ -73,10 +77,11 @@ func TestSchedulesUseStoredHoursAndHolidays(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	s, err := svc.Schedules(ctx, org)
+	all, err := svc.Schedules(ctx, org)
 	if err != nil {
 		t.Fatal(err)
 	}
+	s := all.For(uuid.New()) // a client without hours of its own
 	jkt, _ := time.LoadLocation("Asia/Jakarta")
 	start := time.Date(2026, 11, 17, 15, 0, 0, 0, jkt) // Tue
 	got := s.For(sla.CalendarBusinessHours).Add(start, 2*time.Hour)

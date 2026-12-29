@@ -62,17 +62,17 @@ function fixtures() {
     {
       id: PROJECT_IDS.eOffice, client: JAMBI, name: 'e-Office', description: 'Letters, dispositions, archives',
       isDefault: true, active: true, sla: fastSla, dod: uatDod, dodMandatory: true, allowTicketOverride: true, repository: null,
-      openTicketCount: 2, createdAt: STAMP, updatedAt: STAMP,
+      openTicketCount: 2, workingDayMinutes: 540, createdAt: STAMP, updatedAt: STAMP,
     },
     {
       id: PROJECT_IDS.email, client: JAMBI, name: 'Email', description: 'Mailboxes and accounts',
       isDefault: false, active: true, sla: defaultSla, dod: noDod, dodMandatory: true, allowTicketOverride: true, repository: null,
-      openTicketCount: 0, createdAt: STAMP, updatedAt: STAMP,
+      openTicketCount: 0, workingDayMinutes: 540, createdAt: STAMP, updatedAt: STAMP,
     },
     {
       id: PROJECT_IDS.network, client: BATAM, name: 'Network & infra support', description: null,
       isDefault: true, active: true, sla: defaultSla, dod: { ...noDod, requesterConfirms: true }, dodMandatory: true, allowTicketOverride: true,
-      repository: null, openTicketCount: 1, createdAt: STAMP, updatedAt: STAMP,
+      repository: null, openTicketCount: 1, workingDayMinutes: 540, createdAt: STAMP, updatedAt: STAMP,
     },
   ]
   return { levels, projects, filter: [] as string[] }
@@ -139,7 +139,7 @@ export const projectsHandlers = [
     const project: Project = {
       id: newId(), client, name: body.name, description: body.description ?? null,
       isDefault: body.isDefault || first, active: body.active || first, sla: defaultSla, dod: uatDod,
-      dodMandatory: true, allowTicketOverride: true, repository: null, openTicketCount: 0, createdAt: STAMP, updatedAt: STAMP,
+      dodMandatory: true, allowTicketOverride: true, repository: null, openTicketCount: 0, workingDayMinutes: 540, createdAt: STAMP, updatedAt: STAMP,
     }
     projectsApi.projects.push(project)
     return HttpResponse.json(project, { status: 201 })

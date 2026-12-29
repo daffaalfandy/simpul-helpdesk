@@ -165,7 +165,7 @@ func (s *Service) getAs(ctx context.Context, p *auth.Principal, a access, key st
 	if t.SLA, err = snap.Effective(t.Priority, t.Type); err != nil {
 		return Ticket{}, err
 	}
-	schedules, err := s.sla.Schedules(ctx, a.org)
+	schedules, err := sla.LoadSchedules(ctx, q, a.org, r.ClientID)
 	if err != nil {
 		return Ticket{}, err
 	}

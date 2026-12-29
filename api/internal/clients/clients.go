@@ -17,6 +17,7 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/auth"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/calendar"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/db"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/sla"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/store"
 )
 
@@ -70,6 +71,8 @@ type Client struct {
 	Projects       []Ref // by name
 	RequesterCount int
 	Agents         []Ref
+	Hours          sla.Hours // the working hours its tickets run on
+	OwnHours       bool      // Hours are the client's own, not the organization's
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 }
@@ -123,9 +126,13 @@ func (s *Service) List(ctx context.Context, p *auth.Principal) ([]Client, error)
 	if err != nil {
 		return nil, err
 	}
+	hours, err := sla.LoadOrgHours(ctx, q, p.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]Client, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, fromRow(db.GetClientRow(r), agents[r.ID], projects[r.ID]))
+		out = append(out, fromRow(db.GetClientRow(r), agents[r.ID], projects[r.ID], hours))
 	}
 	return out, nil
 }
@@ -268,7 +275,11 @@ func get(ctx context.Context, q *db.Queries, orgID, id uuid.UUID, agentID *uuid.
 	if err != nil {
 		return Client{}, err
 	}
-	return fromRow(r, agents[id], projects[id]), nil
+	hours, err := sla.LoadOrgHours(ctx, q, orgID)
+	if err != nil {
+		return Client{}, err
+	}
+	return fromRow(r, agents[id], projects[id], hours), nil
 }
 
 func agentsByClient(ctx context.Context, q *db.Queries, orgID uuid.UUID, clientID *uuid.UUID) (map[uuid.UUID][]Ref, error) {
@@ -295,17 +306,18 @@ func projectsByClient(ctx context.Context, q *db.Queries, orgID uuid.UUID, clien
 	return out, nil
 }
 
-func fromRow(r db.GetClientRow, agents, projects []Ref) Client {
+func fromRow(r db.GetClientRow, agents, projects []Ref, orgHours sla.OrgHours) Client {
 	if agents == nil {
 		agents = []Ref{}
 	}
 	if projects == nil {
 		projects = []Ref{}
 	}
+	hours, own := orgHours.For(r.ID)
 	return Client{
 		ID: r.ID, Name: r.Name, ContractNo: r.ContractNo, ContractStart: r.ContractStart,
 		ContractEnd: r.ContractEnd, PicName: r.PicName, PicEmail: r.PicEmail, Projects: projects,
-		RequesterCount: int(r.RequesterCount), Agents: agents, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+		RequesterCount: int(r.RequesterCount), Agents: agents, Hours: hours, OwnHours: own, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 	}
 }
 

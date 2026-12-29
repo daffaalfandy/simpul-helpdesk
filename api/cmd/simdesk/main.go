@@ -248,7 +248,7 @@ func newApp(ctx context.Context, runJobs bool) (*app, error) {
 		clients:       clients.NewService(st, authSvc),
 		sla:           slaSvc,
 		catalog:       catalog.NewService(st),
-		projects:      projects.NewService(st, slaSvc, jobs),
+		projects:      projects.NewService(st, jobs),
 		priorities:    priorities.NewService(st),
 		tickets:       ticketSvc,
 		notifications: notifications.NewService(st),

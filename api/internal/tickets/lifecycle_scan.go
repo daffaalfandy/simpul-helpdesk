@@ -53,8 +53,8 @@ func LifecycleScanJob() *river.PeriodicJob {
 
 // LifecycleScanner moves tickets past a client deadline, each in its own transaction with its
 // audit entries, SLA replay and notifications, like a change by hand. It reads the candidates
-// without locks and locks only those that are due, re-checking there. Each organization runs on
-// its own calendar. One run reads at most lifecycleMaxBatches pages per organization; the next
+// without locks and locks only those that are due, re-checking there. Each ticket runs on its
+// client's working hours. One run reads at most lifecycleMaxBatches pages per organization; the next
 // run continues after the last ticket it read there and wraps around at the end, so a long tail
 // of tickets that are never due can't starve the rest.
 type LifecycleScanner struct {
@@ -99,16 +99,16 @@ func (w *LifecycleScanner) scan(ctx context.Context, orgID uuid.UUID, now time.T
 	after := w.next[orgID]
 	for range lifecycleMaxBatches {
 		rows, err := w.svc.store.Q().ListLifecycleCandidates(ctx, db.ListLifecycleCandidatesParams{
-			OrganizationID: orgID, Statuses: statusStrings(lifecycleStatuses), ChangedBefore: now.Add(-schedules.WorkingDay),
+			OrganizationID: orgID, Statuses: statusStrings(lifecycleStatuses), ChangedBefore: now.Add(-schedules.ShortestWorkingDay()),
 			After: after, RowLimit: lifecycleBatchSize,
 		})
 		if err != nil {
 			return err
 		}
 		for _, r := range rows {
-			due, err := deadlinePassed(ticket.Status(r.Status), r.ResolvedAt, r.StatusChangedAt, r.DodConfig, r.DodOverride, schedules, now)
+			due, err := deadlinePassed(ticket.Status(r.Status), r.ResolvedAt, r.StatusChangedAt, r.DodConfig, r.DodOverride, schedules.For(r.ClientID), now)
 			if err == nil && due {
-				err = w.svc.passDeadline(ctx, schedules, r.ID, now)
+				err = w.svc.passDeadline(ctx, schedules.For(r.ClientID), r.ID, now)
 			}
 			if err != nil {
 				// One broken ticket never holds back the others; the next run tries it again.
