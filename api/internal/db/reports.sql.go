@@ -117,21 +117,26 @@ const listReportTickets = `-- name: ListReportTickets :many
 SELECT t.id, t.key, t.client_id, c.name AS client_name, t.project_id, p.name AS project_name, t.type, t.channel, t.priority,
        t.status, t.subject, t.created_at, t.first_response_at, t.resolved_at,
        s.first_response_elapsed_ms, s.first_response_met_at,
-       s.first_response_breached_at, s.resolution_breached_at,
+       s.first_response_breached_at, s.resolution_breached_at, s.resolution_calendar,
+       coalesce(s.held_ms, 0)::bigint AS held_ms, t.sla_held_since,
+       EXISTS (SELECT 1 FROM audit_log a
+               WHERE a.target_type = $1 AND a.target_id = t.id AND a.action = $2)::boolean AS was_held,
        -- ticket.SLASnapshot embeds sla.ProjectSLA, whose JSON tag is pauseOnWaitingClient.
        coalesce((t.sla_snapshot->>'pauseOnWaitingClient')::boolean, false)::boolean AS pauses_while_waiting
 FROM tickets t
 JOIN projects p ON p.id = t.project_id
 JOIN clients c ON c.id = t.client_id
 LEFT JOIN ticket_sla s ON s.ticket_id = t.id
-WHERE t.organization_id = $1
-  AND t.created_at >= $2::timestamptz
-  AND t.created_at < $3::timestamptz
-  AND ($4::uuid IS NULL OR t.project_id = $4::uuid)
+WHERE t.organization_id = $3
+  AND t.created_at >= $4::timestamptz
+  AND t.created_at < $5::timestamptz
+  AND ($6::uuid IS NULL OR t.project_id = $6::uuid)
 ORDER BY t.created_at, t.number
 `
 
 type ListReportTicketsParams struct {
+	TargetType     *string
+	HeldAction     string
 	OrganizationID uuid.UUID
 	PeriodStart    time.Time
 	PeriodEnd      time.Time
@@ -157,14 +162,22 @@ type ListReportTicketsRow struct {
 	FirstResponseMetAt      *time.Time
 	FirstResponseBreachedAt *time.Time
 	ResolutionBreachedAt    *time.Time
+	ResolutionCalendar      *string
+	HeldMs                  int64
+	SlaHeldSince            *time.Time
+	WasHeld                 bool
 	PausesWhileWaiting      bool
 }
 
 // Tickets created in [period_start, period_end), with their SLA outcome so far. A ticket the SLA
 // scan hasn't replayed yet has no ticket_sla row: no breach and no first-response time.
+// was_held: someone put the ticket's SLA on hold at some point. held_ms is the time in finished
+// holds; a hold still open started at sla_held_since.
 // project_id narrows the list to one project; NULL lists all.
 func (q *Queries) ListReportTickets(ctx context.Context, arg ListReportTicketsParams) ([]ListReportTicketsRow, error) {
 	rows, err := q.db.Query(ctx, listReportTickets,
+		arg.TargetType,
+		arg.HeldAction,
 		arg.OrganizationID,
 		arg.PeriodStart,
 		arg.PeriodEnd,
@@ -196,6 +209,10 @@ func (q *Queries) ListReportTickets(ctx context.Context, arg ListReportTicketsPa
 			&i.FirstResponseMetAt,
 			&i.FirstResponseBreachedAt,
 			&i.ResolutionBreachedAt,
+			&i.ResolutionCalendar,
+			&i.HeldMs,
+			&i.SlaHeldSince,
+			&i.WasHeld,
 			&i.PausesWhileWaiting,
 		); err != nil {
 			return nil, err

@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -18,6 +19,7 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/sla"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/store"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/ticket"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/tickets"
 )
 
 type Service struct {
@@ -67,9 +69,9 @@ func (s *Service) SLA(ctx context.Context, orgID uuid.UUID, months Months) (SLA,
 	if err != nil {
 		return SLA{}, err
 	}
-	tickets := reportTickets(rows)
-	out := SLA{Period: p, Report: report.Build(reportProjects(projects), tickets)}
-	if wp, ok := report.WaitingPauseOf(tickets); ok {
+	list := reportTickets(rows)
+	out := SLA{Period: p, Report: report.Build(reportProjects(projects), list)}
+	if wp, ok := report.WaitingPauseOf(list); ok {
 		out.WaitingPause = &wp
 	}
 	return out, nil
@@ -122,9 +124,34 @@ func rangeError(err error, oldest report.Month) error {
 	return err
 }
 
-// tickets lists the range's tickets, of one project when projectID is set.
+// tickets lists the range's tickets, of one project when projectID is set. A hold still open is
+// added to each ticket's HeldMs up to now, on the ticket's own SLA clock.
 func (s *Service) tickets(ctx context.Context, q *db.Queries, orgID uuid.UUID, p Period, projectID *uuid.UUID) ([]db.ListReportTicketsRow, error) {
-	return q.ListReportTickets(ctx, db.ListReportTicketsParams{OrganizationID: orgID, PeriodStart: p.Start, PeriodEnd: p.End, ProjectID: projectID})
+	target := tickets.TargetTicket
+	rows, err := q.ListReportTickets(ctx, db.ListReportTicketsParams{
+		OrganizationID: orgID, PeriodStart: p.Start, PeriodEnd: p.End, ProjectID: projectID,
+		TargetType: &target, HeldAction: tickets.ActionSLAHeld,
+	})
+	if err != nil || !slices.ContainsFunc(rows, onHold) {
+		return rows, err
+	}
+	schedules, err := sla.LoadOrgSchedules(ctx, q, orgID)
+	if err != nil {
+		return nil, err
+	}
+	now := s.now()
+	for i := range rows {
+		if r := &rows[i]; onHold(*r) {
+			clock := schedules.For(r.ClientID).For(sla.CalendarKind(*r.ResolutionCalendar))
+			r.HeldMs += max(clock.Between(*r.SlaHeldSince, now), 0).Milliseconds()
+		}
+	}
+	return rows, nil
+}
+
+// onHold reports whether a ticket's SLA is on hold now.
+func onHold(r db.ListReportTicketsRow) bool {
+	return r.SlaHeldSince != nil && r.ResolutionCalendar != nil
 }
 
 func reportProjects(rows []db.ListReportProjectsRow) []report.Project {
@@ -153,6 +180,10 @@ func reportTicket(r db.ListReportTicketsRow) report.Ticket {
 	if r.FirstResponseMetAt != nil && r.FirstResponseElapsedMs != nil {
 		d := time.Duration(*r.FirstResponseElapsedMs) * time.Millisecond
 		t.FirstResponse = &d
+	}
+	if r.WasHeld {
+		d := time.Duration(r.HeldMs) * time.Millisecond
+		t.Held = &d
 	}
 	return t
 }

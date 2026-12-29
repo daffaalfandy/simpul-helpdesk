@@ -74,6 +74,8 @@ var summaryColumns = []column{
 	{label: labelColAvgFirstMinutes, width: 24},
 	{label: labelColWithin, width: 13, format: cellPercent},
 	{label: labelColBreaches, width: 11},
+	{label: labelColHeldTickets, width: 16},
+	{label: labelColHeldMinutes, width: 16},
 	{label: labelColBelowTarget, width: 14},
 }
 
@@ -85,6 +87,8 @@ var kpiColumns = []column{
 	{label: labelKPIBreaches},
 	{label: labelKPIBelowTarget},
 	{label: labelColAvgFirstMinutes},
+	{label: labelColHeldTickets},
+	{label: labelColHeldMinutes},
 }
 
 // ticketColumns name the time zone the times are written in.
@@ -105,6 +109,7 @@ func ticketColumns(zone string) []column {
 		{label: labelColFirstResponseSLA, width: 18},
 		{label: labelColResolutionSLA, width: 16},
 		{label: labelColWithin, width: 11},
+		{label: labelColHeldMinutes, width: 16},
 	}
 }
 
@@ -138,7 +143,7 @@ func buildExcel(d exportData) (Export, error) {
 	summary.header(c, rowKPILabels, kpiColumns)
 	t := rep.Totals
 	summary.row(rowKPIValues, t.Tickets, t.Incidents, t.Requests, excelPercent(c, t.WithinPercent), t.Breaches,
-		rep.ProjectsBelowTarget, excelMinutes(t.AvgFirstResponse))
+		rep.ProjectsBelowTarget, excelMinutes(t.AvgFirstResponse), t.HeldTickets, excelMinutes(&t.HeldTime))
 	summary.formats(kpiColumns, rowKPIValues, rowKPIValues)
 
 	summary.header(c, rowProjectHeader, summaryColumns)
@@ -150,7 +155,7 @@ func buildExcel(d exportData) (Export, error) {
 			contract = *no
 		}
 		summary.row(r, g.Client.Name, g.Name, contract, g.Tickets, g.Incidents, g.Requests, excelMinutes(g.AvgFirstResponse),
-			excelPercent(c, g.WithinPercent), g.Breaches, c.yesNo(g.BelowTarget()))
+			excelPercent(c, g.WithinPercent), g.Breaches, g.HeldTickets, excelMinutes(&g.HeldTime), c.yesNo(g.BelowTarget()))
 		if g.BelowTarget() {
 			summary.style(r, len(summaryColumns), len(summaryColumns), styles.alert)
 		}
@@ -159,9 +164,11 @@ func buildExcel(d exportData) (Export, error) {
 	summary.filter(rowProjectHeader, r, len(summaryColumns))
 	summary.freezeThrough(rowProjectHeader)
 	r += footnoteGap
-	if note := c.waiting(tickets); note != "" {
-		summary.row(r, note)
-		r++
+	for _, note := range []string{c.waiting(tickets), c.held(t)} {
+		if note != "" {
+			summary.row(r, note)
+			r++
+		}
 	}
 	summary.row(r, c.text(labelFirstResponseNote, nil))
 	summary.widths(summaryColumns)
@@ -182,7 +189,7 @@ func buildExcel(d exportData) (Export, error) {
 			excelMinutes(tk.FirstResponse), excelTime(row.ResolvedAt, d.Location),
 			c.text(labelOutcome, report.ClockOutcome(row.FirstResponseMetAt != nil, tk.FirstResponseBreached, done)),
 			c.text(labelOutcome, report.ClockOutcome(done, tk.ResolutionBreached, done)),
-			c.yesNo(!tk.Breached()))
+			c.yesNo(!tk.Breached()), excelMinutes(tk.Held))
 	}
 	last := rowTicketHeader + len(d.Rows)
 	list.formats(cols, rowTicketHeader+1, last)

@@ -35,6 +35,7 @@ const (
 	labelPage                = "report.page"
 	labelWaitingPrefix       = "report.waiting."
 	labelFirstResponseNote   = "report.firstResponseNote"
+	labelHeldNote            = "report.heldNote"
 	labelKPITickets          = "kpi.tickets"
 	labelKPISplit            = "kpi.split"
 	labelKPIWithin           = "kpi.within"
@@ -50,6 +51,9 @@ const (
 	labelMinutes             = "value.minutes"
 	labelNoTicketsValue      = "value.noTickets"
 	labelNotSet              = "value.notSet"
+	labelNone                = "value.none"
+	labelHeld                = "value.held"
+	labelHeldTickets         = "value.heldTickets"
 	labelOpen                = "value.open"
 	labelYes                 = "value.yes"
 	labelNo                  = "value.no"
@@ -72,6 +76,9 @@ const (
 	labelColWithin           = "col.within"
 	labelColBreaches         = "col.breaches"
 	labelColBelowTarget      = "col.belowTarget"
+	labelColHeld             = "col.held"
+	labelColHeldTickets      = "col.heldTickets"
+	labelColHeldMinutes      = "col.heldMinutes"
 	labelColKey              = "col.key"
 	labelColType             = "col.type"
 	labelColPriority         = "col.priority"
@@ -107,6 +114,11 @@ type (
 	splitArgs     struct{ Incidents, Requests int }
 	pageArgs      struct{ Page, Pages int }
 	priorityArgs  struct{ Code, Name string }
+	// heldArgs say how many tickets were on hold and for how long in all.
+	heldArgs struct {
+		Tickets int
+		Span    string
+	}
 )
 
 const (
@@ -180,6 +192,14 @@ func (c *copywriter) waiting(rows []report.Ticket) string {
 		return ""
 	}
 	return c.text(labelWaitingPrefix+string(wp), nil)
+}
+
+// held is the footnote on time spent on hold; empty when no ticket was.
+func (c *copywriter) held(f report.Figures) string {
+	if f.HeldTickets == 0 {
+		return ""
+	}
+	return c.text(labelHeldNote, heldArgs{Tickets: f.HeldTickets, Span: c.span(&f.HeldTime)})
 }
 
 func (c *copywriter) generated(at time.Time, loc *time.Location) string {

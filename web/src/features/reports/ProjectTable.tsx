@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import type { SlaReportProject } from '../../api/client'
 import { Pill } from '../../components/Badges'
 import { Button } from '../../components/Button'
+import { InfoTip } from '../../components/InfoTip'
 import { RowHeader, Table, Td, Th } from '../../components/Table'
 import { reportSpan } from './format'
 import { TargetBar } from './TargetBar'
@@ -29,6 +30,14 @@ export function ProjectTable({ projects, target, downloading, onDownload }: Proj
           <Th>{t('reports.table.avgFirstResponse')}</Th>
           <Th className="w-[30%]">{t('reports.table.within')}</Th>
           <Th>{t('reports.table.breaches')}</Th>
+          <Th>
+            <span className="inline-flex items-center gap-3">
+              {t('reports.table.held')}
+              <InfoTip label={t('reports.table.heldTipLabel')}>
+                <p>{t('reports.table.heldTip')}</p>
+              </InfoTip>
+            </span>
+          </Th>
           <Th>
             <span className="sr-only">{t('reports.table.report')}</span>
           </Th>
@@ -61,6 +70,11 @@ export function ProjectTable({ projects, target, downloading, onDownload }: Proj
                 )}
               </Td>
               <Td className="tabular-nums">{f.breaches}</Td>
+              <Td className={f.heldTickets === 0 ? 'text-muted' : 'tabular-nums'}>
+                {f.heldTickets === 0
+                  ? t('reports.table.heldNone')
+                  : t('reports.table.heldValue', { count: f.heldTickets, span: reportSpan(t, f.heldMs) })}
+              </Td>
               <Td className="text-right">
                 {/* Pulled up so the 36px button centres on the row's text line. */}
                 <Button

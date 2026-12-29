@@ -2,6 +2,7 @@ package reports
 
 import (
 	_ "embed"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -43,7 +44,7 @@ const (
 	a4Width         = 595.0
 	a4Height        = 842.0
 	pageMargin      = 40.0
-	footerHeight    = 34.0 // a rule and up to three lines of notes
+	footerHeight    = 43.0 // a rule and up to four lines of notes
 	footerTop       = a4Height - pageMargin - footerHeight
 	contentBottom   = footerTop - sectionGap/2
 	contentWidth    = a4Width - 2*pageMargin
@@ -110,6 +111,7 @@ var priorityColumns = []pdfColumn{
 	{label: labelColAvgFirst, width: 86},
 	{label: labelColWithin, width: 62},
 	{label: labelColBreaches, width: 52},
+	{label: labelColHeld, width: 78},
 }
 
 var ticketListColumns = []pdfColumn{
@@ -222,7 +224,7 @@ func renderPDF(d exportData, project db.ListReportProjectsRow, priorities map[sl
 	}
 
 	pages := w.pdf.GetNumberOfPages()
-	w.footers(pages, c.waiting(tickets), d.Org.FooterNote)
+	w.footers(pages, []string{c.waiting(tickets), c.held(figures)}, d.Org.FooterNote)
 	if w.err != nil {
 		return nil, 0, w.err
 	}
@@ -465,6 +467,10 @@ func (w *pdfWriter) priorityCells(g report.PriorityGroup, name string) []pdfCell
 	if g.BelowTarget() {
 		within = pdfCell{lines: []string{c.percent(g.WithinPercent)}, family: familyBold, color: "danger-fg"}
 	}
+	held := c.text(labelNone, nil)
+	if g.HeldTickets > 0 {
+		held = c.text(labelHeldTickets, heldArgs{Tickets: g.HeldTickets, Span: c.span(&g.HeldTime)})
+	}
 	return []pdfCell{
 		{lines: []string{label}, family: familyBold, color: "ink"},
 		plain(itoa(g.Tickets)),
@@ -472,6 +478,7 @@ func (w *pdfWriter) priorityCells(g report.PriorityGroup, name string) []pdfCell
 		plain(c.span(g.AvgFirstResponse)),
 		within,
 		plain(itoa(g.Breaches)),
+		plain(held),
 	}
 }
 
@@ -486,6 +493,11 @@ func (w *pdfWriter) ticketCells(row db.ListReportTicketsRow, t report.Ticket, d 
 	if resolved == "" {
 		resolved = c.text(labelOpen, nil)
 	}
+	// Its own column would leave the subject too narrow, so time on hold goes under Resolved.
+	end := plain(resolved)
+	if t.Held != nil {
+		end.lines = append(end.lines, c.text(labelHeld, c.span(t.Held)))
+	}
 	within := pdfCell{lines: []string{c.yesNo(true)}, family: familyBold, color: "success-fg"}
 	if t.Breached() {
 		within = pdfCell{lines: []string{c.yesNo(false)}, family: familyBold, color: "danger-fg"}
@@ -497,7 +509,7 @@ func (w *pdfWriter) ticketCells(row db.ListReportTicketsRow, t report.Ticket, d 
 		plain(row.Priority),
 		{lines: w.wrap(row.Subject, widths[subjectColumn]-2*cellPaddingX, cellMaxLines), family: familyRegular, color: "ink"},
 		{lines: w.wrap(first, widths[firstResponseColumn]-2*cellPaddingX, cellMaxLines), family: familyRegular, color: "ink-2"},
-		plain(resolved),
+		end,
 		within,
 	}
 }
@@ -507,11 +519,8 @@ func plain(s string) pdfCell {
 }
 
 // footers draws each page's foot once the page count is known: the notes and "Page n of N".
-func (w *pdfWriter) footers(pages int, waiting string, footerNote *string) {
-	notes := []string{}
-	if waiting != "" {
-		notes = append(notes, waiting)
-	}
+func (w *pdfWriter) footers(pages int, timeNotes []string, footerNote *string) {
+	notes := slices.DeleteFunc(timeNotes, func(note string) bool { return note == "" })
 	notes = append(notes, w.c.text(labelFirstResponseNote, nil))
 	if footerNote != nil && *footerNote != "" {
 		notes = append(notes, *footerNote)

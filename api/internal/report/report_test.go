@@ -121,6 +121,13 @@ func portal(first *time.Duration) Ticket {
 		FirstResponse: first, PausesWhileWaiting: true}
 }
 
+// held is an unanswered ticket that was on hold for n minutes.
+func held(n int) Ticket {
+	t := portal(nil)
+	t.Held = minutes(n)
+	return t
+}
+
 func TestSummarize(t *testing.T) {
 	logged := portal(minutes(0))
 	logged.Channel = ticket.ChannelPhone
@@ -159,6 +166,12 @@ func TestSummarize(t *testing.T) {
 			name: "a ticket that missed both targets is one breach",
 			rows: []Ticket{lateReply, lateFix, bothLate, portal(minutes(10))},
 			want: Figures{Tickets: 4, Incidents: 4, Breaches: 3, WithinPercent: pct(25), AvgFirstResponse: minutes(40)},
+		},
+		{
+			// A hold over a night takes no working time, but the ticket was still on hold.
+			name: "holds add up, and change nothing else",
+			rows: []Ticket{held(240), held(80), held(0), portal(nil)},
+			want: Figures{Tickets: 4, Incidents: 4, WithinPercent: pct(100), HeldTickets: 3, HeldTime: 320 * time.Minute},
 		},
 	}
 	for _, tt := range tests {
@@ -437,7 +450,8 @@ func sameFigures(a, b Figures) bool {
 		a.Breaches == b.Breaches && deref(a.WithinPercent) == deref(b.WithinPercent) &&
 		(a.WithinPercent == nil) == (b.WithinPercent == nil) &&
 		(a.AvgFirstResponse == nil) == (b.AvgFirstResponse == nil) &&
-		(a.AvgFirstResponse == nil || *a.AvgFirstResponse == *b.AvgFirstResponse)
+		(a.AvgFirstResponse == nil || *a.AvgFirstResponse == *b.AvgFirstResponse) &&
+		a.HeldTickets == b.HeldTickets && a.HeldTime == b.HeldTime
 }
 
 func deref[T any](p *T) any {
@@ -448,8 +462,8 @@ func deref[T any](p *T) any {
 }
 
 func show(f Figures) string {
-	return fmt.Sprintf("{tickets %d, incidents %d, requests %d, breaches %d, within %v, avg %v}",
-		f.Tickets, f.Incidents, f.Requests, f.Breaches, deref(f.WithinPercent), deref(f.AvgFirstResponse))
+	return fmt.Sprintf("{tickets %d, incidents %d, requests %d, breaches %d, within %v, avg %v, held %d for %s}",
+		f.Tickets, f.Incidents, f.Requests, f.Breaches, deref(f.WithinPercent), deref(f.AvgFirstResponse), f.HeldTickets, f.HeldTime)
 }
 
 func TestClockOutcome(t *testing.T) {

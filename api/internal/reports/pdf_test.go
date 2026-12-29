@@ -74,6 +74,9 @@ func testRows(project db.ListReportProjectsRow, start time.Time, n int) []db.Lis
 		} else {
 			row.Status = string(ticket.StatusInProgress)
 		}
+		if i%4 == 2 {
+			row.WasHeld, row.HeldMs = true, (time.Duration(i+1) * 80 * time.Minute).Milliseconds()
+		}
 		rows[i] = row
 	}
 	return rows
@@ -90,7 +93,7 @@ func TestRenderPDF(t *testing.T) {
 	}{
 		{"no tickets", 0, 1},
 		{"a few tickets", 5, 1},
-		{"a month that runs over several pages", 90, 4},
+		{"a month that runs over several pages", 90, 5}, // tickets that were on hold take two lines
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

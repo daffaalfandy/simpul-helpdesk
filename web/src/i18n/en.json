@@ -1968,7 +1968,13 @@
       "avgFirstResponse": "Avg first response",
       "within": "Within SLA",
       "breaches": "Breaches",
-      "report": "Project report"
+      "held": "On hold",
+      "report": "Project report",
+      "heldNone": "None",
+      "heldValue_one": "{{count}} ticket · {{span}}",
+      "heldValue_other": "{{count}} tickets · {{span}}",
+      "heldTipLabel": "How time on hold is counted",
+      "heldTip": "Time these tickets spent on hold, counted on each ticket's own SLA hours. It isn't part of their SLA time. Who held a ticket, and why, is in its activity log."
     },
     "withinValue": "{{value}}% within SLA, target {{target}}%",
     "belowTarget": "Below target",
@@ -1980,7 +1986,9 @@
         "some": "Time spent waiting on the client is excluded from SLA on the projects that pause the clock for it.",
         "none": "The SLA clock keeps running while a ticket waits on the client."
       },
-      "firstResponse": "Average first response covers tickets reported in the portal; tickets the team logs are answered when logged."
+      "firstResponse": "Average first response covers tickets reported in the portal; tickets the team logs are answered when logged.",
+      "held_one": "{{count}} ticket was on hold for {{span}} in total. That time isn't counted in the SLA.",
+      "held_other": "{{count}} tickets were on hold for {{span}} in total. That time isn't counted in the SLA."
     },
     "empty": {
       "title": "No projects yet",

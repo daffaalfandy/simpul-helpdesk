@@ -525,3 +525,80 @@ func TestSLAReportPDFTickets(t *testing.T) {
 		t.Errorf("project rows = %+v, want only %s", rows, own.Key)
 	}
 }
+
+// heldFor sets how long a ticket's finished holds lasted on its SLA clock.
+func (te *ticketEnv) heldFor(t *testing.T, tk gen.Ticket, d time.Duration) {
+	t.Helper()
+	decode[gen.Ticket](t, te.requester.hold(tk.Key, ""), http.StatusOK)
+	decode[gen.Ticket](t, te.requester.resume(tk.Key), http.StatusOK)
+	te.exec(t, `UPDATE ticket_sla SET held_ms = $2 WHERE ticket_id = $1`, tk.Id, d.Milliseconds())
+}
+
+// The report shows time on hold, the same on the page and in the files, and counts a hold still
+// open up to now on the ticket's own clock.
+func TestSLAReportHolds(t *testing.T) {
+	te := newTicketEnv(t)
+	none := te.supervisor.slaReport(t, "").Totals
+	if none.HeldTickets != 0 || none.HeldMs != 0 {
+		t.Fatalf("without holds = %+v", none)
+	}
+
+	finished := te.requester.report(t, incident(te.projectA, "Printer offline"))
+	te.heldFor(t, finished, 80*time.Minute)
+	always := gen.SlaCalendarAlways
+	in := incident(te.projectA, "Whole office offline")
+	in.SlaCalendar = &always
+	open := te.requester.report(t, in)
+	decode[gen.Ticket](t, te.requester.hold(open.Key, ""), http.StatusOK)
+	te.exec(t, `UPDATE tickets SET sla_held_since = now() - interval '3 hours' WHERE key = $1`, open.Key)
+	te.requester.report(t, incident(te.projectA, "Never held"))
+	elsewhere := te.otherRequester.report(t, incident(te.projectB, "Router down"))
+	decode[gen.Ticket](t, te.otherRequester.hold(elsewhere.Key, ""), http.StatusOK)
+	// This client works only on a day that isn't today: its hold takes no working time.
+	tomorrow := time.Now().In(mustJakarta(t)).AddDate(0, 0, 1).Weekday()
+	in2 := gen.ClientBusinessHoursInput{Hours: &gen.BusinessHoursInput{Weekdays: []gen.Weekday{everyDay[tomorrow]}, Opens: "08:00", Closes: "17:00"}}
+	decode[gen.Client](t, te.admin.do(http.MethodPut, hoursPath(te.clientB), in2), http.StatusOK)
+
+	r := te.supervisor.slaReport(t, "")
+	a, b := reportProject(t, r, "e-Office").Figures, reportProject(t, r, "Network & infra support").Figures
+	const wantMinutes = 80 + 180
+	if got := a.HeldMs / time.Minute.Milliseconds(); a.HeldTickets != 2 || got != wantMinutes {
+		t.Errorf("e-Office = %d tickets for %d min, want 2 for %d", a.HeldTickets, got, wantMinutes)
+	}
+	if b.HeldTickets != 1 || b.HeldMs != 0 {
+		t.Errorf("a hold outside the client's hours = %d tickets for %d ms, want 1 for 0", b.HeldTickets, b.HeldMs)
+	}
+	if r.Totals.HeldTickets != 3 || r.Totals.HeldMs/time.Minute.Milliseconds() != wantMinutes {
+		t.Errorf("totals = %+v", r.Totals)
+	}
+
+	rec := te.supervisor.do(http.MethodGet, "/reports/sla/excel", nil)
+	f, err := excelize.OpenReader(bytes.NewReader(rec.Body.Bytes()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	want := map[string]string{
+		"Summary!H6": "Tickets on hold", "Summary!I6": "Hold time (min)", "Summary!H7": "3", "Summary!I7": strconv.Itoa(wantMinutes),
+		"Summary!J9": "Tickets on hold", "Summary!K9": "Hold time (min)", "Summary!L9": "Below target",
+		"Summary!A10": requesterClient, "Summary!J10": "2", "Summary!K10": strconv.Itoa(wantMinutes),
+		"Tickets!P1": "Hold time (min)", "Tickets!P2": "80", "Tickets!P3": "180", "Tickets!P4": "", "Tickets!P5": "0",
+	}
+	for ref, w := range want {
+		sheet, cell, _ := strings.Cut(ref, "!")
+		if got, err := f.GetCellValue(sheet, cell); err != nil || got != w {
+			t.Errorf("%s = %q, want %q (%v)", ref, got, w, err)
+		}
+	}
+	rows, err := f.GetRows("Summary")
+	if err != nil {
+		t.Fatal(err)
+	}
+	note := "3 tickets were on hold for 4h 20m in total, counted on each ticket's own SLA hours. That time isn't part of the SLA."
+	if !slices.ContainsFunc(rows, func(r []string) bool { return len(r) > 0 && r[0] == note }) {
+		t.Errorf("no footnote on holds in %q", rows)
+	}
+	if rec := te.supervisor.do(http.MethodGet, "/reports/sla/projects/"+te.projectA.String()+"/pdf", nil); rec.Code != http.StatusOK {
+		t.Errorf("PDF: %d %s", rec.Code, rec.Body)
+	}
+}

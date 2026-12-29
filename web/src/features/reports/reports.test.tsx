@@ -76,6 +76,23 @@ describe('SLA report', () => {
     expect(screen.getByText('Time spent waiting on the client is excluded from SLA.')).toBeInTheDocument()
   })
 
+  it('shows the time tickets spent on hold, and says it is not SLA time', async () => {
+    const user = userEvent.setup()
+    renderApp('/reports')
+    await screen.findByRole('table', { name: 'SLA by project' })
+    expect(projectRow('e-Office').getByText('2 tickets · 5h 20m')).toBeInTheDocument()
+    expect(projectRow('Website').getByText('None')).toBeInTheDocument()
+    expect(screen.getByText("2 tickets were on hold for 5h 20m in total. That time isn't counted in the SLA.")).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'How time on hold is counted' }))
+    expect(await screen.findByRole('dialog', { name: 'How time on hold is counted' })).toHaveTextContent("counted on each ticket's own SLA hours")
+  })
+
+  it('has no line about holds without any', async () => {
+    renderApp('/reports/sla?from=2026-10&to=2026-10')
+    await screen.findByRole('table', { name: 'SLA by project' })
+    expect(screen.queryByText(/on hold for/)).not.toBeInTheDocument()
+  })
+
   it('starts the range at an earlier month and adds the months up', async () => {
     const user = userEvent.setup()
     const { router } = renderApp('/reports/sla')

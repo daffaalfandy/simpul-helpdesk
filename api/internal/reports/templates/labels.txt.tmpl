@@ -30,6 +30,7 @@
 {{define "report.waiting.all"}}Time spent waiting on the client is excluded from SLA.{{end}}
 {{define "report.waiting.some"}}Time spent waiting on the client is excluded from SLA on the projects that pause the clock for it.{{end}}
 {{define "report.waiting.none"}}The SLA clock keeps running while a ticket waits on the client.{{end}}
+{{define "report.heldNote"}}{{.Tickets}} {{if eq .Tickets 1}}ticket was{{else}}tickets were{{end}} on hold for {{.Span}} in total, counted on each ticket's own SLA hours. That time isn't part of the SLA.{{end}}
 {{define "report.firstResponseNote"}}Average first response covers tickets reported in the portal; tickets the team logs are answered when logged.{{end}}
 
 {{define "kpi.tickets"}}Tickets{{end}}
@@ -48,6 +49,9 @@
 {{define "value.minutes"}}{{.}}m{{end}}
 {{define "value.noTickets"}}No tickets{{end}}
 {{define "value.notSet"}}Not set{{end}}
+{{define "value.none"}}None{{end}}
+{{define "value.held"}}On hold {{.}}{{end}}
+{{define "value.heldTickets"}}{{.Tickets}} for {{.Span}}{{end}}
 {{define "value.open"}}Open{{end}}
 {{define "value.yes"}}Yes{{end}}
 {{define "value.no"}}No{{end}}
@@ -70,6 +74,9 @@
 {{define "col.avgFirstResponseMinutes"}}Avg first response (min){{end}}
 {{define "col.within"}}Within SLA{{end}}
 {{define "col.breaches"}}Breaches{{end}}
+{{define "col.held"}}On hold{{end}}
+{{define "col.heldTickets"}}Tickets on hold{{end}}
+{{define "col.heldMinutes"}}Hold time (min){{end}}
 {{define "col.belowTarget"}}Below target{{end}}
 {{define "col.key"}}Ticket{{end}}
 {{define "col.type"}}Type{{end}}

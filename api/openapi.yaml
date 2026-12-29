@@ -4368,7 +4368,7 @@ components:
 
     SlaFigures:
       type: object
-      required: [tickets, incidents, requests, breaches, withinSlaPercent, avgFirstResponseMs]
+      required: [tickets, incidents, requests, breaches, withinSlaPercent, avgFirstResponseMs, heldTickets, heldMs]
       properties:
         tickets: { type: integer }
         incidents: { type: integer }
@@ -4386,6 +4386,13 @@ components:
           description: |
             Mean first-response time of answered portal reports, on their SLA clocks. Tickets the
             team logs are answered when logged and are left out. Null when none.
+        heldTickets: { type: integer, description: Tickets whose SLA was on hold at some point. }
+        heldMs:
+          type: integer
+          format: int64
+          description: |
+            Time those tickets spent on hold, on each ticket's own SLA clock, up to now for a hold
+            still open. No other figure counts it.
 
     AcceptInviteRequest:
       type: object

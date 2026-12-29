@@ -3296,6 +3296,14 @@ export interface components {
              *     team logs are answered when logged and are left out. Null when none.
              */
             avgFirstResponseMs: number | null;
+            /** @description Tickets whose SLA was on hold at some point. */
+            heldTickets: number;
+            /**
+             * Format: int64
+             * @description Time those tickets spent on hold, on each ticket's own SLA clock, up to now for a hold
+             *     still open. No other figure counts it.
+             */
+            heldMs: number;
         };
         AcceptInviteRequest: {
             token: string;

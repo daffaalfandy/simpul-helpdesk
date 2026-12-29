@@ -31,6 +31,9 @@ type Ticket struct {
 	// PausesWhileWaiting is the ticket's SLA snapshot: its resolution clock stops while
 	// waiting on the client.
 	PausesWhileWaiting bool
+	// Held is how long its SLA was on hold, on its own SLA clock and up to now for a hold still
+	// open; nil when it never was. It can be zero: a hold outside working hours takes no SLA time.
+	Held *time.Duration
 }
 
 // Breached reports whether the ticket missed a target. A target met late counts.
@@ -48,6 +51,10 @@ type Figures struct {
 	// AvgFirstResponse covers portal reports that have been answered. Tickets the team logs
 	// are answered when logged, so they would only pull the average to zero. Nil when none.
 	AvgFirstResponse *time.Duration
+	// HeldTickets were on hold at some point, for HeldTime in total. The clocks leave that time
+	// out, so no other figure counts it.
+	HeldTickets int
+	HeldTime    time.Duration
 }
 
 // BelowTarget reports whether tickets exist and too few were within SLA.
@@ -70,6 +77,10 @@ func Summarize(rows []Ticket) Figures {
 		}
 		if r.Breached() {
 			f.Breaches++
+		}
+		if r.Held != nil {
+			f.HeldTickets++
+			f.HeldTime += *r.Held
 		}
 		if r.Channel == ticket.ChannelPortal && r.FirstResponse != nil {
 			answered++

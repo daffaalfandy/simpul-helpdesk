@@ -119,7 +119,7 @@ func optionalMonth(param *string) (*report.Month, error) {
 func apiSlaFigures(f report.Figures) gen.SlaFigures {
 	out := gen.SlaFigures{
 		Tickets: f.Tickets, Incidents: f.Incidents, Requests: f.Requests, Breaches: f.Breaches,
-		WithinSlaPercent: f.WithinPercent,
+		WithinSlaPercent: f.WithinPercent, HeldTickets: f.HeldTickets, HeldMs: f.HeldTime.Milliseconds(),
 	}
 	if f.AvgFirstResponse != nil {
 		ms := f.AvgFirstResponse.Milliseconds()

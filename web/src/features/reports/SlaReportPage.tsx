@@ -11,7 +11,7 @@ import { ErrorAlert } from '../../components/ErrorAlert'
 import { paths } from '../../lib/constants'
 import { can } from '../../lib/roles'
 import { useSignedInUser } from '../shell/useSignedInUser'
-import { formatPercent, reportRangeLabel } from './format'
+import { formatPercent, reportRangeLabel, reportSpan } from './format'
 import { KpiTiles } from './KpiTiles'
 import { MonthRangePicker } from './MonthRangePicker'
 import type { MonthKey, MonthRange, ReportSearch } from './months'
@@ -87,6 +87,11 @@ export function SlaReportPage({ search, onRangeChange }: SlaReportPageProps) {
           <div className="flex flex-col gap-1 text-sm text-muted">
             <p>{t('reports.footnote.tick', { target })}</p>
             {report.waitingPause && <p>{t(`reports.footnote.waiting.${report.waitingPause}`)}</p>}
+            {report.totals.heldTickets > 0 && (
+              <p>
+                {t('reports.footnote.held', { count: report.totals.heldTickets, span: reportSpan(t, report.totals.heldMs) })}
+              </p>
+            )}
             <p>{t('reports.footnote.firstResponse')}</p>
           </div>
         </Card>
