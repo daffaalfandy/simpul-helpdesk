@@ -4,6 +4,20 @@ All notable changes to SimDesk are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+Run `simdesk migrate up` when you update: there are two new migrations (00028 and 00029).
+
+### Added
+
+- Anyone on a ticket, client or support team, can put its SLA on hold and resume it. A hold stops the first response and resolution clocks until someone resumes them or the ticket is resolved. Staff give a reason, which the client sees. The other side is notified.
+- A client can have working hours of its own (Settings › Clients). Its SLA times, test deadlines and reopen window follow them. Without its own hours a client follows the organisation's, as before.
+- Whoever creates a ticket picks the hours its SLA counts: working hours or 24 hours. The project's usual clock is preselected, and the choice can't be changed after the ticket is created. On 24 hours, a target of 2 working days becomes 2 full days.
+- Clients see an activity log on their tickets in the portal, without the team's internal work.
+- The SLA report shows how many tickets were on hold and for how long, on the page, in the Excel file and in the PDF.
+
+### Changed
+
+- The activity log shows every action on a ticket. Followers added or removed and Definition of Done items ticked or cleared were recorded but not shown; they now show on existing tickets too.
+
 ## [1.1.0] - 2026-12-28
 
 See "Updating from 1.0" in the README before you update: some settings that 1.0 accepted now stop startup in production.

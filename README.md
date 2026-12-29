@@ -16,7 +16,8 @@
 
 **SLA you can defend**
 - Targets per project and priority, in minutes, hours, working days or calendar days
-- Business hours with holidays (Indonesian official holiday lists included), or a 24/7 clock per project
+- Business hours with holidays (Indonesian official holiday lists included), or a 24/7 clock per project; a client can have its own hours, and whoever creates a ticket can pick the other clock for it
+- Put a ticket's SLA on hold and resume it, by the client or the team, with every hold in the ticket's log and the SLA report
 - Clocks pause while the team waits on the client, and optionally while a fix is in UAT
 - At-risk and breach alerts, and a Definition of Done per project that guards resolving a ticket
 - SLA reports per project over a range of months, with an Excel file for every project and a PDF for each one
