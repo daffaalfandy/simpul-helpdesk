@@ -261,6 +261,26 @@ describe('board', () => {
     expect(screen.getByRole('link', { name: 'Open HD-24892' })).toHaveAttribute('href', '/tickets/HD-24892')
   })
 
+  it('logs a ticket on 24 hours when the agent picks it', async () => {
+    const { user, dialog } = await openDialog()
+    await user.click(within(dialog).getByRole('button', { name: /Client$/ }))
+    await user.click(await screen.findByRole('option', { name: /Dinas Kominfo Jambi/ }))
+    await user.type(within(dialog).getByRole('combobox', { name: 'Requester' }), 'hen')
+    await user.click(await screen.findByRole('option', { name: /Hendra Gunawan/ }))
+    await user.click(within(dialog).getByRole('button', { name: /Which system\?/ }))
+    await user.click(await screen.findByRole('option', { name: /e-Office/ }))
+    const hours = within(dialog).getByRole('button', { name: /Which hours count toward the SLA\?$/ })
+    expect(hours).toHaveTextContent('Working hours (usual for P3)')
+    expect(within(dialog).getByText("You can't change this after the ticket is created.")).toBeInTheDocument()
+    await user.click(hours)
+    await user.click(await screen.findByRole('option', { name: /24 hours/ }))
+    await user.type(within(dialog).getByRole('textbox', { name: 'Subject' }), 'Called about e-Office')
+    await writeRichText(user, within(dialog).getByRole('textbox', { name: 'Details' }), 'Login fails.')
+    await user.click(within(dialog).getByRole('button', { name: 'Create ticket' }))
+    expect(await screen.findByText(/HD-24892 created/)).toBeInTheDocument()
+    expect(lastRequest('POST', '/tickets')?.body).toMatchObject({ priority: 'P3', slaCalendar: 'always' })
+  })
+
   it('points to the administrator for someone not listed', async () => {
     const { user, dialog } = await openDialog()
     await user.click(within(dialog).getByRole('button', { name: /Client$/ }))

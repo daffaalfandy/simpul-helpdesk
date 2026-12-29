@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ProjectTarget } from '../api/client'
 import { DONE_STATUSES, OPEN_STATUSES, statusesForPortalFilter, TICKET_STATUSES } from '../features/tickets/status'
-import { targetFor } from '../features/tickets/sla'
+import { targetFor, targetsInOtherDays } from '../features/tickets/sla'
 import { formatClock, formatDayMonth, stampKind, zoneAbbreviation } from './dates'
 import { checkFile, fileExtension, formatFileSize } from './files'
 import { normalizeTicketKey } from './ticketKey'
@@ -77,5 +77,24 @@ describe('SLA preview', () => {
   it('uses resolve for incidents and deliver for requests', () => {
     expect(targetFor(p3, 'incident')).toEqual({ firstResponse: p3.firstResponse, resolution: p3.resolve, calendar: 'business_hours' })
     expect(targetFor(p3, 'request').resolution).toEqual(p3.deliver)
+  })
+
+  it('counts days on the clock chosen for the ticket', () => {
+    const p1: ProjectTarget = { ...p3, priority: 'P1', deliver: { value: 2, unit: 'd' }, calendar: 'always' }
+    expect(targetFor(p3, 'incident', 'always')).toEqual({
+      firstResponse: { value: 2, unit: 'h' },
+      resolution: { value: 2, unit: 'd' },
+      calendar: 'always',
+    })
+    expect(targetFor(p1, 'request', 'business_hours').resolution).toEqual({ value: 2, unit: 'wd' })
+    // Choosing the project's own clock is no choice: its units stay.
+    expect(targetFor(p1, 'incident', 'always').resolution).toEqual({ value: 2, unit: 'wd' })
+  })
+
+  it('names the targets that count the other kind of day', () => {
+    const p1: ProjectTarget = { ...p3, priority: 'P1', calendar: 'always' }
+    expect(targetsInOtherDays(targetFor(p3, 'incident'))).toEqual([])
+    expect(targetsInOtherDays(targetFor(p1, 'incident'))).toEqual([{ value: 2, unit: 'wd' }])
+    expect(targetsInOtherDays(targetFor(p1, 'incident', 'business_hours'))).toEqual([])
   })
 })

@@ -2,7 +2,7 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { Priority, Ticket, TicketChannel, TicketType } from '../../api/client'
+import type { Priority, SlaCalendar, Ticket, TicketChannel, TicketType } from '../../api/client'
 import { attachmentPolicyQueryOptions, clientsQueryOptions, usePriorityNames } from '../../api/queries'
 import { AttachmentPicker } from '../../components/AttachmentPicker'
 import { Checkbox } from '../../components/Checkbox'
@@ -20,6 +20,7 @@ import { runeLength } from '../../lib/text'
 import { priorityLong } from '../tickets/labels'
 import { clientRequestersQueryOptions, intakeQueryOptions, useCreateTicket } from '../tickets/queries'
 import { targetFor } from '../tickets/sla'
+import { SlaHoursField } from '../tickets/SlaHours'
 import { useAttachmentUploads } from '../tickets/useAttachmentUploads'
 import { RequesterPicker } from './RequesterPicker'
 
@@ -49,6 +50,7 @@ export function LogTicketDialog({ onClose, onCreated }: LogTicketDialogProps) {
   const [requesterId, setRequesterId] = useState<string | null>(null)
   const [channel, setChannel] = useState<TicketChannel>(DEFAULT_CHANNEL)
   const [priority, setPriority] = useState<Priority>(DEFAULT_PRIORITY)
+  const [slaHours, setSlaHours] = useState<SlaCalendar | null>(null)
   const [type, setType] = useState<TicketType>('incident')
   const [projectId, setProjectId] = useState<string | null>(null)
   const [itemId, setItemId] = useState<string | null>(null)
@@ -67,6 +69,7 @@ export function LogTicketDialog({ onClose, onCreated }: LogTicketDialogProps) {
   // Incidents follow the chosen system's SLA; service requests go to the default project.
   const slaProjectId = type === 'incident' ? chosenProject : (intake.data?.defaultProjectId ?? null)
   const targets = projects.find((p) => p.id === slaProjectId)?.targets
+  const slaTarget = targets?.find((x) => x.priority === priority)
 
   const missing = {
     client: !clientId,
@@ -88,7 +91,7 @@ export function LogTicketDialog({ onClose, onCreated }: LogTicketDialogProps) {
 
   const priorityOptions = (['P1', 'P2', 'P3', 'P4'] as const).map((p) => {
     const target = targets?.find((x) => x.priority === p)
-    const eff = target && targetFor(target, type)
+    const eff = target && targetFor(target, type, slaHours)
     return {
       id: p,
       label: priorityLong(t, names, p, type),
@@ -116,6 +119,7 @@ export function LogTicketDialog({ onClose, onCreated }: LogTicketDialogProps) {
         projectId: type === 'incident' ? (chosenProject ?? undefined) : undefined,
         catalogItemId: type === 'request' ? (itemId ?? undefined) : undefined,
         attachmentIds: uploads.attachmentIds,
+        slaCalendar: slaHours ?? undefined,
         assignToMe,
       },
       { onSuccess: onCreated },
@@ -200,6 +204,16 @@ export function LogTicketDialog({ onClose, onCreated }: LogTicketDialogProps) {
           isRequired
           isInvalid={submitted && missing.item}
           errorMessage={t('agent.logTicket.errors.item')}
+        />
+      )}
+      {slaTarget && intake.data && (
+        <SlaHoursField
+          variant="dropdown"
+          target={slaTarget}
+          type={type}
+          hours={intake.data.businessHours}
+          value={slaHours}
+          onChange={setSlaHours}
         />
       )}
       <TextInput

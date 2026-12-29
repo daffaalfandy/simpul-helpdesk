@@ -52,6 +52,19 @@ func (d Duration) Minutes(workingDay time.Duration) int {
 	}
 }
 
+// OnClock is the same target on a clock chosen for one ticket: a day is the clock's own day, a
+// working day in working hours and 24 hours around the clock (owner, 29 Dec). Minutes and hours
+// stay as they are.
+func (d Duration) OnClock(k CalendarKind) Duration {
+	switch {
+	case k == CalendarAlways && d.Unit == UnitWorkingDays:
+		d.Unit = UnitDays
+	case k == CalendarBusinessHours && d.Unit == UnitDays:
+		d.Unit = UnitWorkingDays
+	}
+	return d
+}
+
 // ProjectTarget is one priority's targets on a project.
 type ProjectTarget struct {
 	Priority      Priority     `json:"priority"`

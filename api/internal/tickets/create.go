@@ -29,6 +29,9 @@ type CreateInput struct {
 	ProjectID     *uuid.UUID // incidents; service requests go to the client's default project
 	CatalogItemID *uuid.UUID // service requests
 	AttachmentIDs []uuid.UUID
+	// SLACalendar is the clock picked for this ticket; nil follows the project. It can't change
+	// after the ticket is opened.
+	SLACalendar *sla.CalendarKind
 
 	// Staff only: who the ticket is for and how it arrived.
 	ClientID    *uuid.UUID
@@ -86,6 +89,11 @@ func (s *Service) Create(ctx context.Context, p *auth.Principal, in CreateInput)
 		if err != nil {
 			return err
 		}
+		if in.SLACalendar != nil {
+			if err := snap.Choose(*in.SLACalendar, in.Priority); err != nil {
+				return err
+			}
+		}
 		snapJSON, err := json.Marshal(snap)
 		if err != nil {
 			return err
@@ -141,6 +149,9 @@ func (s *Service) Create(ctx context.Context, p *auth.Principal, in CreateInput)
 		}
 		if in.CatalogItemID != nil {
 			data[dataCatalogItem] = *in.CatalogItemID
+		}
+		if snap.ChosenCalendar != "" {
+			data[dataSLACalendar] = snap.ChosenCalendar
 		}
 		cs := newChangeSet(created.ID)
 		actor := p.AuditActor()
@@ -225,6 +236,8 @@ func normalizeCreate(in CreateInput) (CreateInput, error) {
 		return in, apperr.InvalidRequest("type")
 	case !in.Priority.Valid():
 		return in, apperr.InvalidRequest("priority")
+	case in.SLACalendar != nil && !in.SLACalendar.Valid():
+		return in, apperr.InvalidRequest("slaCalendar")
 	case in.Subject == "" || len([]rune(in.Subject)) > MaxSubjectLen:
 		return in, apperr.Invalid(apperr.CodeInvalidSubject, "Enter a short subject", "")
 	case in.Description == "" || len([]rune(in.Description)) > MaxDescriptionLen:

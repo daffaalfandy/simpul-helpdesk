@@ -17,7 +17,7 @@ export const IDS = {
 
 export const THIS_YEAR = new Date().getFullYear()
 
-const orgHours: BusinessHours = {
+export const orgHours: BusinessHours = {
   timezone: 'Asia/Jakarta',
   weekdays: ['mon', 'tue', 'wed', 'thu', 'fri'],
   opens: '08:00',

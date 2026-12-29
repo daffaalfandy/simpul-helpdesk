@@ -123,6 +123,7 @@ type Schedules struct {
 	Business   calendar.Schedule
 	Always     calendar.Schedule
 	WorkingDay time.Duration
+	Hours      Hours // the working hours Business runs on, for showing them
 }
 
 func (s Schedules) For(k CalendarKind) calendar.Schedule {

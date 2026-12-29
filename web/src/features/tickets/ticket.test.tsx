@@ -384,6 +384,18 @@ describe('live SLA on the ticket', () => {
     expect(bars[1]).toHaveAttribute('aria-valuetext', 'Breached 12m')
   })
 
+  it('says which hours count, and that chosen ones stay through a priority change', async () => {
+    state.me = AGENT
+    const t = tickets.tickets.find((x) => x.key === 'HD-24871')
+    if (!t) throw new Error('no fixture')
+    t.sla = { ...t.sla, calendar: 'business_hours', calendarChosen: true }
+    const user = await open()
+    expect(screen.getByText('Working hours, Monday – Friday, 08:00 – 17:00 WIB, chosen when the ticket was created')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Priority$/ }))
+    await user.click(await screen.findByRole('option', { name: 'P2 · High' }))
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('This ticket stays on working hours, as chosen when it was created.')
+  })
+
   it('shows requesters where things stand, not deadlines', async () => {
     state.me = REQUESTER
     setClocks()

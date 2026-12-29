@@ -1269,7 +1269,8 @@
       "fixWithin": "Fix within {{duration}}",
       "deliveredWithin": "Delivered within {{duration}}",
       "always": "Runs 24/7",
-      "business": "Business hours only",
+      "business": "Working hours, {{days}}, {{hours}}",
+      "chosen": "{{hours}}, chosen when the ticket was created",
       "row": "{{label}} · {{target}}",
       "sentAt": "Sent {{when}}",
       "replied": "Replied",
@@ -1313,6 +1314,10 @@
     "priorityChange": {
       "title": "Change priority to {{priority}}?",
       "body": "The ticket's targets change with it. Tell the client why in your next reply.",
+      "hoursStay": {
+        "business_hours": "This ticket stays on working hours, as chosen when it was created.",
+        "always": "This ticket stays on 24 hours, as chosen when it was created."
+      },
       "reason": "Reason for the change (saved to the activity log)",
       "confirm": "Change priority"
     },
@@ -1495,6 +1500,7 @@
         "business_hours": "Working hours only, holidays excluded",
         "always": "Every hour, every day"
       },
+      "clockNote": "“Clock runs” is the usual clock for each priority. Whoever creates a ticket can pick the other one.",
       "pausesWhile": "Clock pauses while",
       "pauses": {
         "waiting": "Waiting on client",
@@ -1762,6 +1768,29 @@
       "detail": "{{breached}} breached · {{atRisk}} at risk.",
       "oldest": "Oldest is {{key}}, {{client}}.",
       "show": "Show me"
+    }
+  },
+  "slaHours": {
+    "label": "Which hours count toward the SLA?",
+    "option": {
+      "business_hours": "Working hours",
+      "always": "24 hours"
+    },
+    "optionUsual": "{{option}} (usual for {{priority}})",
+    "usual": "Usual for {{priority}}",
+    "rule": {
+      "business_hours": "Time counts {{days}}, {{hours}}. Nights, days off and holidays don't count.",
+      "always": "Time counts around the clock, including nights, weekends and holidays."
+    },
+    "fixed": "You can't change this after the ticket is created.",
+    "otherDays": {
+      "wd": "The {{target}} target counts working days only.",
+      "d": "The {{target}} target counts every day, nights included."
+    },
+    "tip": {
+      "label": "How SLA hours are counted",
+      "example": "Example with hours of 08:00 – 17:00, Monday to Friday: a ticket opened Friday 15:00 with a target of 2 working days is due Tuesday 15:00. On 24 hours, 2 working days become 2 full days, so it is due Sunday 15:00.",
+      "priority": "If the priority changes later, the ticket takes the usual hours of the new priority, unless you picked the other option here. Then your choice stays."
     }
   },
   "dod": {

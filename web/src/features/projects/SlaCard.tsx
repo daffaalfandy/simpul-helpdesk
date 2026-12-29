@@ -129,6 +129,7 @@ function SlaSummary({ sla }: { sla: ProjectSla }) {
           ))}
         </tbody>
       </Table>
+      <p className="text-xs text-muted">{t('projects.sla.clockNote')}</p>
       <dl className="grid grid-cols-1 gap-x-4 gap-y-2.5 border-t border-border-subtle pt-3 text-sm sm:grid-cols-3">
         {summary.map((item) => (
           <div key={item.term} className="flex flex-col gap-0.5">

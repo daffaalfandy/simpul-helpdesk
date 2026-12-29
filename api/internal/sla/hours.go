@@ -295,7 +295,7 @@ func schedulesFor(h Hours, loc *time.Location, holidays []calendar.Date) (Schedu
 	if err != nil {
 		return Schedules{}, fmt.Errorf("business hours: %w", err)
 	}
-	return Schedules{Business: business, Always: calendar.Always{}, WorkingDay: h.WorkingDayOrDefault()}, nil
+	return Schedules{Business: business, Always: calendar.Always{}, WorkingDay: h.WorkingDayOrDefault(), Hours: h}, nil
 }
 
 func yearBounds(year int) (calendar.Date, calendar.Date) {

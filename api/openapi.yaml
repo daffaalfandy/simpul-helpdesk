@@ -3827,8 +3827,8 @@ components:
 
     TicketSla:
       type: object
-      required: [priority, firstResponse, resolution, calendar, pauseOnWaitingClient, pauseOnUat,
-                 firstResponseClock, resolutionClock]
+      required: [priority, firstResponse, resolution, calendar, calendarChosen, businessHours,
+                 pauseOnWaitingClient, pauseOnUat, firstResponseClock, resolutionClock]
       description: |
         The targets for the current priority, from the project's SLA when the ticket was opened,
         and the live clocks (null until the SLA engine has run for the ticket, within a minute).
@@ -3839,6 +3839,15 @@ components:
           description: Resolve time for incidents, delivery time for service requests.
           allOf: [{ $ref: "#/components/schemas/Duration" }]
         calendar: { $ref: "#/components/schemas/SlaCalendar" }
+        calendarChosen:
+          type: boolean
+          description: |
+            `calendar` was picked when the ticket was opened instead of the project's, and stays
+            for good. Its day targets then count the clock's own days: working days in working
+            hours, 24 hours around the clock.
+        businessHours:
+          description: The client's working hours, which working time counts in.
+          allOf: [{ $ref: "#/components/schemas/BusinessHours" }]
         pauseOnWaitingClient: { type: boolean }
         pauseOnUat: { type: boolean }
         firstResponseClock: { allOf: [{ $ref: "#/components/schemas/SlaClock" }], nullable: true }
@@ -4100,6 +4109,11 @@ components:
           type: array
           maxItems: 5
           items: { type: string, format: uuid }
+        slaCalendar:
+          allOf: [{ $ref: "#/components/schemas/SlaCalendar" }]
+          description: |
+            The clock this ticket's SLA runs on; left out, the project's for the priority. It
+            can't be changed after the ticket is opened.
         clientId:
           type: string
           format: uuid

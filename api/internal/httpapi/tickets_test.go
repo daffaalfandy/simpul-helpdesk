@@ -7,6 +7,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -386,7 +387,7 @@ func TestCreateTickets(t *testing.T) {
 		Resolution: gen.Duration{Value: 4, Unit: gen.DurationUnitH}, Calendar: gen.SlaCalendarBusinessHours,
 		PauseOnWaitingClient: true, PauseOnUat: true,
 	}
-	if tk.Project.Id != te.projectA || len(tk.SlaTargets) != 4 || targetsOnly(tk.Sla) != wantSla {
+	if tk.Project.Id != te.projectA || len(tk.SlaTargets) != 4 || !reflect.DeepEqual(targetsOnly(tk.Sla), wantSla) {
 		t.Fatalf("project %+v, sla %+v", tk.Project, tk.Sla)
 	}
 	if c := tk.Sla.ResolutionClock; c == nil || c.Phase != gen.SlaPhaseRunning || c.BudgetMs != (4*time.Hour).Milliseconds() {
@@ -420,7 +421,7 @@ func TestCreateTickets(t *testing.T) {
 	project.Sla.Targets[2].Resolve = gen.Duration{Value: 2, Unit: gen.DurationUnitWd}
 	project.Sla.PauseOnUat = false
 	decode[gen.Project](t, te.supervisor.do(http.MethodPut, "/projects/"+te.projectA.String()+"/sla", project.Sla), http.StatusOK)
-	if got := te.agent.ticket(t, tk.Key).Sla; targetsOnly(got) != targetsOnly(tk.Sla) {
+	if got := te.agent.ticket(t, tk.Key).Sla; !reflect.DeepEqual(targetsOnly(got), targetsOnly(tk.Sla)) {
 		t.Fatalf("SLA after project edit = %+v, want %+v", got, tk.Sla)
 	}
 	if got := te.requester.report(t, incident(te.projectA, "After the edit")).Sla; got.Resolution.Unit != gen.DurationUnitWd || got.PauseOnUat {
@@ -977,6 +978,6 @@ func TestDownloadStreamsWholeFile(t *testing.T) {
 
 // targetsOnly drops the live clocks, which change with time, from a ticket's SLA.
 func targetsOnly(s gen.TicketSla) gen.TicketSla {
-	s.FirstResponseClock, s.ResolutionClock = nil, nil
+	s.FirstResponseClock, s.ResolutionClock, s.BusinessHours = nil, nil, gen.BusinessHours{}
 	return s
 }

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-import type { Priority, ProjectTarget, TicketType } from '../../api/client'
+import type { Priority, ProjectTarget, SlaCalendar, TicketType } from '../../api/client'
 import { usePriorityNames } from '../../api/queries'
 import { PriorityBadge } from '../../components/Badges'
 import { OptionCard, OptionCardGroup } from '../../components/OptionCard'
@@ -14,6 +14,8 @@ type PriorityCardsProps = {
   /** The project's targets; null until an incident's system is chosen. */
   targets: ReadonlyArray<ProjectTarget> | null
   type: TicketType
+  /** The clock picked instead of the project's, if any: the cards show the times it gives. */
+  slaHours: SlaCalendar | null
   /** "08:00 – 17:00 WIB" */
   workingHours: string
   value: Priority | null
@@ -22,7 +24,7 @@ type PriorityCardsProps = {
 }
 
 /** Priority picker (HANDOFF §4): four cards with the project's response and fix times. */
-export function PriorityCards({ targets, type, workingHours, value, onChange, isInvalid }: PriorityCardsProps) {
+export function PriorityCards({ targets, type, slaHours, workingHours, value, onChange, isInvalid }: PriorityCardsProps) {
   const { t } = useTranslation()
   const names = usePriorityNames()
   return (
@@ -37,7 +39,7 @@ export function PriorityCards({ targets, type, workingHours, value, onChange, is
     >
       {PRIORITIES.map((p) => {
         const target = targets?.find((x) => x.priority === p)
-        const eff = target ? targetFor(target, type) : null
+        const eff = target ? targetFor(target, type, slaHours) : null
         return (
           <OptionCard key={p} value={p}>
             <span className="flex items-center gap-2">

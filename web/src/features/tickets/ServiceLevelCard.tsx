@@ -7,6 +7,7 @@ import { formatTarget, formatTargetCompact } from '../../lib/formatDuration'
 import { cx } from '../../lib/text'
 import type { Audience } from './MessageThread'
 import { compactSpan, shownPhase } from './slaFormat'
+import { SlaHoursLine } from './SlaHours'
 import { useTimestamp } from './time'
 
 type ServiceLevelCardProps = { ticket: Ticket; audience: Audience }
@@ -103,7 +104,7 @@ export function ServiceLevelCard({ ticket, audience }: ServiceLevelCardProps) {
           </div>
         </dl>
         <p className="flex flex-col gap-0.5 text-xs text-muted">
-          <span>{sla.calendar === 'always' ? t('ticket.sla.always') : t('ticket.sla.business')}</span>
+          <SlaHoursLine sla={sla} />
           {pausedNote && <span>{pausedNote}</span>}
         </p>
       </Card>
@@ -163,7 +164,7 @@ export function ServiceLevelCard({ ticket, audience }: ServiceLevelCardProps) {
         })}
       </dl>
       <p className="flex flex-col gap-0.5 text-xs text-on-dark-muted">
-        <span>{sla.calendar === 'always' ? t('ticket.sla.always') : t('ticket.sla.business')}</span>
+        <SlaHoursLine sla={sla} tone="onDark" />
         {pausedNote && <span>{pausedNote}</span>}
       </p>
     </section>

@@ -99,6 +99,10 @@ func (s *server) CreateTicket(ctx context.Context, req gen.CreateTicketRequestOb
 	if b.AssignToMe != nil {
 		in.AssignToMe = *b.AssignToMe
 	}
+	if b.SlaCalendar != nil {
+		k := sla.CalendarKind(*b.SlaCalendar)
+		in.SLACalendar = &k
+	}
 	t, err := s.tickets.Create(ctx, p, in)
 	if err != nil {
 		return nil, err
@@ -256,6 +260,7 @@ func apiTicket(t tickets.Ticket) gen.Ticket {
 		Sla: gen.TicketSla{
 			Priority: gen.Priority(t.SLA.Priority), FirstResponse: apiDuration(t.SLA.FirstResponse),
 			Resolution: apiDuration(t.SLA.Resolution), Calendar: gen.SlaCalendar(t.SLA.Calendar),
+			CalendarChosen: t.SLA.CalendarChosen, BusinessHours: apiHours(t.Hours),
 			PauseOnWaitingClient: t.SLA.PauseOnWaitingClient, PauseOnUat: t.SLA.PauseOnUAT,
 		},
 		Progress:        make([]gen.TicketProgress, len(t.Progress)),

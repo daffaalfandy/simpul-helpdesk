@@ -16,6 +16,7 @@ import type {
   DodItem,
   Intake,
   Requester,
+  SlaCalendar,
   Ticket,
   TicketActivity,
   TicketCode,
@@ -34,7 +35,7 @@ import { can } from '../lib/roles'
 import { allowedMoves, columnOf } from './lifecycle'
 import { ORG, state } from './server'
 import { defaultTargets, PROJECT_IDS, projectsApi, uatDod } from './projectsApi'
-import { IDS, settings } from './settingsApi'
+import { IDS, orgHours, settings } from './settingsApi'
 
 const API = '*/api/v1'
 const MAX_BYTES = 10 * 1024 * 1024
@@ -126,6 +127,8 @@ export function ticket(over: Partial<Ticket> & Pick<Ticket, 'id' | 'key' | 'subj
       firstResponse: { value: 2, unit: 'h' },
       resolution: { value: 2, unit: 'wd' },
       calendar: 'business_hours',
+      calendarChosen: false,
+      businessHours: orgHours,
       pauseOnWaitingClient: true,
       pauseOnUat: true, firstResponseClock: null, resolutionClock: null,
     },
@@ -164,6 +167,8 @@ function fixtures() {
         firstResponse: { value: 15, unit: 'min' },
         resolution: { value: 4, unit: 'h' },
         calendar: 'always',
+        calendarChosen: false,
+        businessHours: orgHours,
         pauseOnWaitingClient: true,
         pauseOnUat: true, firstResponseClock: null, resolutionClock: null,
       },
@@ -616,7 +621,9 @@ export const ticketsHandlers = [
         priority: body.priority as Ticket['priority'],
         firstResponse: { value: 30, unit: 'min' },
         resolution: { value: 8, unit: 'h' },
-        calendar: 'business_hours',
+        calendar: (body.slaCalendar as SlaCalendar | undefined) ?? 'business_hours',
+        calendarChosen: body.slaCalendar === 'always',
+        businessHours: orgHours,
         pauseOnWaitingClient: true,
         pauseOnUat: true, firstResponseClock: null, resolutionClock: null,
       },

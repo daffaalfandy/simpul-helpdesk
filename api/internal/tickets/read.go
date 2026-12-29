@@ -169,6 +169,7 @@ func (s *Service) getAs(ctx context.Context, p *auth.Principal, a access, key st
 	if err != nil {
 		return Ticket{}, err
 	}
+	t.Hours = schedules.Hours
 	if t.SLAClocks, err = s.clocksFor(ctx, q, r.ID, t.Status, schedules); err != nil {
 		return Ticket{}, err
 	}

@@ -2855,6 +2855,14 @@ export interface components {
             /** @description Resolve time for incidents, delivery time for service requests. */
             resolution: components["schemas"]["Duration"];
             calendar: components["schemas"]["SlaCalendar"];
+            /**
+             * @description `calendar` was picked when the ticket was opened instead of the project's, and stays
+             *     for good. Its day targets then count the clock's own days: working days in working
+             *     hours, 24 hours around the clock.
+             */
+            calendarChosen: boolean;
+            /** @description The client's working hours, which working time counts in. */
+            businessHours: components["schemas"]["BusinessHours"];
             pauseOnWaitingClient: boolean;
             pauseOnUat: boolean;
             firstResponseClock: components["schemas"]["SlaClock"] | null;
@@ -3065,6 +3073,11 @@ export interface components {
              */
             catalogItemId?: string;
             attachmentIds?: string[];
+            /**
+             * @description The clock this ticket's SLA runs on; left out, the project's for the priority. It
+             *     can't be changed after the ticket is opened.
+             */
+            slaCalendar?: components["schemas"]["SlaCalendar"];
             /**
              * Format: uuid
              * @description Staff only.

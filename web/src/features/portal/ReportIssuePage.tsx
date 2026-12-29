@@ -4,7 +4,7 @@ import { Check, FolderX } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
-import type { Intake, Priority, ProjectTarget, Ticket, TicketType } from '../../api/client'
+import type { Intake, Priority, ProjectTarget, SlaCalendar, Ticket, TicketType } from '../../api/client'
 import { attachmentPolicyQueryOptions, usePriorityNames } from '../../api/queries'
 import { AttachmentPicker } from '../../components/AttachmentPicker'
 import { PriorityBadge } from '../../components/Badges'
@@ -27,6 +27,7 @@ import { workingHoursText } from '../../lib/workingHours'
 import { priorityLong } from '../tickets/labels'
 import { intakeQueryOptions, useCreateTicket } from '../tickets/queries'
 import { targetFor } from '../tickets/sla'
+import { SlaHoursField } from '../tickets/SlaHours'
 import { useAttachmentUploads } from '../tickets/useAttachmentUploads'
 import { PriorityCards } from './PriorityCards'
 
@@ -108,6 +109,7 @@ function ReportFormFields({ intake, types, onCreated }: ReportFormFieldsProps) {
   const [projectId, setProjectId] = useState<string | null>(intake.projects.length === 1 ? (intake.projects[0]?.id ?? null) : null)
   const [itemId, setItemId] = useState<string | null>(null)
   const [priority, setPriority] = useState<Priority | null>(null)
+  const [slaHours, setSlaHours] = useState<SlaCalendar | null>(null)
   const [details, setDetails] = useState('')
   const [submitted, setSubmitted] = useState(false)
 
@@ -124,7 +126,7 @@ function ReportFormFields({ intake, types, onCreated }: ReportFormFieldsProps) {
   }
   const detailsTooLong = runeLength(details) > MAX_DESCRIPTION_LENGTH
   const target = targets?.find((x) => x.priority === priority)
-  const eff = target ? targetFor(target, type) : null
+  const eff = target ? targetFor(target, type, slaHours) : null
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -139,6 +141,7 @@ function ReportFormFields({ intake, types, onCreated }: ReportFormFieldsProps) {
         projectId: type === 'incident' ? (projectId ?? undefined) : undefined,
         catalogItemId: type === 'request' ? (itemId ?? undefined) : undefined,
         attachmentIds: uploads.attachmentIds,
+        slaCalendar: slaHours ?? undefined,
       },
       { onSuccess: onCreated },
     )
@@ -211,11 +214,22 @@ function ReportFormFields({ intake, types, onCreated }: ReportFormFieldsProps) {
           <PriorityCards
             targets={targets}
             type={type}
+            slaHours={slaHours}
             workingHours={working.hours}
             value={priority}
             onChange={setPriority}
             isInvalid={submitted && missing.priority}
           />
+          {target && (
+            <SlaHoursField
+              variant="cards"
+              target={target}
+              type={type}
+              hours={intake.businessHours}
+              value={slaHours}
+              onChange={setSlaHours}
+            />
+          )}
 
           <FileDropZone
             label={t('attach.dropLabel')}

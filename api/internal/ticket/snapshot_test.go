@@ -3,6 +3,7 @@ package ticket
 import (
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -39,6 +40,67 @@ func TestEffectiveSLA(t *testing.T) {
 		}
 	}
 	if _, err := snap.Effective("P9", TypeIncident); !errors.Is(err, ErrNoTarget) {
+		t.Errorf("unknown priority: err = %v", err)
+	}
+}
+
+// The clock picked when the ticket was opened replaces the project's for every priority, and a day
+// becomes that clock's day.
+func TestChosenCalendar(t *testing.T) {
+	d := func(v int, u sla.Unit) sla.Duration { return sla.Duration{Value: v, Unit: u} }
+	target := func(p sla.Priority, first, resolve, deliver sla.Duration, k sla.CalendarKind) sla.ProjectTarget {
+		return sla.ProjectTarget{Priority: p, FirstResponse: first, Resolve: resolve, Deliver: deliver, Calendar: k}
+	}
+	project := sla.ProjectSLA{Targets: []sla.ProjectTarget{
+		target(sla.P1, d(15, sla.UnitMinutes), d(1, sla.UnitWorkingDays), d(2, sla.UnitDays), sla.CalendarAlways),
+		target(sla.P3, d(1, sla.UnitDays), d(2, sla.UnitWorkingDays), d(8, sla.UnitHours), sla.CalendarBusinessHours),
+	}}
+	const none = sla.CalendarKind("")
+	tests := []struct {
+		name       string
+		choose     sla.CalendarKind // when the ticket is opened as P3
+		p          sla.Priority     // the priority read
+		typ        Type
+		first      sla.Duration
+		resolution sla.Duration
+		calendar   sla.CalendarKind
+		chosen     bool
+	}{
+		{"no choice keeps the project's units", none, sla.P3, TypeIncident, d(1, sla.UnitDays), d(2, sla.UnitWorkingDays), sla.CalendarBusinessHours, false},
+		{"the default is no choice", sla.CalendarBusinessHours, sla.P3, TypeIncident, d(1, sla.UnitDays), d(2, sla.UnitWorkingDays), sla.CalendarBusinessHours, false},
+		{"the default follows the project to P1", sla.CalendarBusinessHours, sla.P1, TypeIncident, d(15, sla.UnitMinutes), d(1, sla.UnitWorkingDays), sla.CalendarAlways, false},
+		{"24 hours: working days become days", sla.CalendarAlways, sla.P3, TypeIncident, d(1, sla.UnitDays), d(2, sla.UnitDays), sla.CalendarAlways, true},
+		{"24 hours: hours stay hours", sla.CalendarAlways, sla.P3, TypeRequest, d(1, sla.UnitDays), d(8, sla.UnitHours), sla.CalendarAlways, true},
+		{"the choice stays on another priority", sla.CalendarAlways, sla.P1, TypeIncident, d(15, sla.UnitMinutes), d(1, sla.UnitDays), sla.CalendarAlways, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			snap := SLASnapshot{Version: SnapshotVersion, ProjectSLA: project}
+			if tt.choose != none {
+				if err := snap.Choose(tt.choose, sla.P3); err != nil {
+					t.Fatal(err)
+				}
+			}
+			got, err := snap.Effective(tt.p, tt.typ)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := EffectiveSLA{Priority: tt.p, FirstResponse: tt.first, Resolution: tt.resolution, Calendar: tt.calendar, CalendarChosen: tt.chosen}
+			if got != want {
+				t.Errorf("got %+v, want %+v", got, want)
+			}
+		})
+	}
+
+	// Working hours on a 24/7 priority: days become working days.
+	snap := SLASnapshot{ProjectSLA: project}
+	if err := snap.Choose(sla.CalendarBusinessHours, sla.P1); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := snap.Effective(sla.P1, TypeRequest); got.Resolution != d(2, sla.UnitWorkingDays) || got.Calendar != sla.CalendarBusinessHours {
+		t.Errorf("working hours on P1 = %+v", got)
+	}
+	if err := snap.Choose(sla.CalendarAlways, "P9"); !errors.Is(err, ErrNoTarget) {
 		t.Errorf("unknown priority: err = %v", err)
 	}
 }
@@ -80,5 +142,14 @@ func TestSnapshotJSON(t *testing.T) {
 	}
 	if back.ProjectName != snap.ProjectName || back.Targets[0] != snap.Targets[0] || back.ProjectSettings != snap.ProjectSettings {
 		t.Fatalf("round trip = %+v", back)
+	}
+
+	// A chosen clock is one more key; without one the JSON is as it always was.
+	if err := snap.Choose(sla.CalendarAlways, sla.P3); err != nil {
+		t.Fatal(err)
+	}
+	chosen := strings.Replace(golden, `"targets":`, `"chosenCalendar":"always","targets":`, 1)
+	if b, err := json.Marshal(snap); err != nil || string(b) != chosen {
+		t.Fatalf("JSON with a chosen clock:\n got %s\nwant %s (%v)", b, chosen, err)
 	}
 }

@@ -6,7 +6,7 @@ import { PROJECT_IDS, projectsApi } from '../../test/projectsApi'
 import { renderApp } from '../../test/renderApp'
 import { writeRichText } from '../../test/richText'
 import { PASSWORD, state, USERS } from '../../test/server'
-import { IDS } from '../../test/settingsApi'
+import { IDS, settings } from '../../test/settingsApi'
 import { TICKET_IDS, ticket, tickets } from '../../test/ticketsApi'
 
 const REQUESTER = USERS['hendra@kominfo-jambi.test'] ?? null
@@ -122,6 +122,73 @@ describe('report an issue', () => {
     await user.click(await screen.findByRole('option', { name: /VPN \/ remote access/ }))
     const p3 = screen.getByRole('radio', { name: /Standard/ }).closest('label') as HTMLElement
     expect(within(p3).getByText('Delivered within: 2 working days')).toBeInTheDocument()
+  })
+
+  it('lets the requester pick the hours the SLA counts, and explains the rule', async () => {
+    const user = userEvent.setup()
+    settings.hours = { ...settings.hours, opens: '07:00', closes: '15:00' }
+    renderApp('/portal/new')
+    await user.type(await screen.findByRole('textbox', { name: 'Subject' }), 'Printer offline')
+    expect(screen.queryByRole('radiogroup', { name: 'Which hours count toward the SLA?' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Which system\?/ }))
+    await user.click(await screen.findByRole('option', { name: /e-Office/ }))
+    await user.click(screen.getByRole('radio', { name: /Standard/ }))
+
+    // The project's clock for the priority is on, with the client's own hours in the rule.
+    const hours = screen.getByRole('radiogroup', { name: 'Which hours count toward the SLA?' })
+    expect(hours).toHaveAccessibleDescription("You can't change this after the ticket is created.")
+    const working = within(hours).getByRole('radio', { name: /Working hours/ })
+    expect(working).toBeChecked()
+    expect(working).toHaveAccessibleName(/Usual for P3.*Monday – Friday, 07:00 – 15:00 WIB. Nights, days off and holidays don't count./)
+    const p3 = screen.getByRole('radio', { name: /Standard/ }).closest('label') as HTMLElement
+    expect(within(p3).getByText('Fixed within: 2 working days')).toBeInTheDocument()
+
+    await user.click(within(hours).getByRole('radio', { name: /24 hours/ }))
+    expect(within(p3).getByText('Fixed within: 2 days')).toBeInTheDocument()
+    expect(within(p3).getByText('Handled 24/7')).toBeInTheDocument()
+    expect(screen.getByText(/First reply within 2 hours · fix target 2 days/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'How SLA hours are counted' }))
+    const tip = await screen.findByRole('dialog', { name: 'How SLA hours are counted' })
+    expect(tip).toHaveTextContent(/due Tuesday 15:00.*due Sunday 15:00.*Then your choice stays/)
+    await user.keyboard('{Escape}')
+
+    await writeRichText(user, screen.getByRole('textbox', { name: 'Details' }), 'Since this morning.')
+    await user.click(screen.getByRole('button', { name: 'Submit ticket' }))
+    await screen.findByRole('heading', { name: 'Ticket HD-24892 received' })
+    expect(lastRequest('POST', '/tickets')?.body).toMatchObject({ priority: 'P3', slaCalendar: 'always' })
+    await user.click(screen.getByRole('link', { name: 'View ticket' }))
+    expect(await screen.findByText('Runs 24/7, chosen when the ticket was created')).toBeInTheDocument()
+  })
+
+  it("follows the project's hours when they are left alone, whatever the priority", async () => {
+    const user = userEvent.setup()
+    renderApp('/portal/new')
+    await user.type(await screen.findByRole('textbox', { name: 'Subject' }), 'Printer offline')
+    await user.click(screen.getByRole('button', { name: /Which system\?/ }))
+    await user.click(await screen.findByRole('option', { name: /e-Office/ }))
+    await user.click(screen.getByRole('radio', { name: /Standard/ }))
+    await user.click(screen.getByRole('radio', { name: /Critical/ }))
+    expect(screen.getByRole('radio', { name: /24 hours.*Usual for P1/ })).toBeChecked()
+    await writeRichText(user, screen.getByRole('textbox', { name: 'Details' }), 'Since this morning.')
+    await user.click(screen.getByRole('button', { name: 'Submit ticket' }))
+    await screen.findByRole('heading', { name: 'Ticket HD-24892 received' })
+    expect(lastRequest('POST', '/tickets')?.body).not.toHaveProperty('slaCalendar')
+  })
+
+  it('says which target still counts working days on a 24/7 priority', async () => {
+    const user = userEvent.setup()
+    const project = projectsApi.projects.find((p) => p.id === PROJECT_IDS.email)
+    if (!project) throw new Error('no fixture')
+    project.sla = {
+      ...project.sla,
+      targets: project.sla.targets.map((x) => (x.priority === 'P1' ? { ...x, resolve: { value: 1, unit: 'wd' } } : x)),
+    }
+    renderApp('/portal/new')
+    await user.click(await screen.findByRole('button', { name: /Which system\?/ }))
+    await user.click(await screen.findByRole('option', { name: /Email/ }))
+    await user.click(screen.getByRole('radio', { name: /Critical/ }))
+    expect(screen.getByText('The 1 working day target counts working days only.')).toBeInTheDocument()
   })
 
   it('needs every field before sending anything', async () => {

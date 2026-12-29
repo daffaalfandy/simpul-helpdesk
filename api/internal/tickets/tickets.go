@@ -55,6 +55,7 @@ const (
 	dataRefID         = "id"
 	dataRefName       = "name"
 	dataWatcher       = "watcher_id"
+	dataSLACalendar   = "sla_calendar"
 )
 
 // Field limits, matching the database CHECK constraints.
@@ -110,6 +111,7 @@ type Ticket struct {
 	LoggedByStaff     bool // an agent logged it on the requester's behalf
 	Attachments       []Attachment
 	SLA               ticket.EffectiveSLA
+	Hours             sla.Hours  // the client's working hours, which working time counts in
 	SLAClocks         *SLAClocks // nil until the SLA engine has run for the ticket
 	SLATargets        []sla.ProjectTarget
 	FirstResponseAt   *time.Time

@@ -156,7 +156,10 @@ export function TicketProperties({ ticket, onResolveGuard }: TicketPropertiesPro
             setPriority.mutate({ priority: pendingPriority, reason }, { onSuccess: () => setPendingPriority(null) })
           }
         >
-          {t('ticket.priorityChange.body')}
+          <span className="flex flex-col gap-2">
+            <span>{t('ticket.priorityChange.body')}</span>
+            {ticket.sla.calendarChosen && <span>{t(`ticket.priorityChange.hoursStay.${ticket.sla.calendar}`)}</span>}
+          </span>
         </ConfirmDialog>
       )}
     </Card>
