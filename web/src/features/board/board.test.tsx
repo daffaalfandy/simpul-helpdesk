@@ -274,6 +274,7 @@ describe('board', () => {
     expect(within(dialog).getByText("You can't change this after the ticket is created.")).toBeInTheDocument()
     await user.click(hours)
     await user.click(await screen.findByRole('option', { name: /24 hours/ }))
+    expect(within(dialog).getByText('Time counts around the clock, including nights, weekends and holidays.')).toBeInTheDocument()
     await user.type(within(dialog).getByRole('textbox', { name: 'Subject' }), 'Called about e-Office')
     await writeRichText(user, within(dialog).getByRole('textbox', { name: 'Details' }), 'Login fails.')
     await user.click(within(dialog).getByRole('button', { name: 'Create ticket' }))

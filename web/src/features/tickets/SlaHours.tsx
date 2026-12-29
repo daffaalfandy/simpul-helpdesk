@@ -49,6 +49,8 @@ export function SlaHoursField({ target, type, hours, value, onChange, variant }:
   }))
   const pick = (k: SlaCalendar) => onChange(k === target.calendar ? null : k)
   const notes = [
+    // The cards show both rules; a closed dropdown shows neither, so the chosen one goes below it.
+    ...options.filter((o) => variant === 'dropdown' && o.id === selected).map((o) => o.rule),
     t('slaHours.fixed'),
     ...targetsInOtherDays(targetFor(target, type, value)).map((d) =>
       t(d.unit === 'wd' ? 'slaHours.otherDays.wd' : 'slaHours.otherDays.d', { target: formatTarget(t, d) }),
