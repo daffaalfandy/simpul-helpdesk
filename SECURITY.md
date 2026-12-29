@@ -6,8 +6,8 @@ Security fixes go into the latest release.
 
 | Version | Supported |
 |---|---|
-| 1.1.x | Yes |
-| 1.0.x | No, update to 1.1 |
+| 2.0.x | Yes |
+| 1.1.x and earlier | No. 2.0 needs a new, empty database |
 
 ## Report a vulnerability
 

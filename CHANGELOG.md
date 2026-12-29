@@ -4,6 +4,8 @@ All notable changes to SimDesk are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-29
+
 **This version needs a new, empty database.** Databases made by 1.1.0 or earlier can't be updated: `simdesk migrate up` would report success and leave the old rules in place.
 
 ### Added
@@ -11,7 +13,7 @@ All notable changes to SimDesk are listed here. The format follows [Keep a Chang
 - Clients can close a ticket in the portal at any step, with a confirmation first. A closed ticket is final: nobody can reopen, change or reply to it. The support team and the client's other people on the ticket are notified.
 - Bahasa Indonesia, next to English, for the app, emails and exports. Each person picks a language in the account menu or on the sign-in page. Settings › General sets the default for everyone else, invitations and emails to a client's contact person; it starts as Bahasa Indonesia.
 - A fifth priority level. Priorities now run from P0 (most urgent) to P4: the old P1 is P0, P2 is P1, P3 is P2 and P4 is P3. The new P4 is for cosmetic issues, with 1 working day to respond and 10 to fix by default. AI clients using the MCP server set priorities with the new codes.
-- Anyone on a ticket, client or support team, can put its SLA on hold and resume it. A hold stops the first response and resolution clocks until someone resumes them or the ticket is resolved. Staff give a reason, which the client sees. The other side is notified.
+- Anyone on a ticket, client or support team, can put its SLA on hold and resume it. A hold stops the first response and resolution clocks until someone resumes them or the ticket is done or closed. Staff give a reason, which the client sees. The other side is notified.
 - A client can have working hours of its own (Settings › Clients). Its SLA times, test deadlines and reopen window follow them. Without its own hours a client follows the organisation's, as before.
 - Whoever creates a ticket picks the hours its SLA counts: working hours or 24 hours. The project's usual clock is preselected, and the choice can't be changed after the ticket is created. On 24 hours, a target of 2 working days becomes 2 full days.
 - Clients see an activity log on their tickets in the portal, without the team's internal work.
@@ -78,6 +80,7 @@ First release.
 - Settings: organization name, logo, ticket prefix and time zone; members and roles with emailed invites; requesters invited on each client.
 - One binary with the web app built in, plus PostgreSQL 18. Fonts and assets are self-hosted.
 
-[Unreleased]: https://github.com/daffaalfandy/simpul-helpdesk/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/daffaalfandy/simpul-helpdesk/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/daffaalfandy/simpul-helpdesk/compare/v1.1.0...v2.0.0
 [1.1.0]: https://github.com/daffaalfandy/simpul-helpdesk/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/daffaalfandy/simpul-helpdesk/releases/tag/v1.0.0

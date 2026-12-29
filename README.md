@@ -110,7 +110,7 @@ To load a year's Indonesian holidays into the business-hours calendar: `simdesk 
 
 **To update:** back up the database and `STORAGE_DIR`, build again, replace the binary, run `simdesk migrate up` and restart `simdesk serve --worker`.
 
-**Updating from 1.1 or earlier:** the unreleased version after 1.1 needs a new, empty database. Its priorities and database schema changed in a way `simdesk migrate up` can't apply to an existing one.
+**Updating from 1.1 or earlier to 2.0:** 2.0 needs a new, empty database. Its priorities and database schema changed in a way `simdesk migrate up` can't apply to an existing one.
 
 **Updating from 1.0 to 1.1:**
 - SimDesk now refuses to start in production with `COOKIE_SECURE=false`, an `APP_URL` without `https://`, or a database on another machine that may be reached without TLS. Check these before you restart.
