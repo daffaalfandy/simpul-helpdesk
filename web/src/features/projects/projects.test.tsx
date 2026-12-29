@@ -52,7 +52,7 @@ describe('projects', () => {
     expect(p3).toHaveTextContent('2 working days')
     expect(card).toHaveTextContent('Waiting on client, In UAT')
     expect(card).toHaveTextContent('50% of the time used')
-    expect(card).toHaveTextContent('Supervisor, Client PIC (P1)')
+    expect(card).toHaveTextContent('Supervisor, Client PIC (P0)')
   })
 
   it('edits the SLA, blocks a first response longer than the fix time, and saves', async () => {

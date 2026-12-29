@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 
-	"github.com/daffaalfandy/simpul-helpdesk/api/internal/apperr"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/auth"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/httpapi/gen"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/report"
@@ -16,24 +15,15 @@ func (s *server) GetSlaReport(ctx context.Context, req gen.GetSlaReportRequestOb
 	if err != nil {
 		return nil, err
 	}
-	months, err := reportMonths(req.Params.From, req.Params.To)
-	if err != nil {
-		return nil, err
-	}
-	r, err := s.reports.SLA(ctx, p.OrganizationID, months)
+	r, err := s.reports.SLA(ctx, p.OrganizationID, reportDays(req.Params.From, req.Params.To))
 	if err != nil {
 		return nil, err
 	}
 	out := gen.GetSlaReport200JSONResponse{
-		From: r.Range.From.String(), To: r.Range.To.String(), ToDate: r.ToDate,
-		CurrentMonth: r.Current.String(), OldestMonth: r.Oldest.String(),
+		From: apiDate(r.Range.From), To: apiDate(r.Range.To), OldestDay: apiDate(r.Oldest), ToDate: r.ToDate,
 		TargetPercent: report.TargetPercent, Totals: apiSlaFigures(r.Totals),
 		ProjectsWithTickets: r.ProjectsWithTickets, ProjectsBelowTarget: r.ProjectsBelowTarget,
 		Projects: make([]gen.SlaReportProject, len(r.Projects)),
-	}
-	if r.First != nil {
-		first := r.First.String()
-		out.FirstMonth = &first
 	}
 	if r.WaitingPause != nil {
 		wp := gen.SlaWaitingPause(*r.WaitingPause)
@@ -53,11 +43,11 @@ func (s *server) ExportSlaReportExcel(ctx context.Context, req gen.ExportSlaRepo
 	if err != nil {
 		return nil, err
 	}
-	months, err := reportMonths(req.Params.From, req.Params.To)
+	l, err := s.auth.Language(ctx, p)
 	if err != nil {
 		return nil, err
 	}
-	f, err := s.reports.Excel(ctx, p.OrganizationID, months)
+	f, err := s.reports.Excel(ctx, l, p.OrganizationID, reportDays(req.Params.From, req.Params.To))
 	if err != nil {
 		return nil, err
 	}
@@ -75,11 +65,11 @@ func (s *server) ExportSlaProjectPdf(ctx context.Context, req gen.ExportSlaProje
 	if err != nil {
 		return nil, err
 	}
-	months, err := reportMonths(req.Params.From, req.Params.To)
+	l, err := s.auth.Language(ctx, p)
 	if err != nil {
 		return nil, err
 	}
-	f, err := s.reports.ProjectPDF(ctx, p.OrganizationID, req.ProjectId, months)
+	f, err := s.reports.ProjectPDF(ctx, l, p.OrganizationID, req.ProjectId, reportDays(req.Params.From, req.Params.To))
 	if err != nil {
 		return nil, err
 	}
@@ -92,28 +82,9 @@ func (s *server) ExportSlaProjectPdf(ctx context.Context, req gen.ExportSlaProje
 	}, nil
 }
 
-// reportMonths reads the optional from and to months; the spec's pattern has already checked them.
-func reportMonths(from *gen.ReportFrom, to *gen.ReportTo) (reports.Months, error) {
-	var out reports.Months
-	var err error
-	if out.From, err = optionalMonth(from); err != nil {
-		return reports.Months{}, err
-	}
-	if out.To, err = optionalMonth(to); err != nil {
-		return reports.Months{}, err
-	}
-	return out, nil
-}
-
-func optionalMonth(param *string) (*report.Month, error) {
-	if param == nil {
-		return nil, nil
-	}
-	m, err := report.ParseMonth(*param)
-	if err != nil {
-		return nil, apperr.InvalidRequest(err.Error())
-	}
-	return &m, nil
+// reportDays are the days asked for; the spec's date format has already checked them.
+func reportDays(from *gen.ReportFrom, to *gen.ReportTo) reports.Days {
+	return reports.Days{From: domainDatePtr(from), To: domainDatePtr(to)}
 }
 
 func apiSlaFigures(f report.Figures) gen.SlaFigures {

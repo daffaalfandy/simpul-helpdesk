@@ -17,7 +17,7 @@ CREATE TRIGGER sla_plans_updated_at BEFORE UPDATE ON sla_plans
 -- Minutes are working minutes when calendar = 'business_hours', wall minutes when 'always'.
 CREATE TABLE sla_targets (
   plan_id                uuid NOT NULL REFERENCES sla_plans (id) ON DELETE CASCADE,
-  priority               text NOT NULL CHECK (priority IN ('P1', 'P2', 'P3', 'P4')),
+  priority               text NOT NULL CHECK (priority IN ('P0', 'P1', 'P2', 'P3', 'P4')),
   first_response_minutes integer NOT NULL CHECK (first_response_minutes > 0),
   resolve_minutes        integer NOT NULL CHECK (resolve_minutes > 0),
   deliver_minutes        integer NOT NULL CHECK (deliver_minutes > 0),
@@ -56,9 +56,9 @@ BEGIN
   ELSE
     plan := OLD.plan_id;
   END IF;
-  -- 4 = one target per priority, P1 to P4, for as long as the plan exists.
+  -- 5 = one target per priority, P0 to P4, for as long as the plan exists.
   IF EXISTS (SELECT 1 FROM sla_plans WHERE id = plan)
-     AND (SELECT count(*) FROM sla_targets WHERE plan_id = plan) <> 4 THEN
+     AND (SELECT count(*) FROM sla_targets WHERE plan_id = plan) <> 5 THEN
     RAISE EXCEPTION 'an SLA plan needs a target for every priority'
       USING ERRCODE = 'check_violation', CONSTRAINT = 'sla_plan_targets_complete';
   END IF;
@@ -78,10 +78,11 @@ INSERT INTO sla_targets (plan_id, priority, first_response_minutes, resolve_minu
                          deliver_from_catalog, calendar)
 SELECT p.id, t.priority, t.first_response, t.resolve, t.deliver, t.from_catalog, t.calendar
 FROM sla_plans p,
-     (VALUES ('P1',  15,  240,  240, false, 'always'),
-             ('P2',  30,  480,  540, false, 'business_hours'),
-             ('P3', 120, 1080, 1080, true,  'business_hours'),
-             ('P4', 240, 2700, 2700, false, 'business_hours'))
+     (VALUES ('P0',  15,  240,  240, false, 'always'),
+             ('P1',  30,  480,  540, false, 'business_hours'),
+             ('P2', 120, 1080, 1080, true,  'business_hours'),
+             ('P3', 240, 2700, 2700, false, 'business_hours'),
+             ('P4', 540, 5400, 5400, false, 'business_hours'))
        AS t (priority, first_response, resolve, deliver, from_catalog, calendar)
 WHERE p.is_default;
 

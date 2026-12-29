@@ -3,6 +3,9 @@ import type { Weekday } from '../api/client'
 /** Weekdays in display order (Monday first). */
 export const WEEK: readonly Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 
+/** Where calendars start the week, in every language: id-ID would start on Sunday. */
+export const FIRST_DAY_OF_WEEK: Weekday = 'mon'
+
 /** Splits days into runs of consecutive days in display order: [mon..fri] → [[mon, fri]]. */
 export function weekdayRuns(days: readonly Weekday[]): Array<{ first: Weekday; last: Weekday }> {
   const runs: Array<{ first: Weekday; last: Weekday }> = []

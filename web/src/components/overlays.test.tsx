@@ -7,8 +7,8 @@ import { ConfirmDialog } from './Dialog'
 import { Dropdown } from './Dropdown'
 
 const OPTIONS = [
-  { id: 'standard', label: 'Standard', description: 'P1 24/7' },
-  { id: 'gold', label: 'Gold', description: 'P1, P2 24/7' },
+  { id: 'standard', label: 'Standard', description: 'P0 24/7' },
+  { id: 'gold', label: 'Gold', description: 'P0, P1 24/7' },
 ]
 
 function Controlled({ onChange }: { onChange: (v: string) => void }) {
@@ -35,7 +35,7 @@ describe('Dropdown', () => {
     expect(trigger).toHaveAttribute('aria-haspopup', 'listbox')
     expect(trigger).toHaveTextContent('Standard')
     // The trigger shows the chosen label only; descriptions belong to the open list.
-    expect(trigger).not.toHaveTextContent('P1 24/7')
+    expect(trigger).not.toHaveTextContent('P0 24/7')
 
     trigger.focus()
     await user.keyboard('{ArrowDown}')

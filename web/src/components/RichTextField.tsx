@@ -40,7 +40,7 @@ import {
 } from 'react-aria-components'
 import { useTranslation } from 'react-i18next'
 
-import { DATE_LOCALE } from '../i18n/locale'
+import { numberFormat } from '../i18n/locale'
 import { ATTACHMENT_SCHEME, isAttachmentSrc } from '../lib/inlineImages'
 import { LINK_PROTOCOLS, normalizeHref } from '../lib/links'
 import { cx, runeLength } from '../lib/text'
@@ -328,7 +328,7 @@ export function RichTextField({
 
   const tooLong = maxLength !== undefined && runeLength(value) > maxLength
   const invalid = Boolean(isInvalid || tooLong)
-  const error = tooLong ? t('editor.tooLong', { max: maxLength?.toLocaleString(DATE_LOCALE) }) : isInvalid ? errorMessage : undefined
+  const error = tooLong ? t('editor.tooLong', { max: maxLength && numberFormat({}).format(maxLength) }) : isInvalid ? errorMessage : undefined
 
   // Attributes that change with the field's state go straight onto the editable element: passing
   // them through editor.setOptions would re-apply the view state while keys may still be in flight.

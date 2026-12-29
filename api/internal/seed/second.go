@@ -11,6 +11,7 @@ import (
 
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/auth"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/db"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/lang"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/organization"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/sla"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/store"
@@ -58,7 +59,7 @@ var secondProjects = []project{
 // secondTickets number on from the first vendor's demo tickets: numbers are install-wide.
 var secondTickets = []demoTicket{
 	{
-		number: 24893, typ: ticket.TypeIncident, priority: sla.P2, channel: ticket.ChannelPortal,
+		number: 24893, typ: ticket.TypeIncident, priority: sla.P1, channel: ticket.ChannelPortal,
 		client: clientMakassar, requester: emailNur, creator: emailNur, what: projectSIMPUS,
 		subject:     "Patient queue screen frozen at Puskesmas Batua",
 		description: "The waiting-room screen has shown the same queue number since 09:00. Registration still works.",
@@ -71,7 +72,7 @@ var secondTickets = []demoTicket{
 		},
 	},
 	{
-		number: 24895, typ: ticket.TypeIncident, priority: sla.P3, channel: ticket.ChannelEmail,
+		number: 24895, typ: ticket.TypeIncident, priority: sla.P2, channel: ticket.ChannelEmail,
 		client: clientMakassar, requester: emailNur, creator: emailPutu, what: projectSIMPUS,
 		subject:     "Monthly visit report misses two health centres",
 		description: "Bu Nur emailed: October's visit report has no rows for Puskesmas Kassi-Kassi and Puskesmas Tamalate.",
@@ -85,7 +86,7 @@ var secondTickets = []demoTicket{
 		},
 	},
 	{
-		number: 24897, typ: ticket.TypeIncident, priority: sla.P4, channel: ticket.ChannelPortal,
+		number: 24897, typ: ticket.TypeIncident, priority: sla.P3, channel: ticket.ChannelPortal,
 		client: clientMakassar, requester: emailNur, creator: emailNur, what: projectSIMPUS,
 		subject:     "Lab results print without the clinic's logo",
 		description: "Since the last update, printed lab results have an empty box where the clinic's logo was.",
@@ -144,5 +145,5 @@ func secondOrganization(ctx context.Context, tx store.Tx) (uuid.UUID, error) {
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return uuid.Nil, err
 	}
-	return organization.CreateTx(ctx, tx, organization.Input{Name: SecondOrgName, TicketPrefix: secondOrgPrefix, Timezone: secondOrgTimezone})
+	return organization.CreateTx(ctx, tx, organization.Input{Name: SecondOrgName, TicketPrefix: secondOrgPrefix, Timezone: secondOrgTimezone, DefaultLanguage: lang.Default})
 }

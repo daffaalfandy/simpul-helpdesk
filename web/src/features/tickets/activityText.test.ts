@@ -7,7 +7,7 @@ import { activityText } from './labels'
 
 const t = i18n.t.bind(i18n)
 const level = (name: string) => ({ name, description: '' })
-const names = { P1: level('Critical'), P2: level('High'), P3: level('Standard'), P4: level('Low') } as PriorityNames
+const names = { P0: level('Critical'), P1: level('High'), P2: level('Standard'), P3: level('Low') } as PriorityNames
 
 function entry(over: Partial<TicketActivity>): TicketActivity {
   return {

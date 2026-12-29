@@ -1,4 +1,4 @@
-// Package reports serves the SLA report over a range of months (HANDOFF §10) and its Excel and
+// Package reports serves the SLA report over a range of days (HANDOFF §10) and its Excel and
 // PDF exports.
 // The rules live in the pure internal/report package; this package loads the rows.
 package reports
@@ -14,7 +14,10 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/apperr"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/calendar"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/db"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/lang"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/priorities"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/report"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/sla"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/store"
@@ -29,19 +32,16 @@ type Service struct {
 
 func NewService(st *store.Store) *Service { return &Service{store: st, now: time.Now} }
 
-// Months are the months asked for; a nil end is the current month.
-type Months struct {
-	From, To *report.Month
+// Days are the first and last day asked for; without either, the report covers the current month.
+type Days struct {
+	From, To *calendar.Date
 }
 
-// Period is the report's months placed in the organisation's time zone.
+// Period is the report's days placed in the organisation's time zone.
 type Period struct {
-	Range   report.MonthRange
-	Current report.Month // this month, organisation time
-	Oldest  report.Month // the earliest month the report shows
-	// First is the month of the first ticket ever; nil without tickets.
-	First      *report.Month
-	ToDate     bool // the range reaches the current month, which hasn't ended yet
+	Range      report.DayRange
+	Oldest     calendar.Date // the earliest day the report shows
+	ToDate     bool          // the range reaches today, which hasn't ended yet
 	Start, End time.Time
 	Location   *time.Location
 }
@@ -54,10 +54,10 @@ type SLA struct {
 	WaitingPause *report.WaitingPause
 }
 
-// SLA returns the organization's report over the months asked for.
-func (s *Service) SLA(ctx context.Context, orgID uuid.UUID, months Months) (SLA, error) {
+// SLA returns the organization's report over the days asked for.
+func (s *Service) SLA(ctx context.Context, orgID uuid.UUID, days Days) (SLA, error) {
 	q := s.store.Q()
-	p, err := s.period(ctx, q, orgID, months)
+	p, err := s.period(ctx, q, orgID, days)
 	if err != nil {
 		return SLA{}, err
 	}
@@ -77,49 +77,40 @@ func (s *Service) SLA(ctx context.Context, orgID uuid.UUID, months Months) (SLA,
 	return out, nil
 }
 
-// period places the months asked for in the organization's time zone. A month that hasn't
-// started, one before report.Oldest, or an end before the start is refused.
-func (s *Service) period(ctx context.Context, q *db.Queries, orgID uuid.UUID, months Months) (Period, error) {
+// period places the days asked for in the organization's time zone. A range that starts in the
+// future or before report.Oldest, ends before it starts, or names only one end is refused.
+func (s *Service) period(ctx context.Context, q *db.Queries, orgID uuid.UUID, days Days) (Period, error) {
 	loc, err := sla.Location(ctx, q, orgID)
 	if err != nil {
 		return Period{}, err
 	}
-	current := report.MonthOf(s.now(), loc)
-	r := report.SingleMonth(current)
-	if months.From != nil {
-		r.From = *months.From
+	today := calendar.DateOf(s.now().In(loc))
+	r := report.ThisMonth(today)
+	switch {
+	case days.From != nil && days.To != nil:
+		r = report.DayRange{From: *days.From, To: *days.To}
+	case days.From != nil || days.To != nil:
+		return Period{}, apperr.Invalid(apperr.CodeInvalidDateRange, "Choose both a start and an end date", "")
 	}
-	if months.To != nil {
-		r.To = *months.To
-	}
-	oldest := report.Oldest(current)
-	if err := r.Validate(current); err != nil {
+	oldest := report.Oldest(today)
+	if err := r.Validate(today); err != nil {
 		return Period{}, rangeError(err, oldest)
 	}
-	p := Period{Range: r, Current: current, Oldest: oldest, ToDate: r.To == current, Location: loc}
+	p := Period{Range: r, Oldest: oldest, ToDate: r.ToDate(today), Location: loc}
 	p.Start, p.End = r.Bounds(loc)
-	first, err := q.GetFirstTicketCreatedAt(ctx, orgID)
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-	case err != nil:
-		return Period{}, err
-	default:
-		fm := report.MonthOf(first, loc)
-		p.First = &fm
-	}
 	return p, nil
 }
 
-// rangeError is the API error for a range report.MonthRange.Validate refused.
-func rangeError(err error, oldest report.Month) error {
+// rangeError is the API error for a range report.DayRange.Validate refused.
+func rangeError(err error, oldest calendar.Date) error {
 	switch {
-	case errors.Is(err, report.ErrMonthInFuture):
-		return apperr.Invalid(apperr.CodeMonthInFuture, "This month hasn't started yet", "")
-	case errors.Is(err, report.ErrMonthTooOld):
-		return apperr.Invalid(apperr.CodeMonthOutOfRange, "This month is too far back",
+	case errors.Is(err, report.ErrDayInFuture):
+		return apperr.Invalid(apperr.CodeDateInFuture, "These dates are in the future", "")
+	case errors.Is(err, report.ErrDayTooOld):
+		return apperr.Invalid(apperr.CodeDateOutOfRange, "These dates are too far back",
 			fmt.Sprintf("The report goes back to %s.", oldest))
-	case errors.Is(err, report.ErrMonthsReversed):
-		return apperr.Invalid(apperr.CodeInvalidMonthRange, "The end month is before the start month", "")
+	case errors.Is(err, report.ErrDaysReversed):
+		return apperr.Invalid(apperr.CodeInvalidDateRange, "The end date is before the start date", "")
 	}
 	return err
 }
@@ -174,6 +165,7 @@ func reportTicket(r db.ListReportTicketsRow) report.Ticket {
 	t := report.Ticket{
 		ProjectID: r.ProjectID, Priority: sla.Priority(r.Priority),
 		Type: ticket.Type(r.Type), Channel: ticket.Channel(r.Channel),
+		State:                 report.StateOf(ticket.Status(r.Status), r.SlaHeldSince != nil),
 		FirstResponseBreached: r.FirstResponseBreachedAt != nil, ResolutionBreached: r.ResolutionBreachedAt != nil,
 		PausesWhileWaiting: r.PausesWhileWaiting,
 	}
@@ -197,16 +189,17 @@ type Export struct {
 // exportData is everything a file shows.
 type exportData struct {
 	Period
+	Lang      lang.Language // the reader's
 	Org       db.GetOrganizationRow
 	Generated time.Time
 	Projects  []db.ListReportProjectsRow
 	Rows      []db.ListReportTicketsRow
 }
 
-// Excel returns the range for every project: a Summary sheet and a Tickets sheet.
-func (s *Service) Excel(ctx context.Context, orgID uuid.UUID, months Months) (Export, error) {
+// Excel returns the range for every project, written in l: a Summary sheet and a Tickets sheet.
+func (s *Service) Excel(ctx context.Context, l lang.Language, orgID uuid.UUID, days Days) (Export, error) {
 	q := s.store.Q()
-	d, err := s.exportData(ctx, q, orgID, months)
+	d, err := s.exportData(ctx, q, l, orgID, days)
 	if err != nil {
 		return Export{}, err
 	}
@@ -219,8 +212,8 @@ func (s *Service) Excel(ctx context.Context, orgID uuid.UUID, months Months) (Ex
 	return buildExcel(d)
 }
 
-func (s *Service) exportData(ctx context.Context, q *db.Queries, orgID uuid.UUID, months Months) (exportData, error) {
-	p, err := s.period(ctx, q, orgID, months)
+func (s *Service) exportData(ctx context.Context, q *db.Queries, l lang.Language, orgID uuid.UUID, days Days) (exportData, error) {
+	p, err := s.period(ctx, q, orgID, days)
 	if err != nil {
 		return exportData{}, err
 	}
@@ -228,14 +221,14 @@ func (s *Service) exportData(ctx context.Context, q *db.Queries, orgID uuid.UUID
 	if err != nil {
 		return exportData{}, err
 	}
-	return exportData{Period: p, Org: org, Generated: s.now()}, nil
+	return exportData{Period: p, Lang: l, Org: org, Generated: s.now()}, nil
 }
 
-// ProjectPDF returns one project's range, to send to its client: the figures, a row per
-// priority and every ticket. It never shows another project's numbers.
-func (s *Service) ProjectPDF(ctx context.Context, orgID, projectID uuid.UUID, months Months) (Export, error) {
+// ProjectPDF returns one project's range, written in l, to send to its client: every ticket, then
+// the summary and the SLA evaluation. It never shows another project's numbers.
+func (s *Service) ProjectPDF(ctx context.Context, l lang.Language, orgID, projectID uuid.UUID, days Days) (Export, error) {
 	q := s.store.Q()
-	d, err := s.exportData(ctx, q, orgID, months)
+	d, err := s.exportData(ctx, q, l, orgID, days)
 	if err != nil {
 		return Export{}, err
 	}
@@ -254,8 +247,9 @@ func (s *Service) ProjectPDF(ctx context.Context, orgID, projectID uuid.UUID, mo
 		return Export{}, err
 	}
 	names := make(map[sla.Priority]string, len(levels))
-	for _, l := range levels {
-		names[sla.Priority(l.Code)] = l.Name
+	for _, level := range levels {
+		code := sla.Priority(level.Code)
+		names[code] = priorities.Name(l, code, level.Name)
 	}
 	return buildPDF(d, db.ListReportProjectsRow(project), names)
 }

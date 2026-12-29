@@ -36,7 +36,7 @@ func TestSLAHoursChosenAtCreation(t *testing.T) {
 		t.Errorf("24-hour clocks = %+v", c)
 	}
 	raised := decode[gen.Ticket](t, te.supervisor.do(http.MethodPut, "/tickets/"+around.Key+"/priority",
-		gen.TicketPriorityInput{Priority: gen.PriorityP2, Reason: "Whole team"}), http.StatusOK)
+		gen.TicketPriorityInput{Priority: gen.PriorityP1, Reason: "Whole team"}), http.StatusOK)
 	if raised.Sla.Calendar != gen.SlaCalendarAlways || !raised.Sla.CalendarChosen {
 		t.Errorf("after a priority change = %+v", raised.Sla)
 	}

@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw'
 
 import type { DodConfig, PriorityLevel, Project, ProjectCreate, ProjectDodInput, ProjectSla, ProjectTarget, ProjectUpdate } from '../api/client'
+import { PRIORITIES } from '../lib/priorities'
 import { IDS } from './settingsApi'
 
 const API = '*/api/v1'
@@ -12,10 +13,11 @@ export const PROJECT_IDS = {
 } as const
 
 export const defaultTargets: ProjectTarget[] = [
-  { priority: 'P1', firstResponse: { value: 15, unit: 'min' }, resolve: { value: 4, unit: 'h' }, deliver: { value: 4, unit: 'h' }, calendar: 'always' },
-  { priority: 'P2', firstResponse: { value: 30, unit: 'min' }, resolve: { value: 8, unit: 'h' }, deliver: { value: 1, unit: 'wd' }, calendar: 'business_hours' },
-  { priority: 'P3', firstResponse: { value: 2, unit: 'h' }, resolve: { value: 2, unit: 'wd' }, deliver: { value: 2, unit: 'wd' }, calendar: 'business_hours' },
-  { priority: 'P4', firstResponse: { value: 4, unit: 'h' }, resolve: { value: 5, unit: 'wd' }, deliver: { value: 5, unit: 'wd' }, calendar: 'business_hours' },
+  { priority: 'P0', firstResponse: { value: 15, unit: 'min' }, resolve: { value: 4, unit: 'h' }, deliver: { value: 4, unit: 'h' }, calendar: 'always' },
+  { priority: 'P1', firstResponse: { value: 30, unit: 'min' }, resolve: { value: 8, unit: 'h' }, deliver: { value: 1, unit: 'wd' }, calendar: 'business_hours' },
+  { priority: 'P2', firstResponse: { value: 2, unit: 'h' }, resolve: { value: 2, unit: 'wd' }, deliver: { value: 2, unit: 'wd' }, calendar: 'business_hours' },
+  { priority: 'P3', firstResponse: { value: 4, unit: 'h' }, resolve: { value: 5, unit: 'wd' }, deliver: { value: 5, unit: 'wd' }, calendar: 'business_hours' },
+  { priority: 'P4', firstResponse: { value: 1, unit: 'wd' }, resolve: { value: 10, unit: 'wd' }, deliver: { value: 10, unit: 'wd' }, calendar: 'business_hours' },
 ]
 
 export const defaultSla: ProjectSla = {
@@ -24,14 +26,14 @@ export const defaultSla: ProjectSla = {
   pauseOnUat: true,
   atRiskPercent: 75,
   notifySupervisorOnBreach: true,
-  notifyPicOnP1Breach: false,
+  notifyPicOnP0Breach: false,
 }
 
 const fastSla: ProjectSla = {
   ...defaultSla,
-  targets: defaultTargets.map((t) => (t.priority === 'P1' ? { ...t, resolve: { value: 2, unit: 'h' }, deliver: { value: 2, unit: 'h' } } : t)),
+  targets: defaultTargets.map((t) => (t.priority === 'P0' ? { ...t, resolve: { value: 2, unit: 'h' }, deliver: { value: 2, unit: 'h' } } : t)),
   atRiskPercent: 50,
-  notifyPicOnP1Breach: true,
+  notifyPicOnP0Breach: true,
 }
 
 /** No conditions: an agent resolves each ticket by hand. */
@@ -53,10 +55,8 @@ const BATAM = { id: IDS.batam, name: 'BPKAD Kota Batam' }
 
 function fixtures() {
   const levels: PriorityLevel[] = [
-    { code: 'P1', name: 'Critical', description: 'A public service or the whole office is down' },
-    { code: 'P2', name: 'High', description: 'A team or department cannot work' },
-    { code: 'P3', name: 'Standard', description: 'One person is slowed down, with a workaround' },
-    { code: 'P4', name: 'Low', description: 'Minor issue or question, no rush' },
+    // Null is the built-in wording, as a new organization starts with.
+    ...PRIORITIES.map((code) => ({ code, name: null, description: null })),
   ]
   const projects: Project[] = [
     {

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { POPOVER_OFFSET_PX } from '../lib/constants'
 import { currentMonthRange, isSameRange, lastMonthRange, type DateRange } from '../lib/dateRange'
 import { formatDateRange } from '../lib/dates'
+import { FIRST_DAY_OF_WEEK } from '../lib/weekdays'
 import { Button } from './Button'
 import { CalendarHeader, CalendarMonthGrid } from './CalendarParts'
 import { calendarPopover } from './fieldStyles'
@@ -20,6 +21,9 @@ type DateRangeFilterProps = {
   timeZone: string
   /** What the range limits on this page. */
   description: string
+  /** The first and last day to offer, when the page has limits. */
+  min?: string
+  max?: string
   onChange: (range: DateRange) => void
 }
 
@@ -29,7 +33,7 @@ type DateRangeFilterProps = {
  * without a change and focus returns to the pill. The pill looks on while the range isn't this
  * month, the default.
  */
-export function DateRangeFilter({ value, timeZone, description, onChange }: DateRangeFilterProps) {
+export function DateRangeFilter({ value, timeZone, description, min, max, onChange }: DateRangeFilterProps) {
   const { t } = useTranslation()
   const [isOpen, setOpen] = useState(false)
   const descriptionId = useId()
@@ -67,6 +71,9 @@ export function DateRangeFilter({ value, timeZone, description, onChange }: Date
           <RangeCalendar
             aria-label={t('dateRange.title')}
             autoFocus
+            firstDayOfWeek={FIRST_DAY_OF_WEEK}
+            minValue={min ? parseDate(min) : undefined}
+            maxValue={max ? parseDate(max) : undefined}
             value={{ start: parseDate(value.from), end: parseDate(value.to) }}
             onChange={(range) => pick({ from: range.start.toString(), to: range.end.toString() })}
             className="flex flex-col gap-3"

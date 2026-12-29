@@ -18,6 +18,7 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/config"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/db"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/holidaypreset"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/lang"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/organization"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/secretbox"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/store"
@@ -307,6 +308,7 @@ func demoOrganization(ctx context.Context, tx store.Tx) (uuid.UUID, error) {
 	}
 	id, err := organization.CreateTx(ctx, tx, organization.Input{
 		Name: OrgName, TicketPrefix: organization.DefaultTicketPrefix, Timezone: organization.DefaultTimezone,
+		DefaultLanguage: lang.Default,
 	})
 	if err != nil {
 		return uuid.Nil, err

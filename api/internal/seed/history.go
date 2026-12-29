@@ -6,6 +6,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/calendar"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/db"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/dod"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/report"
@@ -42,16 +43,20 @@ const (
 // 08:00, so the business clock has the whole day to run out.
 var (
 	replyOnTime = map[sla.Priority]time.Duration{
-		sla.P1: 8 * time.Minute, sla.P2: 15 * time.Minute, sla.P3: 35 * time.Minute, sla.P4: 70 * time.Minute,
+		sla.P0: 8 * time.Minute, sla.P1: 15 * time.Minute, sla.P2: 35 * time.Minute, sla.P3: 70 * time.Minute,
+		sla.P4: 2 * time.Hour,
 	}
 	replyLate = map[sla.Priority]time.Duration{
-		sla.P1: 45 * time.Minute, sla.P2: 90 * time.Minute, sla.P3: 5 * time.Hour, sla.P4: 9 * time.Hour,
+		sla.P0: 45 * time.Minute, sla.P1: 90 * time.Minute, sla.P2: 5 * time.Hour, sla.P3: 9 * time.Hour,
+		sla.P4: 3*historyDay + 2*time.Hour,
 	}
 	resolveOnTime = map[sla.Priority]time.Duration{
-		sla.P1: 80 * time.Minute, sla.P2: 3 * time.Hour, sla.P3: 6 * time.Hour, sla.P4: 24 * time.Hour,
+		sla.P0: 80 * time.Minute, sla.P1: 3 * time.Hour, sla.P2: 6 * time.Hour, sla.P3: 24 * time.Hour,
+		sla.P4: 30 * time.Hour,
 	}
 	resolveLate = map[sla.Priority]time.Duration{
-		sla.P1: 5 * time.Hour, sla.P2: 3 * historyDay, sla.P3: 5 * historyDay, sla.P4: 10 * historyDay,
+		sla.P0: 5 * time.Hour, sla.P1: 3 * historyDay, sla.P2: 5 * historyDay, sla.P3: 10 * historyDay,
+		sla.P4: 16 * historyDay,
 	}
 )
 
@@ -62,8 +67,8 @@ const (
 	closeAfter = 5 * historyDay
 )
 
-// historyPriorities repeats over each client's month: mostly P3, some P2 and P4, a rare P1.
-var historyPriorities = []sla.Priority{sla.P3, sla.P2, sla.P3, sla.P4, sla.P3, sla.P3, sla.P2, sla.P3, sla.P1, sla.P4}
+// historyPriorities repeats over each client's month: mostly P2, some P1, a rare P0, P3 and P4.
+var historyPriorities = []sla.Priority{sla.P2, sla.P1, sla.P2, sla.P3, sla.P2, sla.P2, sla.P1, sla.P2, sla.P0, sla.P4}
 
 // requestEvery makes every fourth ticket a service request.
 const requestEvery = 4
@@ -122,14 +127,11 @@ func seedHistory(ctx context.Context, q *db.Queries, now time.Time, r refs) erro
 	if err != nil {
 		return err
 	}
-	current := report.MonthOf(now, loc)
+	today := calendar.DateOf(now.In(loc))
 	var all []tickets.SeedTicket
 	for back := historyMonths; back >= 0; back-- {
-		m := current
-		for range back {
-			m = m.Prev()
-		}
-		start, end := m.Bounds(loc)
+		month := report.ThisMonth(calendar.NewDate(today.Year, today.Month-time.Month(back), 1))
+		start, end := month.Bounds(loc)
 		for _, hc := range historyClients {
 			all = append(all, historyFor(hc, historyMonths-back, start, end, now, r)...)
 		}

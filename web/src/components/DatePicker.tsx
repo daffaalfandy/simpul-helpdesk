@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next'
 
 import { POPOVER_OFFSET_PX } from '../lib/constants'
 import { cx } from '../lib/text'
+import { FIRST_DAY_OF_WEEK } from '../lib/weekdays'
 import { CalendarHeader, CalendarMonthGrid } from './CalendarParts'
 import { calendarPopover, dateSegment, fieldBox, fieldDescription, fieldError, fieldLabel, fieldStack } from './fieldStyles'
 
@@ -36,7 +37,7 @@ type DatePickerProps<T extends DateValue> = Omit<
 }
 
 /**
- * Date field: type the day, month and year (in the en-GB order the app's I18nProvider sets), or
+ * Date field: type the day, month and year (in the order the app's I18nProvider sets), or
  * open the calendar beside them. Picking a day closes the calendar and focus returns to its button;
  * Esc closes it without a change.
  */
@@ -73,7 +74,7 @@ export function DatePicker<T extends DateValue>({
       <FieldError className={fieldError}>{errorMessage}</FieldError>
       <Popover placement="bottom start" offset={POPOVER_OFFSET_PX} className={calendarPopover}>
         <Dialog className="p-4 outline-none max-sm:p-2">
-          <Calendar aria-label={label} className="flex flex-col gap-3">
+          <Calendar aria-label={label} firstDayOfWeek={FIRST_DAY_OF_WEEK} className="flex flex-col gap-3">
             <CalendarHeader />
             <CalendarMonthGrid />
           </Calendar>

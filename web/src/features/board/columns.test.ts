@@ -11,7 +11,7 @@ function card(key: string, over: Partial<BoardCard> = {}): BoardCard {
     key,
     type: 'incident',
     status: 'in_progress',
-    priority: 'P3',
+    priority: 'P2',
     subject: key,
     client: ref('client'),
     assignee: null,
@@ -65,10 +65,10 @@ describe('board columns', () => {
   })
 
   it('moves a card to the bottom of its priority group', () => {
-    const moving = card('m', { priority: 'P2', status: 'new', allowedStatuses: ['in_progress'] })
+    const moving = card('m', { priority: 'P1', status: 'new', allowedStatuses: ['in_progress'] })
     const before = board({
       new: [card('n1', { status: 'new' }), moving],
-      in_progress: [card('p1', { priority: 'P1' }), card('p2', { priority: 'P2' }), card('p3')],
+      in_progress: [card('p1', { priority: 'P0' }), card('p2', { priority: 'P1' }), card('p3')],
     })
     const after = moveCard(before, moving, 'in_progress', 'in_progress')
     expect(keys(after, 'new')).toEqual(['n1'])

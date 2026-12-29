@@ -18,7 +18,7 @@ import { OptionCard, OptionCardGroup } from '../../components/OptionCard'
 import { FileDropZone } from '../../components/FileDropZone'
 import { RichTextField, type InlineImagesHandle } from '../../components/RichTextField'
 import { TextInput } from '../../components/TextInput'
-import { DATE_LOCALE } from '../../i18n/locale'
+import { formatList } from '../../i18n/locale'
 import { MAX_DESCRIPTION_LENGTH, paths } from '../../lib/constants'
 import { megabytesOf } from '../../lib/files'
 import { formatTarget } from '../../lib/formatDuration'
@@ -32,8 +32,6 @@ import { useAttachmentUploads } from '../tickets/useAttachmentUploads'
 import { PriorityCards } from './PriorityCards'
 
 const TYPES: readonly TicketType[] = ['incident', 'request']
-const list = new Intl.ListFormat(DATE_LOCALE, { type: 'conjunction' })
-
 /** "Report an issue" (HANDOFF §4, NewTicket.dc.html). */
 export function ReportIssuePage() {
   const [created, setCreated] = useState<Ticket | null>(null)
@@ -156,7 +154,7 @@ function ReportFormFields({ intake, types, onCreated }: ReportFormFieldsProps) {
             <h1 className="text-2xl font-extrabold tracking-title">{t('portal.new.title')}</h1>
             <p className="text-md text-muted">
               {t('portal.new.hours', { hours: working.hours, days: working.days })}{' '}
-              {working.always.length > 0 && t('portal.new.hoursAlways', { priorities: list.format(working.always) })}
+              {working.always.length > 0 && t('portal.new.hoursAlways', { priorities: formatList(working.always) })}
             </p>
           </div>
 

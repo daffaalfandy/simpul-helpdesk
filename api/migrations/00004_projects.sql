@@ -1,21 +1,18 @@
 -- +goose Up
 
 -- Priority names and descriptions requesters see, shared by every project (follow-up #1).
--- The four rows are fixed; admins only rename them.
+-- The five rows are fixed; admins only rename them. NULL is the built-in wording, which each
+-- reader sees in their own language (owner, 29 Dec).
 CREATE TABLE priorities (
-  code        text PRIMARY KEY CHECK (code IN ('P1', 'P2', 'P3', 'P4')),
-  name        text NOT NULL CHECK (length(name) BETWEEN 1 AND 40),
-  description text NOT NULL CHECK (length(description) BETWEEN 1 AND 200),
+  code        text PRIMARY KEY CHECK (code IN ('P0', 'P1', 'P2', 'P3', 'P4')),
+  name        text CHECK (length(name) BETWEEN 1 AND 40),
+  description text CHECK (length(description) BETWEEN 1 AND 200),
   updated_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE TRIGGER priorities_updated_at BEFORE UPDATE ON priorities
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
-INSERT INTO priorities (code, name, description) VALUES
-  ('P1', 'Critical', 'A public service or the whole office is down'),
-  ('P2', 'High', 'A team or department cannot work'),
-  ('P3', 'Standard', 'One person is slowed down, with a workaround'),
-  ('P4', 'Low', 'Minor issue or question, no rush');
+INSERT INTO priorities (code) VALUES ('P0'), ('P1'), ('P2'), ('P3'), ('P4');
 
 -- A project ties a client to its SLA (and later a repository and Definition of Done). The
 -- portal's "Which system?" lists a client's active projects; service requests go to the
@@ -31,7 +28,7 @@ CREATE TABLE projects (
   sla_pause_on_uat                boolean NOT NULL DEFAULT true,
   sla_at_risk_percent             smallint NOT NULL DEFAULT 75 CHECK (sla_at_risk_percent IN (50, 75, 90)),
   sla_notify_supervisor_on_breach boolean NOT NULL DEFAULT true,
-  sla_notify_pic_on_p1_breach     boolean NOT NULL DEFAULT false,
+  sla_notify_pic_on_p0_breach     boolean NOT NULL DEFAULT false,
   created_at  timestamptz NOT NULL DEFAULT now(),
   updated_at  timestamptz NOT NULL DEFAULT now(),
   -- Lets tickets reference (project, client) together, so a ticket's project always belongs to
@@ -76,9 +73,9 @@ BEGIN
   ELSE
     project := OLD.project_id;
   END IF;
-  -- 4 = one target per priority, P1 to P4, for as long as the project exists.
+  -- 5 = one target per priority, P0 to P4, for as long as the project exists.
   IF EXISTS (SELECT 1 FROM projects WHERE id = project)
-     AND (SELECT count(*) FROM project_sla_targets WHERE project_id = project) <> 4 THEN
+     AND (SELECT count(*) FROM project_sla_targets WHERE project_id = project) <> 5 THEN
     RAISE EXCEPTION 'a project needs an SLA target for every priority'
       USING ERRCODE = 'check_violation', CONSTRAINT = 'project_targets_complete';
   END IF;

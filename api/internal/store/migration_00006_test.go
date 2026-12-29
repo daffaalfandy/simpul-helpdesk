@@ -41,7 +41,7 @@ func TestStatusChangedAtBackfillAndTrigger(t *testing.T) {
 		if err := pool.QueryRow(ctx, `
 			INSERT INTO tickets (number, key, type, status, priority, channel, client_id, requester_id, created_by,
 			                     project_id, subject, description, sla_snapshot, created_at, updated_at)
-			VALUES ($1, $2, 'incident', 'in_progress', 'P3', 'portal', $3, $4, $4, $5, 'S', 'D', '{}', $6, $6)
+			VALUES ($1, $2, 'incident', 'in_progress', 'P2', 'portal', $3, $4, $4, $5, 'S', 'D', '{}', $6, $6)
 			RETURNING id`, number, fmt.Sprintf("HD-%d", number), client, requester, project, created).Scan(&id); err != nil {
 			t.Fatal(err)
 		}
@@ -86,7 +86,7 @@ func TestStatusChangedAtBackfillAndTrigger(t *testing.T) {
 	}
 
 	// From now on the trigger keeps it: a priority change leaves it, a status change moves it.
-	if _, err := pool.Exec(ctx, `UPDATE tickets SET priority = 'P1' WHERE id = $1`, withoutHistory); err != nil {
+	if _, err := pool.Exec(ctx, `UPDATE tickets SET priority = 'P0' WHERE id = $1`, withoutHistory); err != nil {
 		t.Fatal(err)
 	}
 	if changed, _ := times(withoutHistory); !changed.Equal(created) {

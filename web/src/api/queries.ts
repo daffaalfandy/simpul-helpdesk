@@ -1,6 +1,8 @@
 import { type QueryClient, queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { notFound, useRouter } from '@tanstack/react-router'
 
+import { applyLanguage, currentLanguage } from '../i18n'
+import { pickedLanguage, setPickedLanguage, storedLanguage, type Language } from '../i18n/languages'
 import { ME_STALE_TIME_MS } from '../lib/constants'
 import { api, ApiError, ErrorCode, HttpStatus, type Me, type Priority, type PriorityLevel, type SetupRequest } from './client'
 import { setCurrentOrganization } from './organization'
@@ -98,13 +100,14 @@ export const priorityLevelsQueryOptions = queryOptions({
   staleTime: Infinity,
 })
 
-export type PriorityNames = Record<Priority, { name: string; description: string }>
+/** Null is the built-in wording; features/tickets/labels.ts writes it in the reader's language. */
+export type PriorityNames = Record<Priority, { name: string | null; description: string | null }>
 
 function toNames(levels: PriorityLevel[]): PriorityNames {
   return Object.fromEntries(levels.map((l) => [l.code, { name: l.name, description: l.description }])) as PriorityNames
 }
 
-/** Priority names by code, for labels like "P1 · Critical". */
+/** Priority names by code, for labels like "P0 · Critical". */
 export function usePriorityNames(): PriorityNames {
   return useSuspenseQuery({ ...priorityLevelsQueryOptions, select: toNames }).data
 }
@@ -115,7 +118,7 @@ export const attachmentPolicyQueryOptions = queryOptions({
   staleTime: Infinity,
 })
 
-/** The signed-in user, or null when signed out. */
+/** The signed-in user, or null when signed out. The app takes over their language. */
 export const meQueryOptions = queryOptions({
   queryKey: queryKeys.me,
   queryFn: async (): Promise<Me | null> => {
@@ -124,17 +127,22 @@ export const meQueryOptions = queryOptions({
     if (error || !data) throw new ApiError(response, error)
     // The API answers for the tab's organization, or the user's last one: keep the tab on it.
     setCurrentOrganization(data.organization?.id ?? null)
+    applyLanguage(data.language)
     return data
   },
   staleTime: ME_STALE_TIME_MS,
 })
 
-/** The install: whether first-run setup is open. Public, for the sign-in and setup pages. */
+/**
+ * The install: whether first-run setup is open. Public, for the sign-in and setup pages, which open
+ * in its language in a browser that hasn't used SimDesk before.
+ */
 export const installQueryOptions = queryOptions({
   queryKey: queryKeys.install,
   queryFn: async () => {
     const { data, error, response } = await api.GET('/install')
     if (error || !data) throw new ApiError(response, error)
+    if (!storedLanguage()) applyLanguage(data.defaultLanguage)
     return data
   },
   staleTime: Infinity,
@@ -164,7 +172,7 @@ export function useLogin() {
       if (error || !data) throw new ApiError(response, error)
       return data
     },
-    onSuccess: (me) => signedIn(queryClient, me),
+    onSuccess: (me) => finishSignIn(queryClient, me),
   })
 }
 
@@ -197,7 +205,7 @@ export function useAcceptInvite() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (body: { token: string; password: string }) => unwrap(api.POST('/auth/invite/accept', { body })),
-    onSuccess: (me) => signedIn(queryClient, me),
+    onSuccess: (me) => finishSignIn(queryClient, me),
   })
 }
 
@@ -206,7 +214,7 @@ export function useCompleteSetup() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (body: SetupRequest) => unwrap(api.POST('/setup', { body })),
-    onSuccess: (me) => signedIn(queryClient, me),
+    onSuccess: (me) => finishSignIn(queryClient, me),
   })
 }
 
@@ -226,10 +234,40 @@ function outlivesOrganization(queryKey: readonly unknown[]): boolean {
   return queryKey[0] === queryKeys.install[0] || queryKey[0] === queryKeys.me[0]
 }
 
-/** A fresh session: the tab works where the API put the user. */
+/** A session the API just answered for: the tab works where, and reads in the language, it says. */
 function signedIn(queryClient: QueryClient, me: Me) {
   setCurrentOrganization(me.organization?.id ?? null)
   queryClient.setQueryData(queryKeys.me, me)
+  applyLanguage(me.language)
+}
+
+/**
+ * Finishes signing in. A language picked on the way in is the person's choice, so their account
+ * keeps it; if saving fails they are signed in all the same, in their account's language.
+ */
+async function finishSignIn(queryClient: QueryClient, me: Me) {
+  const picked = pickedLanguage()
+  setPickedLanguage(null)
+  if (picked && picked !== me.language) {
+    setCurrentOrganization(me.organization?.id ?? null)
+    me = await unwrap(api.PUT('/me/language', { body: { language: picked } })).catch(() => me)
+  }
+  signedIn(queryClient, me)
+}
+
+/** Changes the signed-in user's language: on screen at once, and saved for emails and exports. */
+export function useSetLanguage() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (language: Language) => unwrap(api.PUT('/me/language', { body: { language } })),
+    onMutate: (language) => {
+      const before = currentLanguage()
+      applyLanguage(language)
+      return { before }
+    },
+    onSuccess: (me) => signedIn(queryClient, me),
+    onError: (_error, _language, context) => context && applyLanguage(context.before),
+  })
 }
 
 /**

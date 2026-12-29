@@ -1,5 +1,5 @@
 import type { AttachmentPolicy } from '../api/client'
-import { DATE_LOCALE } from '../i18n/locale'
+import { numberFormat } from '../i18n/locale'
 
 const BYTES_PER_KILOBYTE = 1024
 const BYTES_PER_MEGABYTE = BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE
@@ -20,13 +20,13 @@ export function checkFile(file: File, policy: AttachmentPolicy): FileProblem | n
   return null
 }
 
-const kilobytes = new Intl.NumberFormat(DATE_LOCALE, { style: 'unit', unit: 'kilobyte', maximumFractionDigits: 0 })
-const megabytes = new Intl.NumberFormat(DATE_LOCALE, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 })
+const KILOBYTES: Intl.NumberFormatOptions = { style: 'unit', unit: 'kilobyte', maximumFractionDigits: 0 }
+const MEGABYTES: Intl.NumberFormatOptions = { style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 }
 
 /** "84 kB", "1.2 MB". */
 export function formatFileSize(bytes: number): string {
-  if (bytes < BYTES_PER_MEGABYTE) return kilobytes.format(Math.max(1, Math.round(bytes / BYTES_PER_KILOBYTE)))
-  return megabytes.format(bytes / BYTES_PER_MEGABYTE)
+  if (bytes < BYTES_PER_MEGABYTE) return numberFormat(KILOBYTES).format(Math.max(1, Math.round(bytes / BYTES_PER_KILOBYTE)))
+  return numberFormat(MEGABYTES).format(bytes / BYTES_PER_MEGABYTE)
 }
 
 /** Whole megabytes, for "Max 10 MB". */

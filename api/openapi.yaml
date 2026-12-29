@@ -187,6 +187,30 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /me/language:
+    put:
+      operationId: setMyLanguage
+      summary: Choose the language the app, emails and exports use for the signed-in user
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [language]
+              properties:
+                language: { $ref: "#/components/schemas/Language" }
+      responses:
+        "200":
+          description: The user, with the new language
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
   /me/project-filter:
     get:
       operationId: getMyProjectFilter
@@ -927,12 +951,12 @@ paths:
   /priorities:
     get:
       operationId: listPriorityLevels
-      summary: Priority names and descriptions, P1 to P4
+      summary: Priority names and descriptions, P0 to P4
       description: Shared by every project. Requesters read them when they pick a priority.
       tags: [sla]
       responses:
         "200":
-          description: Priority levels, P1 first
+          description: Priority levels, P0 first
           content:
             application/json:
               schema:
@@ -943,7 +967,7 @@ paths:
     put:
       operationId: updatePriorityLevels
       summary: Rename the priorities (admin only)
-      description: Send all four levels. Error code `invalid_priority_levels`.
+      description: Send all five levels. Error code `invalid_priority_levels`.
       tags: [sla]
       requestBody:
         required: true
@@ -951,12 +975,12 @@ paths:
           application/json:
             schema:
               type: array
-              minItems: 4
-              maxItems: 4
+              minItems: 5
+              maxItems: 5
               items: { $ref: "#/components/schemas/PriorityLevel" }
       responses:
         "200":
-          description: Updated, P1 first
+          description: Updated, P0 first
           content:
             application/json:
               schema:
@@ -1628,7 +1652,7 @@ paths:
         both days included, in the organisation's time zone. With neither date it covers the
         current month; give both or neither (`invalid_date_range`, 400, also when `to` comes
         before `from`). `doneFrom` and `doneTo` name the days it covers. Each column holds at
-        most 100 cards, P1 first, then the longest in the column, and reports its full size in
+        most 100 cards, P0 first, then the longest in the column, and reports its full size in
         `total`. Agents see the tickets of their assigned clients; supervisors and admins every
         ticket. The stats ignore `assignee`, `q`, `sla`, `from` and `to`.
       tags: [tickets]
@@ -2369,16 +2393,16 @@ paths:
   /reports/sla:
     get:
       operationId: getSlaReport
-      summary: The SLA report over a range of months for every project (supervisors and admins)
+      summary: The SLA report over a range of days for every project (supervisors and admins)
       description: |
-        The report covers whole months, `from` to `to`, both included: the tickets created from
-        the 1st of `from` to the end of `to` (to date while `to` is the current month), in the
-        organisation's time zone, open or done. Both default to the current month.
+        The report covers the tickets created on the days `from` to `to`, both included, in the
+        organisation's time zone, open or done. Leave both out for the current month.
         A ticket is within SLA while neither of its clocks has breached; breaches count tickets,
         not clocks. Every active project is listed, busiest first, then by client and project
-        name; a hidden project only when it has tickets in the range. Both months lie within the
-        12 months before the current one. Error codes `month_in_future`, `month_out_of_range`
-        and `invalid_month_range` (`to` before `from`), all 400.
+        name; a hidden project only when it has tickets in the range. The range starts no earlier
+        than the 1st of the month 12 months ago and ends no later than the current month. Error
+        codes `date_in_future`, `date_out_of_range` and `invalid_date_range` (`to` before `from`,
+        or only one of them), all 400.
       tags: [reports]
       parameters:
         - $ref: "#/components/parameters/ReportFrom"
@@ -2397,14 +2421,13 @@ paths:
   /reports/sla/excel:
     get:
       operationId: exportSlaReportExcel
-      summary: The SLA report over a range of months for every project as an Excel file (supervisors and admins)
+      summary: The SLA report over a range of days for every project as an Excel file (supervisors and admins)
       description: |
-        The months `from` to `to`, as in `getSlaReport`: a Summary sheet with the report's
+        The days `from` to `to`, as in `getSlaReport`, in the user's language: a Summary sheet with the report's
         figures and a row per project (with its client and the client's contract number), and a
         Tickets sheet with one row per ticket. Times are written in the organisation's time zone,
-        named in the headers. The file is `sla-report-2026-11.xlsx` for one month and
-        `sla-report-2026-09-to-2026-11.xlsx` for several. Error codes `month_in_future`,
-        `month_out_of_range` and `invalid_month_range` (400).
+        named in the headers. The file is `sla-report-2026-11-01-to-2026-11-30.xlsx`. Error
+        codes `date_in_future`, `date_out_of_range` and `invalid_date_range` (400).
       tags: [reports]
       parameters:
         - $ref: "#/components/parameters/ReportFrom"
@@ -2432,14 +2455,14 @@ paths:
       - $ref: "#/components/parameters/ProjectId"
     get:
       operationId: exportSlaProjectPdf
-      summary: One project's SLA report over a range of months as a PDF (supervisors and admins)
+      summary: One project's SLA report over a range of days as a PDF (supervisors and admins)
       description: |
-        The project's figures, a row per priority and every ticket of the months `from` to `to`
-        (as in `getSlaReport`), to send to its client; it never shows another project's numbers.
-        Hidden projects have one too. A plain export, not signed. The file is
-        `sla-report-2026-11-<client>-<project>.pdf` for one month and
-        `sla-report-2026-09-to-2026-11-<client>-<project>.pdf` for several. Error codes
-        `month_in_future`, `month_out_of_range` and `invalid_month_range` (400).
+        Every ticket of the project created on the days `from` to `to` (as in `getSlaReport`),
+        with its times against its SLA targets, then a summary and the SLA evaluation per
+        priority. It is in the user's language, to send to the project's client; it never shows
+        another project's numbers. Hidden projects have one too. A plain export, not signed. The
+        file is `sla-report-2026-11-01-to-2026-11-30-<client>-<project>.pdf`. Error codes
+        `date_in_future`, `date_out_of_range` and `invalid_date_range` (400).
       tags: [reports]
       parameters:
         - $ref: "#/components/parameters/ReportFrom"
@@ -2527,14 +2550,14 @@ components:
       name: from
       in: query
       required: false
-      description: The report's first month, such as `2026-09`; the current month when left out.
-      schema: { type: string, pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$" }
+      description: The report's first day, such as `2026-11-01`. Leave both days out for the current month.
+      schema: { type: string, format: date }
     ReportTo:
       name: to
       in: query
       required: false
-      description: The report's last month, included, such as `2026-11`; the current month when left out.
-      schema: { type: string, pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$" }
+      description: The report's last day, included, such as `2026-11-30`.
+      schema: { type: string, format: date }
     ReportedFrom:
       name: from
       in: query
@@ -2605,7 +2628,7 @@ components:
 
     Install:
       type: object
-      required: [setupRequired, appUrl]
+      required: [setupRequired, appUrl, defaultLanguage]
       properties:
         setupRequired:
           type: boolean
@@ -2613,6 +2636,14 @@ components:
         appUrl:
           type: string
           description: Where emails link to; set by the APP_URL environment variable on the server.
+        defaultLanguage:
+          allOf: [{ $ref: "#/components/schemas/Language" }]
+          description: The first organization's default language, for the pages before sign-in.
+
+    Language:
+      type: string
+      enum: [en, id]
+      description: "`en` English, `id` Bahasa Indonesia."
 
     OrganizationSummary:
       type: object
@@ -2628,10 +2659,13 @@ components:
 
     Organization:
       type: object
-      required: [id, name, timezone, ticketPrefix, appUrl, logoUrl, footerNote]
+      required: [id, name, timezone, ticketPrefix, defaultLanguage, appUrl, logoUrl, footerNote]
       properties:
         id: { type: string, format: uuid }
         name: { type: string, example: Demo Vendor }
+        defaultLanguage:
+          allOf: [{ $ref: "#/components/schemas/Language" }]
+          description: What people see until they pick a language; emails to people without an account use it too.
         timezone:
           type: string
           description: IANA time zone; times are shown in it.
@@ -2652,7 +2686,7 @@ components:
 
     OrganizationInput:
       type: object
-      required: [name, ticketPrefix, timezone]
+      required: [name, ticketPrefix, timezone, defaultLanguage]
       properties:
         name: { type: string, minLength: 1, maxLength: 200 }
         ticketPrefix:
@@ -2660,14 +2694,18 @@ components:
           pattern: "^[A-Za-z][A-Za-z0-9]{0,9}$"
           description: Upper-cased when saved.
         timezone: { type: string, minLength: 1, maxLength: 64, example: Asia/Jakarta }
+        defaultLanguage: { $ref: "#/components/schemas/Language" }
 
     Me:
       type: object
-      required: [id, email, name, role, isAdmin, organization, organizations]
+      required: [id, email, name, role, isAdmin, language, organization, organizations]
       properties:
         id: { type: string, format: uuid }
         email: { type: string }
         name: { type: string }
+        language:
+          allOf: [{ $ref: "#/components/schemas/Language" }]
+          description: The user's choice, or the organization's default until they make one.
         role:
           allOf: [{ $ref: "#/components/schemas/Role" }]
           nullable: true
@@ -2904,7 +2942,7 @@ components:
 
     Priority:
       type: string
-      enum: [P1, P2, P3, P4]
+      enum: [P0, P1, P2, P3, P4]
 
     SlaCalendar:
       type: string
@@ -2970,12 +3008,18 @@ components:
       required: [code, name, description]
       properties:
         code: { $ref: "#/components/schemas/Priority" }
-        name: { type: string, minLength: 1, maxLength: 40, example: Critical }
+        name:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 40
+          description: Null for the built-in name, which each reader sees in their own language.
         description:
           type: string
+          nullable: true
           minLength: 1
           maxLength: 200
-          example: A public service or the whole office is down
+          description: What requesters read. Null for the built-in description, in the reader's language.
 
     DurationUnit:
       type: string
@@ -3010,19 +3054,19 @@ components:
 
     ProjectSla:
       type: object
-      required: [targets, pauseOnWaitingClient, pauseOnUat, atRiskPercent, notifySupervisorOnBreach, notifyPicOnP1Breach]
+      required: [targets, pauseOnWaitingClient, pauseOnUat, atRiskPercent, notifySupervisorOnBreach, notifyPicOnP0Breach]
       properties:
         targets:
           type: array
-          description: One per priority, P1 to P4.
-          minItems: 4
-          maxItems: 4
+          description: One per priority, P0 to P4.
+          minItems: 5
+          maxItems: 5
           items: { $ref: "#/components/schemas/ProjectTarget" }
         pauseOnWaitingClient: { type: boolean }
         pauseOnUat: { type: boolean }
         atRiskPercent: { $ref: "#/components/schemas/AtRiskPercent" }
         notifySupervisorOnBreach: { type: boolean }
-        notifyPicOnP1Breach: { type: boolean }
+        notifyPicOnP0Breach: { type: boolean }
 
 
     AutoApproveDays:
@@ -3296,7 +3340,7 @@ components:
 
     EmailFrequency:
       type: string
-      description: "`instant` sends one email per change (grouped over about 2 minutes); summaries still send urgent items (P1, SLA, tests and questions for the client) right away."
+      description: "`instant` sends one email per change (grouped over about 2 minutes); summaries still send urgent items (P0, SLA, tests and questions for the client) right away."
       enum: [instant, hourly, daily]
 
     NotificationTicket:
@@ -3599,7 +3643,7 @@ components:
         description: { type: string, nullable: true }
         targets:
           type: array
-          description: P1 to P4.
+          description: P0 to P4.
           items: { $ref: "#/components/schemas/ProjectTarget" }
 
     IntakeCatalogItem:
@@ -4142,7 +4186,7 @@ components:
         sla: { $ref: "#/components/schemas/TicketSla" }
         slaTargets:
           type: array
-          description: Every priority's targets from the ticket's SLA snapshot, P1 to P4.
+          description: Every priority's targets from the ticket's SLA snapshot, P0 to P4.
           items: { $ref: "#/components/schemas/ProjectTarget" }
         firstResponseAt: { type: string, format: date-time, nullable: true }
         closedAt: { type: string, format: date-time, nullable: true }
@@ -4314,20 +4358,16 @@ components:
 
     SlaReport:
       type: object
-      required: [from, to, currentMonth, oldestMonth, firstMonth, toDate, targetPercent, waitingPause, totals,
+      required: [from, to, oldestDay, toDate, targetPercent, waitingPause, totals,
         projectsWithTickets, projectsBelowTarget, projects]
       properties:
-        from: { type: string, description: "The report's first month, e.g. `2026-09`." }
-        to: { type: string, description: "The report's last month, included, e.g. `2026-11`; the same as `from` for one month." }
-        currentMonth: { type: string, description: "This month in the organisation's time zone." }
-        oldestMonth:
+        from: { type: string, format: date, description: The report's first day. }
+        to: { type: string, format: date, description: "The report's last day, included." }
+        oldestDay:
           type: string
-          description: The earliest month the report shows, 12 months before the current one.
-        firstMonth:
-          type: string
-          nullable: true
-          description: The month of the first ticket ever; null without tickets.
-        toDate: { type: boolean, description: "The range reaches the current month, which hasn't ended yet." }
+          format: date
+          description: The earliest day the report shows, the 1st of the month 12 months ago.
+        toDate: { type: boolean, description: "The range reaches today, so its last day hasn't ended yet." }
         targetPercent:
           type: number
           format: double

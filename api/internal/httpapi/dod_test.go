@@ -18,7 +18,7 @@ import (
 
 const (
 	skipReason    = "Client confirmed by phone; UAT done on their side"
-	hotfixReason  = "P1 outage, hotfix approved by the client PIC by phone"
+	hotfixReason  = "P0 outage, hotfix approved by the client PIC by phone"
 	sqlTicketID   = `SELECT id FROM tickets WHERE key = $1`
 	sqlTickUAT    = `INSERT INTO ticket_dod_items (ticket_id, item) SELECT id, 'uat_approved' FROM tickets WHERE key = $1`
 	sqlDoDItems   = `SELECT count(*) FROM ticket_dod_items i JOIN tickets t ON t.id = i.ticket_id WHERE t.key = $1`

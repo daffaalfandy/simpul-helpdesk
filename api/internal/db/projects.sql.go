@@ -144,7 +144,7 @@ func (q *Queries) GetClientDefaultProject(ctx context.Context, clientID uuid.UUI
 const getProject = `-- name: GetProject :one
 SELECT p.id, p.client_id, c.name AS client_name, p.name, p.description, p.is_default, p.active,
        p.sla_pause_on_waiting_client, p.sla_pause_on_uat, p.sla_at_risk_percent,
-       p.sla_notify_supervisor_on_breach, p.sla_notify_pic_on_p1_breach, p.dod_config, p.dod_mandatory,
+       p.sla_notify_supervisor_on_breach, p.sla_notify_pic_on_p0_breach, p.dod_config, p.dod_mandatory,
        p.allow_ticket_override, p.created_at, p.updated_at,
        (SELECT count(*) FROM tickets t
         WHERE t.project_id = p.id AND t.status NOT IN ('resolved', 'closed'))::int AS open_ticket_count,
@@ -177,7 +177,7 @@ type GetProjectRow struct {
 	SlaPauseOnUat               bool
 	SlaAtRiskPercent            int16
 	SlaNotifySupervisorOnBreach bool
-	SlaNotifyPicOnP1Breach      bool
+	SlaNotifyPicOnP0Breach      bool
 	DodConfig                   []byte
 	DodMandatory                bool
 	AllowTicketOverride         bool
@@ -205,7 +205,7 @@ func (q *Queries) GetProject(ctx context.Context, arg GetProjectParams) (GetProj
 		&i.SlaPauseOnUat,
 		&i.SlaAtRiskPercent,
 		&i.SlaNotifySupervisorOnBreach,
-		&i.SlaNotifyPicOnP1Breach,
+		&i.SlaNotifyPicOnP0Breach,
 		&i.DodConfig,
 		&i.DodMandatory,
 		&i.AllowTicketOverride,
@@ -240,7 +240,7 @@ func (q *Queries) GetProjectByName(ctx context.Context, arg GetProjectByNamePara
 const getProjectForUpdate = `-- name: GetProjectForUpdate :one
 SELECT id, client_id, name, description, is_default, active,
        sla_pause_on_waiting_client, sla_pause_on_uat, sla_at_risk_percent,
-       sla_notify_supervisor_on_breach, sla_notify_pic_on_p1_breach, dod_config, dod_mandatory, allow_ticket_override,
+       sla_notify_supervisor_on_breach, sla_notify_pic_on_p0_breach, dod_config, dod_mandatory, allow_ticket_override,
        repository_id
 FROM projects WHERE id = $1 AND organization_id = $2 FOR UPDATE
 `
@@ -261,7 +261,7 @@ type GetProjectForUpdateRow struct {
 	SlaPauseOnUat               bool
 	SlaAtRiskPercent            int16
 	SlaNotifySupervisorOnBreach bool
-	SlaNotifyPicOnP1Breach      bool
+	SlaNotifyPicOnP0Breach      bool
 	DodConfig                   []byte
 	DodMandatory                bool
 	AllowTicketOverride         bool
@@ -282,7 +282,7 @@ func (q *Queries) GetProjectForUpdate(ctx context.Context, arg GetProjectForUpda
 		&i.SlaPauseOnUat,
 		&i.SlaAtRiskPercent,
 		&i.SlaNotifySupervisorOnBreach,
-		&i.SlaNotifyPicOnP1Breach,
+		&i.SlaNotifyPicOnP0Breach,
 		&i.DodConfig,
 		&i.DodMandatory,
 		&i.AllowTicketOverride,
@@ -395,7 +395,7 @@ func (q *Queries) ListProjectSlaTargets(ctx context.Context, arg ListProjectSlaT
 const listProjects = `-- name: ListProjects :many
 SELECT p.id, p.client_id, c.name AS client_name, p.name, p.description, p.is_default, p.active,
        p.sla_pause_on_waiting_client, p.sla_pause_on_uat, p.sla_at_risk_percent,
-       p.sla_notify_supervisor_on_breach, p.sla_notify_pic_on_p1_breach, p.dod_config, p.dod_mandatory,
+       p.sla_notify_supervisor_on_breach, p.sla_notify_pic_on_p0_breach, p.dod_config, p.dod_mandatory,
        p.allow_ticket_override, p.created_at, p.updated_at,
        (SELECT count(*) FROM tickets t
         WHERE t.project_id = p.id AND t.status NOT IN ('resolved', 'closed'))::int AS open_ticket_count,
@@ -429,7 +429,7 @@ type ListProjectsRow struct {
 	SlaPauseOnUat               bool
 	SlaAtRiskPercent            int16
 	SlaNotifySupervisorOnBreach bool
-	SlaNotifyPicOnP1Breach      bool
+	SlaNotifyPicOnP0Breach      bool
 	DodConfig                   []byte
 	DodMandatory                bool
 	AllowTicketOverride         bool
@@ -464,7 +464,7 @@ func (q *Queries) ListProjects(ctx context.Context, arg ListProjectsParams) ([]L
 			&i.SlaPauseOnUat,
 			&i.SlaAtRiskPercent,
 			&i.SlaNotifySupervisorOnBreach,
-			&i.SlaNotifyPicOnP1Breach,
+			&i.SlaNotifyPicOnP0Breach,
 			&i.DodConfig,
 			&i.DodMandatory,
 			&i.AllowTicketOverride,
@@ -547,7 +547,7 @@ SET sla_pause_on_waiting_client = $1,
     sla_pause_on_uat = $2,
     sla_at_risk_percent = $3,
     sla_notify_supervisor_on_breach = $4,
-    sla_notify_pic_on_p1_breach = $5
+    sla_notify_pic_on_p0_breach = $5
 WHERE id = $6
 `
 
@@ -556,7 +556,7 @@ type UpdateProjectSlaSettingsParams struct {
 	PauseOnUat               bool
 	AtRiskPercent            int16
 	NotifySupervisorOnBreach bool
-	NotifyPicOnP1Breach      bool
+	NotifyPicOnP0Breach      bool
 	ID                       uuid.UUID
 }
 
@@ -566,7 +566,7 @@ func (q *Queries) UpdateProjectSlaSettings(ctx context.Context, arg UpdateProjec
 		arg.PauseOnUat,
 		arg.AtRiskPercent,
 		arg.NotifySupervisorOnBreach,
-		arg.NotifyPicOnP1Breach,
+		arg.NotifyPicOnP0Breach,
 		arg.ID,
 	)
 	return err

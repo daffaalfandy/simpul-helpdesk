@@ -10,6 +10,9 @@ CREATE TABLE organizations (
   ticket_prefix     text NOT NULL CONSTRAINT organizations_ticket_prefix_check CHECK (ticket_prefix ~ '^[A-Z][A-Z0-9]{0,9}$'),
   timezone          text NOT NULL DEFAULT 'Asia/Jakarta',
   footer_note       text,
+  -- What people see until they pick a language, and what emails to people without an account use
+  -- (owner, 29 Dec). Values match internal/lang.
+  default_language  text NOT NULL DEFAULT 'id' CONSTRAINT organizations_default_language_check CHECK (default_language IN ('en', 'id')),
   logo_key          text CONSTRAINT organizations_logo_key CHECK (logo_key ~ '^[0-9a-f]{32}$'),
   logo_content_type text CONSTRAINT organizations_logo_content_type CHECK (logo_content_type IN ('image/png', 'image/jpeg', 'image/webp')),
   logo_updated_at   timestamptz,
@@ -129,10 +132,10 @@ ALTER TABLE tickets
 DROP INDEX tickets_board_idx;
 CREATE INDEX tickets_board_idx ON tickets (organization_id, status, priority, status_changed_at);
 
--- Priorities: P1–P4 per organization, each with its own names.
+-- Priorities: P0–P4 per organization, each with its own names.
 ALTER TABLE project_sla_targets
   DROP CONSTRAINT project_sla_targets_priority_fkey,
-  ADD CONSTRAINT project_sla_targets_priority_check CHECK (priority IN ('P1', 'P2', 'P3', 'P4'));
+  ADD CONSTRAINT project_sla_targets_priority_check CHECK (priority IN ('P0', 'P1', 'P2', 'P3', 'P4'));
 ALTER TABLE priorities
   ALTER COLUMN organization_id SET NOT NULL,
   ADD CONSTRAINT priorities_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES organizations (id),
@@ -229,12 +232,8 @@ ALTER TRIGGER install_updated_at ON install RENAME TO organization_updated_at;
 ALTER TABLE install RENAME CONSTRAINT install_id_check TO organization_id_check;
 ALTER TABLE install RENAME CONSTRAINT install_pkey TO organization_pkey;
 ALTER TABLE install RENAME TO organization;
-INSERT INTO priorities (code, name, description)
-SELECT * FROM (VALUES
-  ('P1', 'Critical', 'A public service or the whole office is down'),
-  ('P2', 'High', 'A team or department cannot work'),
-  ('P3', 'Standard', 'One person is slowed down, with a workaround'),
-  ('P4', 'Low', 'Minor issue or question, no rush')) AS v (code, name, description)
+INSERT INTO priorities (code)
+SELECT * FROM (VALUES ('P0'), ('P1'), ('P2'), ('P3'), ('P4')) AS v (code)
 WHERE NOT EXISTS (SELECT 1 FROM priorities);
 INSERT INTO business_hours (weekday, open_minute, close_minute)
 SELECT d, 480, 1020 FROM generate_series(1, 5) AS d WHERE NOT EXISTS (SELECT 1 FROM business_hours);

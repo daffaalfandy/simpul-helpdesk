@@ -94,13 +94,13 @@ describe('notifications page', () => {
       'Code',
     ])
     const inbox = screen.getByRole('list')
-    expect(within(inbox).getByText('Adi Saputra changed priority: P3 → P2')).toBeInTheDocument()
+    expect(within(inbox).getByText('Adi Saputra changed priority: P2 → P1')).toBeInTheDocument()
     expect(within(inbox).getByText('“The whole team is blocked.”')).toBeInTheDocument()
     expect(within(inbox).getByText(/· Web$/)).toBeInTheDocument()
 
     await user.click(screen.getAllByRole('button', { name: 'Mark as read' })[0] as HTMLElement)
     expect(writes(`/${NOTICE_IDS.reply}/read`)[0]?.body).toEqual({ read: true })
-    const priority = screen.getByText('Adi Saputra changed priority: P3 → P2').closest('li') as HTMLElement
+    const priority = screen.getByText('Adi Saputra changed priority: P2 → P1').closest('li') as HTMLElement
     await user.click(within(priority).getByRole('button', { name: 'Mark as unread' }))
     expect(writes(`/${NOTICE_IDS.priority}/read`)[0]?.body).toEqual({ read: false })
 

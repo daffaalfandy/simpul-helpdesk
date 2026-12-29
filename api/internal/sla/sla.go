@@ -18,6 +18,7 @@ type Priority string
 
 // Priorities, most urgent first (HANDOFF §6).
 const (
+	P0 Priority = "P0"
 	P1 Priority = "P1"
 	P2 Priority = "P2"
 	P3 Priority = "P3"
@@ -25,7 +26,7 @@ const (
 )
 
 // Priorities lists every priority in order.
-var Priorities = []Priority{P1, P2, P3, P4}
+var Priorities = []Priority{P0, P1, P2, P3, P4}
 
 func (p Priority) Valid() bool { return slices.Contains(Priorities, p) }
 

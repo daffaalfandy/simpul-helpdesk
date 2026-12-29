@@ -1,11 +1,9 @@
 import type { TFunction } from 'i18next'
 
 import type { BusinessHours, BusinessHoursInput } from '../api/client'
-import { DATE_LOCALE } from '../i18n/locale'
-import { zoneAbbreviation } from './dates'
+import { formatList } from '../i18n/locale'
+import { formatTimeOfDay, zoneAbbreviation } from './dates'
 import { weekdayRuns } from './weekdays'
-
-const list = new Intl.ListFormat(DATE_LOCALE, { type: 'conjunction' })
 
 export type WorkingHoursText = {
   /** "08:00 – 17:00 WIB" */
@@ -17,8 +15,8 @@ export type WorkingHoursText = {
 /** Working hours in words, for anywhere a rule about them is explained. */
 export function workingHoursText(t: TFunction, h: BusinessHours): WorkingHoursText {
   return {
-    hours: t('workingHours.hours', { range: t('common.range', { from: h.opens, to: h.closes }), zone: zoneAbbreviation(h.timezone) }),
-    days: list.format(
+    hours: t('workingHours.hours', { range: t('common.range', { from: formatTimeOfDay(h.opens), to: formatTimeOfDay(h.closes) }), zone: zoneAbbreviation(h.timezone) }),
+    days: formatList(
       weekdayRuns(h.weekdays).map((r) =>
         r.first === r.last
           ? t(`weekday.long.${r.first}`)

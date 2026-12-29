@@ -103,7 +103,7 @@ type TicketUpdateData struct {
 	Relation     Relation
 	TicketKey    string
 	Title        string
-	Priority     string // P1 to P4
+	Priority     string // P0 to P4
 	PriorityName string
 	ProjectName  string
 	Main         NoticeData
@@ -120,7 +120,7 @@ type TicketUpdateData struct {
 type DigestTicket struct {
 	TicketKey    string
 	Title        string
-	Priority     string // P1 to P4
+	Priority     string // P0 to P4
 	PriorityName string
 	ProjectName  string
 	TicketURL    string
@@ -138,7 +138,7 @@ type DigestData struct {
 	SettingsURL string
 }
 
-// PicBreachData fills the sla_breach_pic template: a P1 ticket missed its resolution target,
+// PicBreachData fills the sla_breach_pic template: a P0 ticket missed its resolution target,
 // told to the client's contact person (who may have no account).
 type PicBreachData struct {
 	OrgName      string

@@ -22,9 +22,9 @@ func TestEffectiveSLA(t *testing.T) {
 		resolution sla.Duration
 		calendar   sla.CalendarKind
 	}{
-		{"incident uses resolve", sla.P1, TypeIncident, sla.Duration{Value: 15, Unit: sla.UnitMinutes}, sla.Duration{Value: 4, Unit: sla.UnitHours}, sla.CalendarAlways},
-		{"request uses deliver", sla.P2, TypeRequest, sla.Duration{Value: 30, Unit: sla.UnitMinutes}, sla.Duration{Value: 1, Unit: sla.UnitWorkingDays}, sla.CalendarBusinessHours},
-		{"incident on business hours", sla.P2, TypeIncident, sla.Duration{Value: 30, Unit: sla.UnitMinutes}, sla.Duration{Value: 8, Unit: sla.UnitHours}, sla.CalendarBusinessHours},
+		{"incident uses resolve", sla.P0, TypeIncident, sla.Duration{Value: 15, Unit: sla.UnitMinutes}, sla.Duration{Value: 4, Unit: sla.UnitHours}, sla.CalendarAlways},
+		{"request uses deliver", sla.P1, TypeRequest, sla.Duration{Value: 30, Unit: sla.UnitMinutes}, sla.Duration{Value: 1, Unit: sla.UnitWorkingDays}, sla.CalendarBusinessHours},
+		{"incident on business hours", sla.P1, TypeIncident, sla.Duration{Value: 30, Unit: sla.UnitMinutes}, sla.Duration{Value: 8, Unit: sla.UnitHours}, sla.CalendarBusinessHours},
 	}
 	for _, tt := range tests {
 		got, err := snap.Effective(tt.p, tt.typ)
@@ -52,13 +52,13 @@ func TestChosenCalendar(t *testing.T) {
 		return sla.ProjectTarget{Priority: p, FirstResponse: first, Resolve: resolve, Deliver: deliver, Calendar: k}
 	}
 	project := sla.ProjectSLA{Targets: []sla.ProjectTarget{
-		target(sla.P1, d(15, sla.UnitMinutes), d(1, sla.UnitWorkingDays), d(2, sla.UnitDays), sla.CalendarAlways),
-		target(sla.P3, d(1, sla.UnitDays), d(2, sla.UnitWorkingDays), d(8, sla.UnitHours), sla.CalendarBusinessHours),
+		target(sla.P0, d(15, sla.UnitMinutes), d(1, sla.UnitWorkingDays), d(2, sla.UnitDays), sla.CalendarAlways),
+		target(sla.P2, d(1, sla.UnitDays), d(2, sla.UnitWorkingDays), d(8, sla.UnitHours), sla.CalendarBusinessHours),
 	}}
 	const none = sla.CalendarKind("")
 	tests := []struct {
 		name       string
-		choose     sla.CalendarKind // when the ticket is opened as P3
+		choose     sla.CalendarKind // when the ticket is opened as P2
 		p          sla.Priority     // the priority read
 		typ        Type
 		first      sla.Duration
@@ -66,18 +66,18 @@ func TestChosenCalendar(t *testing.T) {
 		calendar   sla.CalendarKind
 		chosen     bool
 	}{
-		{"no choice keeps the project's units", none, sla.P3, TypeIncident, d(1, sla.UnitDays), d(2, sla.UnitWorkingDays), sla.CalendarBusinessHours, false},
-		{"the default is no choice", sla.CalendarBusinessHours, sla.P3, TypeIncident, d(1, sla.UnitDays), d(2, sla.UnitWorkingDays), sla.CalendarBusinessHours, false},
-		{"the default follows the project to P1", sla.CalendarBusinessHours, sla.P1, TypeIncident, d(15, sla.UnitMinutes), d(1, sla.UnitWorkingDays), sla.CalendarAlways, false},
-		{"24 hours: working days become days", sla.CalendarAlways, sla.P3, TypeIncident, d(1, sla.UnitDays), d(2, sla.UnitDays), sla.CalendarAlways, true},
-		{"24 hours: hours stay hours", sla.CalendarAlways, sla.P3, TypeRequest, d(1, sla.UnitDays), d(8, sla.UnitHours), sla.CalendarAlways, true},
-		{"the choice stays on another priority", sla.CalendarAlways, sla.P1, TypeIncident, d(15, sla.UnitMinutes), d(1, sla.UnitDays), sla.CalendarAlways, true},
+		{"no choice keeps the project's units", none, sla.P2, TypeIncident, d(1, sla.UnitDays), d(2, sla.UnitWorkingDays), sla.CalendarBusinessHours, false},
+		{"the default is no choice", sla.CalendarBusinessHours, sla.P2, TypeIncident, d(1, sla.UnitDays), d(2, sla.UnitWorkingDays), sla.CalendarBusinessHours, false},
+		{"the default follows the project to P0", sla.CalendarBusinessHours, sla.P0, TypeIncident, d(15, sla.UnitMinutes), d(1, sla.UnitWorkingDays), sla.CalendarAlways, false},
+		{"24 hours: working days become days", sla.CalendarAlways, sla.P2, TypeIncident, d(1, sla.UnitDays), d(2, sla.UnitDays), sla.CalendarAlways, true},
+		{"24 hours: hours stay hours", sla.CalendarAlways, sla.P2, TypeRequest, d(1, sla.UnitDays), d(8, sla.UnitHours), sla.CalendarAlways, true},
+		{"the choice stays on another priority", sla.CalendarAlways, sla.P0, TypeIncident, d(15, sla.UnitMinutes), d(1, sla.UnitDays), sla.CalendarAlways, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			snap := SLASnapshot{Version: SnapshotVersion, ProjectSLA: project}
 			if tt.choose != none {
-				if err := snap.Choose(tt.choose, sla.P3); err != nil {
+				if err := snap.Choose(tt.choose, sla.P2); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -94,11 +94,11 @@ func TestChosenCalendar(t *testing.T) {
 
 	// Working hours on a 24/7 priority: days become working days.
 	snap := SLASnapshot{ProjectSLA: project}
-	if err := snap.Choose(sla.CalendarBusinessHours, sla.P1); err != nil {
+	if err := snap.Choose(sla.CalendarBusinessHours, sla.P0); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := snap.Effective(sla.P1, TypeRequest); got.Resolution != d(2, sla.UnitWorkingDays) || got.Calendar != sla.CalendarBusinessHours {
-		t.Errorf("working hours on P1 = %+v", got)
+	if got, _ := snap.Effective(sla.P0, TypeRequest); got.Resolution != d(2, sla.UnitWorkingDays) || got.Calendar != sla.CalendarBusinessHours {
+		t.Errorf("working hours on P0 = %+v", got)
 	}
 	if err := snap.Choose(sla.CalendarAlways, "P9"); !errors.Is(err, ErrNoTarget) {
 		t.Errorf("unknown priority: err = %v", err)
@@ -113,7 +113,7 @@ func TestSnapshotJSON(t *testing.T) {
 		ProjectName: "e-Office",
 		ProjectSLA: sla.ProjectSLA{
 			Targets: []sla.ProjectTarget{{
-				Priority:      sla.P3,
+				Priority:      sla.P2,
 				FirstResponse: sla.Duration{Value: 2, Unit: sla.UnitHours},
 				Resolve:       sla.Duration{Value: 2, Unit: sla.UnitWorkingDays},
 				Deliver:       sla.Duration{Value: 3, Unit: sla.UnitDays},
@@ -121,14 +121,14 @@ func TestSnapshotJSON(t *testing.T) {
 			}},
 			ProjectSettings: sla.ProjectSettings{
 				PauseOnWaitingClient: true, PauseOnUAT: false, AtRiskPercent: sla.AtRiskThreeQuarters,
-				NotifySupervisorOnBreach: true, NotifyPicOnP1Breach: false,
+				NotifySupervisorOnBreach: true, NotifyPicOnP0Breach: false,
 			},
 		},
 	}
 	const golden = `{"version":2,"projectId":"019a0000-0000-7000-8000-000000000001","projectName":"e-Office",` +
-		`"targets":[{"priority":"P3","firstResponse":{"value":2,"unit":"h"},"resolve":{"value":2,"unit":"wd"},` +
+		`"targets":[{"priority":"P2","firstResponse":{"value":2,"unit":"h"},"resolve":{"value":2,"unit":"wd"},` +
 		`"deliver":{"value":3,"unit":"d"},"calendar":"business_hours"}],"pauseOnWaitingClient":true,"pauseOnUat":false,` +
-		`"atRiskPercent":75,"notifySupervisorOnBreach":true,"notifyPicOnP1Breach":false}`
+		`"atRiskPercent":75,"notifySupervisorOnBreach":true,"notifyPicOnP0Breach":false}`
 	b, err := json.Marshal(snap)
 	if err != nil {
 		t.Fatal(err)
@@ -145,7 +145,7 @@ func TestSnapshotJSON(t *testing.T) {
 	}
 
 	// A chosen clock is one more key; without one the JSON is as it always was.
-	if err := snap.Choose(sla.CalendarAlways, sla.P3); err != nil {
+	if err := snap.Choose(sla.CalendarAlways, sla.P2); err != nil {
 		t.Fatal(err)
 	}
 	chosen := strings.Replace(golden, `"targets":`, `"chosenCalendar":"always","targets":`, 1)

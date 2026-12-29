@@ -16,6 +16,7 @@ import { TextInput } from '../../components/TextInput'
 import { MAX_DESCRIPTION_LENGTH } from '../../lib/constants'
 import { megabytesOf } from '../../lib/files'
 import { formatTarget } from '../../lib/formatDuration'
+import { PRIORITIES } from '../../lib/priorities'
 import { runeLength } from '../../lib/text'
 import { priorityLong } from '../tickets/labels'
 import { clientRequestersQueryOptions, intakeQueryOptions, useCreateTicket } from '../tickets/queries'
@@ -27,7 +28,7 @@ import { RequesterPicker } from './RequesterPicker'
 /** Agents log calls, emails and walk-ins; tickets from the portal arrive on their own. */
 const CHANNELS = ['phone', 'email', 'whatsapp', 'in_person'] as const satisfies readonly TicketChannel[]
 const DEFAULT_CHANNEL: TicketChannel = 'phone'
-const DEFAULT_PRIORITY: Priority = 'P3'
+const DEFAULT_PRIORITY: Priority = 'P2'
 const TYPES: readonly TicketType[] = ['incident', 'request']
 const NO_CLIENT = ''
 /** The details field is three lines tall in the dialog (Main.dc.html). */
@@ -89,7 +90,7 @@ export function LogTicketDialog({ onClose, onCreated }: LogTicketDialogProps) {
     setItemId(null)
   }
 
-  const priorityOptions = (['P1', 'P2', 'P3', 'P4'] as const).map((p) => {
+  const priorityOptions = PRIORITIES.map((p) => {
     const target = targets?.find((x) => x.priority === p)
     const eff = target && targetFor(target, type, slaHours)
     return {

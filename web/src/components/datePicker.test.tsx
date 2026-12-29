@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { I18nProvider } from 'react-aria-components'
 import { describe, expect, it, vi } from 'vitest'
 
-import { DATE_LOCALE } from '../i18n/locale'
+import { currentLocale } from '../i18n/locale'
 import { DatePicker } from './DatePicker'
 import { TimeSelect } from './TimeSelect'
 
@@ -15,7 +15,7 @@ const OPENS_ON = new CalendarDate(2026, 11, 18)
 function Picker({ onChange }: { onChange: (value: CalendarDate | null) => void }) {
   const [value, setValue] = useState<CalendarDate | null>(null)
   return (
-    <I18nProvider locale={DATE_LOCALE}>
+    <I18nProvider locale={currentLocale()}>
       <DatePicker
         label="Contract start"
         description="Optional."

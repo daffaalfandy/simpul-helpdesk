@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/url"
 	"slices"
@@ -17,9 +18,11 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/audit"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/auth"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/db"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/lang"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/mail"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/notification"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/organization"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/priorities"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/richtext"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/sla"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/store"
@@ -41,9 +44,8 @@ const (
 	TargetNotification = "notification"
 	ActorNamePurge     = "notification_purge"
 	dataCount          = "count"
-	timeLayoutToday    = "15:04"
-	timeLayoutOtherDay = "2 Jan, 15:04"
-	dateLayoutDay      = "2 Jan"
+	// otherDayFormat is a day and a time: "12 Nov, 14:02".
+	otherDayFormat = "%s, %s"
 	// queryAnswer opens the portal ticket with that answer's dialog (web: the ticket route's search).
 	queryAnswer         = "answer"
 	settingsFragment    = "settings"
@@ -314,7 +316,11 @@ func (m *Mailer) render(ctx context.Context, q *db.Queries, user *recipient, row
 		return mail.Message{}, err
 	}
 	portal := auth.Role(user.Role) == auth.RoleRequester
-	f := formatter{loc: loc, now: m.now(), portal: portal, names: names}
+	l, err := organization.LanguageOf(ctx, q, user.ID, org.ID)
+	if err != nil {
+		return mail.Message{}, err
+	}
+	f := formatter{lang: l, loc: loc, now: m.now(), portal: portal, names: names}
 	settingsURL := m.settingsURL(portal)
 	headers := mail.AutomaticHeaders(settingsURL)
 	slices.SortStableFunc(rows, func(a, b claimedRow) int { return a.CreatedAt.Compare(b.CreatedAt) })
@@ -330,13 +336,13 @@ func (m *Mailer) render(ctx context.Context, q *db.Queries, user *recipient, row
 				i = len(data.Tickets)
 				index[r.TicketID] = i
 				data.Tickets = append(data.Tickets, mail.DigestTicket{
-					TicketKey: t.Key, Title: t.Subject, Priority: t.Priority, PriorityName: t.PriorityName, ProjectName: t.ProjectName,
+					TicketKey: t.Key, Title: t.Subject, Priority: t.Priority, PriorityName: priorities.Name(l, sla.Priority(t.Priority), t.PriorityName), ProjectName: t.ProjectName,
 					TicketURL: m.ticketURL(portal, t.Key),
 				})
 			}
 			data.Tickets[i].Notices = append(data.Tickets[i].Notices, f.notice(r))
 		}
-		msg, err := mail.Render(mail.TemplateDigest, user.Email, user.Name, data)
+		msg, err := mail.Render(l, mail.TemplateDigest, user.Email, user.Name, data)
 		msg.Headers = headers
 		return msg, err
 	}
@@ -344,7 +350,7 @@ func (m *Mailer) render(ctx context.Context, q *db.Queries, user *recipient, row
 	t := byTicket[rows[0].TicketID]
 	main := mainRow(rows)
 	data := mail.TicketUpdateData{
-		OrgName: org.Name, LogoURL: organization.LogoURL(m.appURL, org), Portal: portal, TicketKey: t.Key, Title: t.Subject, Priority: t.Priority, PriorityName: t.PriorityName,
+		OrgName: org.Name, LogoURL: organization.LogoURL(m.appURL, org), Portal: portal, TicketKey: t.Key, Title: t.Subject, Priority: t.Priority, PriorityName: priorities.Name(l, sla.Priority(t.Priority), t.PriorityName),
 		ProjectName: t.ProjectName, Main: f.notice(main), TicketURL: m.ticketURL(portal, t.Key), SettingsURL: settingsURL,
 		Relation: relation(user, t, main),
 	}
@@ -374,7 +380,7 @@ func (m *Mailer) render(ctx context.Context, q *db.Queries, user *recipient, row
 			data.UAT.AutoApproveOn = f.day(*at)
 		}
 	}
-	msg, err := mail.Render(mail.TemplateTicketUpdate, user.Email, user.Name, data)
+	msg, err := mail.Render(l, mail.TemplateTicketUpdate, user.Email, user.Name, data)
 	msg.Headers = headers
 	return msg, err
 }
@@ -492,8 +498,10 @@ func relation(user *recipient, t db.ListEmailTicketsRow, main claimedRow) mail.R
 	return mail.RelationTeam
 }
 
-// formatter turns stored rows into email lines in the organisation's time zone.
+// formatter turns stored rows into email lines in the reader's language and the organisation's
+// time zone.
 type formatter struct {
+	lang   lang.Language
 	loc    *time.Location
 	now    time.Time
 	portal bool
@@ -530,15 +538,15 @@ func (f formatter) notice(r claimedRow) mail.NoticeData {
 }
 
 // day is a date the client is promised, "18 Nov".
-func (f formatter) day(t time.Time) string { return t.In(f.loc).Format(dateLayoutDay) }
+func (f formatter) day(t time.Time) string { return f.lang.ShortDay(t.In(f.loc)) }
 
 // time is "14:02" today, "12 Nov, 14:02" otherwise.
 func (f formatter) time(t time.Time) string {
 	local, today := t.In(f.loc), f.now.In(f.loc)
 	if local.Year() == today.Year() && local.YearDay() == today.YearDay() {
-		return local.Format(timeLayoutToday)
+		return f.lang.Clock(local)
 	}
-	return local.Format(timeLayoutOtherDay)
+	return fmt.Sprintf(otherDayFormat, f.lang.ShortDay(local), f.lang.Clock(local))
 }
 
 func ids(rows []claimedRow) []uuid.UUID {
@@ -585,9 +593,9 @@ type LateInserter struct {
 	tickets.JobInserter
 }
 
-// PicEmailWorker tells a client's contact person that a P1 ticket missed its resolution target
+// PicEmailWorker tells a client's contact person that a P0 ticket missed its resolution target
 // (the project's "notify the client PIC" switch). The contact may have no account, so there is
-// no inbox item and the link goes to the portal.
+// no inbox item, the link goes to the portal and the email is in the organization's language.
 type PicEmailWorker struct {
 	river.WorkerDefaults[notification.PicEmailArgs]
 	m *Mailer
@@ -620,14 +628,15 @@ func (w *PicEmailWorker) Work(ctx context.Context, job *river.Job[notification.P
 	if err != nil {
 		return err
 	}
-	f := formatter{loc: loc, now: w.m.now()}
+	l := lang.Language(org.DefaultLanguage)
+	f := formatter{lang: l, loc: loc, now: w.m.now()}
 	name := c.ClientName
 	if c.PicName != nil && *c.PicName != "" {
 		name = *c.PicName
 	}
-	msg, err := mail.Render(mail.TemplatePicBreach, *c.PicEmail, name, mail.PicBreachData{
+	msg, err := mail.Render(l, mail.TemplatePicBreach, *c.PicEmail, name, mail.PicBreachData{
 		OrgName: org.Name, LogoURL: organization.LogoURL(w.m.appURL, org), ClientName: c.ClientName, TicketKey: c.Key, Title: c.Subject, Priority: c.Priority,
-		PriorityName: c.PriorityName, ProjectName: c.ProjectName, TargetValue: eff.Resolution.Value,
+		PriorityName: priorities.Name(l, sla.Priority(c.Priority), c.PriorityName), ProjectName: c.ProjectName, TargetValue: eff.Resolution.Value,
 		TargetUnit: string(eff.Resolution.Unit), PassedAt: f.time(*c.ResolutionBreachedAt), TicketURL: w.m.ticketURL(true, c.Key),
 	})
 	if err != nil {

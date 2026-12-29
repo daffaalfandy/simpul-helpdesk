@@ -332,6 +332,31 @@ func (q *Queries) GetUserForUpdate(ctx context.Context, id uuid.UUID) (GetUserFo
 	return i, err
 }
 
+const getUserLanguage = `-- name: GetUserLanguage :one
+SELECT coalesce(u.language, o.default_language, f.default_language, $1::text)::text AS language
+FROM users u
+LEFT JOIN clients c ON c.id = u.client_id
+LEFT JOIN organizations o ON o.id = coalesce($2::uuid, c.organization_id, u.last_organization_id)
+LEFT JOIN LATERAL (SELECT default_language FROM organizations ORDER BY created_at, id LIMIT 1) f ON true
+WHERE u.id = $3
+`
+
+type GetUserLanguageParams struct {
+	Fallback       string
+	OrganizationID *uuid.UUID
+	ID             uuid.UUID
+}
+
+// The language a user reads: their own choice, else the default of the organization given, of
+// their client's, of the one they last worked in, or of the install's first. fallback is for an
+// install without any.
+func (q *Queries) GetUserLanguage(ctx context.Context, arg GetUserLanguageParams) (string, error) {
+	row := q.db.QueryRow(ctx, getUserLanguage, arg.Fallback, arg.OrganizationID, arg.ID)
+	var language string
+	err := row.Scan(&language)
+	return language, err
+}
+
 const getUserPasswordHash = `-- name: GetUserPasswordHash :one
 SELECT password_hash FROM users WHERE id = $1
 `
@@ -601,6 +626,20 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUse
 		return nil, err
 	}
 	return items, nil
+}
+
+const setUserLanguage = `-- name: SetUserLanguage :exec
+UPDATE users SET language = $1 WHERE id = $2
+`
+
+type SetUserLanguageParams struct {
+	Language *string
+	ID       uuid.UUID
+}
+
+func (q *Queries) SetUserLanguage(ctx context.Context, arg SetUserLanguageParams) error {
+	_, err := q.db.Exec(ctx, setUserLanguage, arg.Language, arg.ID)
+	return err
 }
 
 const setUserPassword = `-- name: SetUserPassword :exec

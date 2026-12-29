@@ -31,6 +31,8 @@
   --color-success-ink: var(--color-success-ink);
   --color-danger: var(--color-danger);
   --color-danger-tint: var(--color-danger-tint);
+  --color-priority-p0-bg: var(--priority-p0-bg);
+  --color-priority-p0-fg: var(--priority-p0-fg);
   --color-priority-p1-bg: var(--priority-p1-bg);
   --color-priority-p1-fg: var(--priority-p1-fg);
   --color-priority-p2-bg: var(--priority-p2-bg);

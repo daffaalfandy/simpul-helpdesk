@@ -141,7 +141,7 @@ func TestFanoutFollowsTheTicket(t *testing.T) {
 		}, []notice{{te.requesterID, notification.EventReply}, {te.requesterID, notification.EventQuestion}}},
 		{"supervisor raises the priority", func() {
 			decode[gen.Ticket](t, te.supervisor.do(http.MethodPut, "/tickets/"+tk.Key+"/priority",
-				gen.TicketPriorityInput{Priority: gen.PriorityP2, Reason: "Whole office"}), http.StatusOK)
+				gen.TicketPriorityInput{Priority: gen.PriorityP1, Reason: "Whole office"}), http.StatusOK)
 		}, []notice{{te.agentID, notification.EventPriority}}},
 	}
 	want := reported
@@ -586,7 +586,7 @@ func TestSummaryUsersWaitButUrgentGoesNow(t *testing.T) {
 	te.setFrequency(t, te.agent, gen.EmailFrequencyHourly)
 	routine := te.requester.report(t, incident(te.projectA, "Printer"))
 	urgentIn := incident(te.projectA, "Whole office down")
-	urgentIn.Priority = gen.PriorityP1
+	urgentIn.Priority = gen.PriorityP0
 	urgent := te.requester.report(t, urgentIn)
 	for _, tk := range []gen.Ticket{routine, urgent} {
 		decode[gen.Ticket](t, te.supervisor.do(http.MethodPut, "/tickets/"+tk.Key+"/assignee", gen.TicketAssigneeInput{AssigneeId: &te.agentID}), http.StatusOK)
@@ -600,7 +600,7 @@ func TestSummaryUsersWaitButUrgentGoesNow(t *testing.T) {
 	te.sendEmails(t)
 	got := mailsTo(te.mailer.Messages(), agentEmail)
 	if len(got) != 1 || !strings.Contains(got[0].Subject, urgent.Key) {
-		t.Fatalf("hourly agent got %v, want only the P1 ticket's email", subjects(got))
+		t.Fatalf("hourly agent got %v, want only the P0 ticket's email", subjects(got))
 	}
 
 	// Once the hour has turned, the routine items go out as one summary.

@@ -38,7 +38,7 @@ func TestSweeperPurgesOnlyExpiredPendingFiles(t *testing.T) {
 	project := testdb.Project(t, st, client, "e-Office", true)
 	if err := pool.QueryRow(ctx, `INSERT INTO tickets (organization_id, number, key, type, status, priority, channel, client_id,
 		requester_id, created_by, project_id, subject, description, sla_snapshot)
-		VALUES ((SELECT organization_id FROM clients WHERE id = $1), 1, 'HD-1', 'incident', 'new', 'P3', 'portal', $1, $2, $2, $3, 'S', 'D', '{}') RETURNING id`,
+		VALUES ((SELECT organization_id FROM clients WHERE id = $1), 1, 'HD-1', 'incident', 'new', 'P2', 'portal', $1, $2, $2, $3, 'S', 'D', '{}') RETURNING id`,
 		client, user, project).Scan(&ticketID); err != nil {
 		t.Fatal(err)
 	}

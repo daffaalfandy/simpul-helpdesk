@@ -1,0 +1,102 @@
+{{- /* Indonesian copy for the SLA report's Excel file and PDF: the same blocks as labels.en.txt.tmpl. */ -}}
+
+{{define "file.stem"}}laporan-sla-{{.From}}{{if .To}}-sampai-{{.To}}{{end}}{{end}}
+
+{{define "report.period"}}{{.From}}{{if .To}} sampai {{.To}}{{end}}{{if .ToDate}} (masih berjalan){{end}}{{end}}
+
+{{define "report.title"}}Laporan SLA{{end}}
+{{define "report.creator"}}SimDesk{{end}}
+{{define "report.heading"}}Laporan SLA · {{.}}{{end}}
+{{define "report.generated"}}Dibuat {{.At}} ({{.Zone}}){{end}}
+{{define "report.target"}}Target kontrak: {{.}}% tiket sesuai SLA{{end}}
+{{define "report.contract"}}{{if .No}}Kontrak {{.No}}{{end}}{{if and .No .Start}} · {{end}}{{if .Start}}{{.Start}} sampai {{.End}}{{end}}{{end}}
+{{define "report.for"}}{{.Client}} · {{.Project}}{{end}}
+{{define "report.tickets"}}Daftar tiket{{end}}
+{{define "report.summary"}}Ringkasan{{end}}
+{{define "report.evaluation"}}Evaluasi SLA{{end}}
+{{define "report.notes"}}Catatan{{end}}
+{{define "report.noTickets"}}Tidak ada tiket yang dilaporkan {{if .To}}dari {{.From}} sampai {{.To}}{{else}}pada {{.From}}{{end}}{{if .ToDate}} (masih berjalan){{end}}.{{end}}
+{{define "report.page"}}Halaman {{.Page}} dari {{.Pages}}{{end}}
+{{define "report.waiting.all"}}Waktu menunggu klien tidak dihitung dalam SLA.{{end}}
+{{define "report.waiting.some"}}Waktu menunggu klien tidak dihitung dalam SLA, khusus pada proyek yang menjeda SLA saat menunggu klien.{{end}}
+{{define "report.waiting.none"}}Waktu SLA tetap berjalan saat tiket menunggu klien.{{end}}
+{{define "report.heldNote"}}SLA {{.Tickets}} tiket pernah ditangguhkan, total {{.Span}} menurut jam SLA setiap tiket. Waktu itu tidak dihitung dalam SLA.{{end}}
+{{define "report.minutesNote"}}Menit dihitung menurut jam SLA setiap tiket, tanpa waktu jeda dan penangguhan. Selisih adalah target dikurangi waktu yang terpakai; angka negatif berarti terlambat.{{end}}
+{{define "report.closedNote"}}Kolom Selesai berisi waktu tiket diselesaikan. Durasi dihitung menurut kalender sejak tiket dibuat sampai selesai, termasuk malam dan hari libur.{{end}}
+{{define "report.stateNote"}}Selesai: tiket sudah selesai atau ditutup. Ditangguhkan: tiket terbuka yang SLA-nya sedang ditangguhkan saat laporan ini dibuat. Dalam proses: semua tiket terbuka lainnya.{{end}}
+{{define "report.evaluationNote"}}Tiket dihitung melewati SLA jika target respons pertama atau target penyelesaiannya terlewati. Tiket yang masih terbuka dihitung sesuai SLA selama belum ada target yang terlewati.{{end}}
+{{define "report.firstResponseNote"}}Rata-rata respons pertama hanya mencakup tiket dari portal, karena tiket yang dicatat tim langsung dianggap sudah direspons.{{end}}
+
+{{define "kpi.tickets"}}Tiket{{end}}
+{{define "kpi.within"}}Sesuai SLA{{end}}
+{{define "kpi.breaches"}}Melewati SLA{{end}}
+{{define "kpi.belowTarget"}}Proyek di bawah target{{end}}
+
+{{define "value.priority"}}{{.Code}}{{if .Name}} · {{.Name}}{{end}}{{end}}
+{{define "value.days"}}{{.}} hr{{end}}
+{{define "value.hours"}}{{.}} jam{{end}}
+{{define "value.minutes"}}{{.}} mnt{{end}}
+{{define "value.noTickets"}}Tidak ada tiket{{end}}
+{{define "value.missing"}}-{{end}}
+{{define "value.onHold"}}{{.}} (ditangguhkan){{end}}
+{{define "value.category"}}{{template "value.type" .Type}}{{if .Item}}: {{.Item}}{{end}}{{end}}
+{{define "value.yes"}}Ya{{end}}
+{{define "value.no"}}Tidak{{end}}
+{{define "value.outcome"}}{{if eq . "met"}}Terpenuhi{{else if eq . "breached"}}Terlewati{{else}}Berjalan{{end}}{{end}}
+{{define "value.type"}}{{if eq . "incident"}}Insiden{{else}}Permintaan layanan{{end}}{{end}}
+{{define "value.channel"}}{{if eq . "portal"}}Portal{{else if eq . "phone"}}Telepon{{else if eq . "email"}}Email{{else if eq . "whatsapp"}}WhatsApp{{else if eq . "in_person"}}Tatap muka{{else}}{{.}}{{end}}{{end}}
+{{define "value.status"}}{{if eq . "new"}}Baru{{else if eq . "assigned"}}Ditugaskan{{else if eq . "in_progress"}}Dikerjakan{{else if eq . "waiting_on_client"}}Menunggu klien{{else if eq . "in_uat"}}Dalam UAT{{else if eq . "resolved"}}Selesai{{else if eq . "closed"}}Ditutup{{else}}{{.}}{{end}}{{end}}
+
+{{define "summary.total"}}Total tiket{{end}}
+{{define "summary.state"}}{{if eq . "done"}}Selesai{{else if eq . "on_hold"}}Ditangguhkan{{else}}Dalam proses{{end}}{{end}}
+
+{{define "evaluation.priority"}}Prioritas{{end}}
+{{define "evaluation.tickets"}}Total tiket{{end}}
+{{define "evaluation.within"}}Sesuai SLA{{end}}
+{{define "evaluation.breached"}}Melewati SLA{{end}}
+{{define "evaluation.total"}}Total{{end}}
+
+{{define "list.key"}}No.{{end}}
+{{define "list.title"}}Judul{{end}}
+{{define "list.state"}}Status{{end}}
+{{define "list.priority"}}Prioritas{{end}}
+{{define "list.group"}}Grup{{end}}
+{{define "list.customer"}}Pelapor{{end}}
+{{define "list.category"}}Kategori{{end}}
+{{define "list.assignee"}}Penanggung Jawab{{end}}
+{{define "list.created"}}Dibuat{{end}}
+{{define "list.firstResponse"}}Respons Pertama{{end}}
+{{define "list.firstResponseMinutes"}}Respons Pertama (Menit){{end}}
+{{define "list.firstResponseDiff"}}Selisih Respons (Menit){{end}}
+{{define "list.closed"}}Selesai{{end}}
+{{define "list.closeMinutes"}}Waktu Selesai (Menit){{end}}
+{{define "list.closeDiff"}}Selisih Selesai (Menit){{end}}
+{{define "list.duration"}}Durasi{{end}}
+
+{{define "sheet.summary"}}Ringkasan{{end}}
+{{define "sheet.tickets"}}Tiket{{end}}
+
+{{define "col.client"}}Klien{{end}}
+{{define "col.project"}}Proyek{{end}}
+{{define "col.contract"}}No. kontrak{{end}}
+{{define "col.tickets"}}Tiket{{end}}
+{{define "col.incidents"}}Insiden{{end}}
+{{define "col.requests"}}Permintaan{{end}}
+{{define "col.avgFirstResponseMinutes"}}Rata-rata respons pertama (menit){{end}}
+{{define "col.within"}}Sesuai SLA{{end}}
+{{define "col.breaches"}}Melewati SLA{{end}}
+{{define "col.heldTickets"}}SLA ditangguhkan (tiket){{end}}
+{{define "col.heldMinutes"}}SLA ditangguhkan (menit){{end}}
+{{define "col.belowTarget"}}Di bawah target{{end}}
+{{define "col.key"}}Tiket{{end}}
+{{define "col.type"}}Jenis{{end}}
+{{define "col.priority"}}Prioritas{{end}}
+{{define "col.channel"}}Diterima lewat{{end}}
+{{define "col.subject"}}Judul{{end}}
+{{define "col.status"}}Status{{end}}
+{{define "col.reportedAt"}}Dilaporkan ({{.}}){{end}}
+{{define "col.firstResponseAt"}}Respons pertama ({{.}}){{end}}
+{{define "col.timeToFirstResponse"}}Waktu respons pertama (menit){{end}}
+{{define "col.resolvedAt"}}Selesai ({{.}}){{end}}
+{{define "col.firstResponseSla"}}SLA respons pertama{{end}}
+{{define "col.resolutionSla"}}SLA penyelesaian{{end}}

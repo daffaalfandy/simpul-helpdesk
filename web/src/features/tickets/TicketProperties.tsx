@@ -11,13 +11,13 @@ import { DescriptionList } from '../../components/DescriptionList'
 import { ConfirmDialog } from '../../components/Dialog'
 import { Dropdown, type DropdownOption } from '../../components/Dropdown'
 import { ErrorAlert } from '../../components/ErrorAlert'
+import { PRIORITIES } from '../../lib/priorities'
 import { can } from '../../lib/roles'
 import { useSignedInUser } from '../shell/useSignedInUser'
 import { agentStatus, priorityLong } from './labels'
 import { clientAssigneesQueryOptions, useSetAssignee, useSetPriority, useSetStatus } from './queries'
 import { hasHint } from './status'
 
-const PRIORITIES: readonly Priority[] = ['P1', 'P2', 'P3', 'P4']
 /** Dropdown id for "nobody"; sent to the API as null. */
 const UNASSIGNED = 'unassigned'
 

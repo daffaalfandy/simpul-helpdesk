@@ -23,6 +23,7 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/apperr"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/audit"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/db"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/lang"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/sla"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/storage"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/store"
@@ -42,6 +43,7 @@ const (
 	dataName     = "name"
 	dataPrefix   = "ticket_prefix"
 	dataTimezone = "timezone"
+	dataLanguage = "default_language"
 	dataType     = "content_type"
 	dataSize     = "size"
 )
@@ -99,8 +101,11 @@ type Settings struct {
 	Name         string
 	TicketPrefix string
 	Timezone     string
-	FooterNote   *string
-	Logo         *Logo
+	// DefaultLanguage is what its people read until they pick one, and what emails to people
+	// without an account use (owner, 29 Dec).
+	DefaultLanguage lang.Language
+	FooterNote      *string
+	Logo            *Logo
 }
 
 // Logo is the stored logo.
@@ -137,9 +142,10 @@ func LogoURL(appURL *url.URL, row db.GetOrganizationRow) string {
 
 // Input is what an admin changes in Settings › General.
 type Input struct {
-	Name         string
-	TicketPrefix string
-	Timezone     string
+	Name            string
+	TicketPrefix    string
+	Timezone        string
+	DefaultLanguage lang.Language
 }
 
 type Service struct {
@@ -209,13 +215,14 @@ func (s *Service) SetupRequired(ctx context.Context) (bool, error) {
 
 func settingsOf(row db.GetOrganizationRow) Settings {
 	out := Settings{
-		ID: row.ID, Name: row.Name, TicketPrefix: row.TicketPrefix, Timezone: row.Timezone, FooterNote: row.FooterNote,
+		ID: row.ID, Name: row.Name, TicketPrefix: row.TicketPrefix, Timezone: row.Timezone,
+		DefaultLanguage: lang.Language(row.DefaultLanguage), FooterNote: row.FooterNote,
 	}
 	out.Logo = LogoOf(row.LogoKey, row.LogoContentType, row.LogoUpdatedAt)
 	return out
 }
 
-// Update changes the name, ticket prefix and time zone. A new prefix applies to new tickets;
+// Update changes the name, ticket prefix, time zone and default language. A new prefix applies to new tickets;
 // existing keys never change. A new time zone recomputes open tickets' SLA clocks, as calendar
 // edits do.
 func (s *Service) Update(ctx context.Context, actor audit.Actor, orgID uuid.UUID, in Input) (Settings, error) {
@@ -236,9 +243,10 @@ func (s *Service) Update(ctx context.Context, actor audit.Actor, orgID uuid.UUID
 		audit.Track(changes, dataName, old.Name, in.Name)
 		audit.Track(changes, dataPrefix, old.TicketPrefix, in.TicketPrefix)
 		audit.Track(changes, dataTimezone, old.Timezone, in.Timezone)
+		audit.Track(changes, dataLanguage, old.DefaultLanguage, string(in.DefaultLanguage))
 		if len(changes) > 0 {
 			if err := tx.Q.UpdateOrganizationSettings(ctx, db.UpdateOrganizationSettingsParams{
-				ID: orgID, Name: in.Name, TicketPrefix: in.TicketPrefix, Timezone: in.Timezone,
+				ID: orgID, Name: in.Name, TicketPrefix: in.TicketPrefix, Timezone: in.Timezone, DefaultLanguage: string(in.DefaultLanguage),
 			}); err != nil {
 				return err
 			}
@@ -272,7 +280,7 @@ func (s *Service) Create(ctx context.Context, actor audit.Actor, in Input) (Sett
 			return err
 		}
 		return audit.Write(ctx, tx.Q, actor.In(id).Entry(ActionCreated, TargetOrganization, &id, map[string]any{
-			dataName: in.Name, dataPrefix: in.TicketPrefix, dataTimezone: in.Timezone,
+			dataName: in.Name, dataPrefix: in.TicketPrefix, dataTimezone: in.Timezone, dataLanguage: in.DefaultLanguage,
 		}))
 	})
 	if err != nil {
@@ -287,7 +295,9 @@ func CreateTx(ctx context.Context, tx store.Tx, in Input) (uuid.UUID, error) {
 	if err := tx.Q.LockInstall(ctx); err != nil {
 		return uuid.Nil, err
 	}
-	id, err := tx.Q.CreateOrganization(ctx, db.CreateOrganizationParams{Name: in.Name, TicketPrefix: in.TicketPrefix, Timezone: in.Timezone})
+	id, err := tx.Q.CreateOrganization(ctx, db.CreateOrganizationParams{
+		Name: in.Name, TicketPrefix: in.TicketPrefix, Timezone: in.Timezone, DefaultLanguage: string(in.DefaultLanguage),
+	})
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -305,7 +315,7 @@ func normalize(in Input) Input {
 	return in
 }
 
-// Validate checks an organization's name, prefix and time zone after trimming them.
+// Validate checks an organization's name, prefix, time zone and language after trimming them.
 func Validate(in Input) (Input, error) {
 	in = normalize(in)
 	return in, validate(in)
@@ -336,6 +346,9 @@ func validate(in Input) error {
 	}
 	if _, err := sla.ParseLocation(in.Timezone); err != nil || in.Timezone == "" || in.Timezone == localZone {
 		fields = append(fields, apperr.FieldError{Field: dataTimezone, Message: "a time zone such as Asia/Jakarta"})
+	}
+	if !in.DefaultLanguage.Valid() {
+		fields = append(fields, apperr.FieldError{Field: dataLanguage, Message: "en or id"})
 	}
 	if len(fields) == 0 {
 		return nil

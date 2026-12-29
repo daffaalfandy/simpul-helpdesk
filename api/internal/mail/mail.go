@@ -16,6 +16,8 @@ import (
 	"time"
 
 	gomail "github.com/wneessen/go-mail"
+
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/lang"
 )
 
 const (
@@ -25,8 +27,9 @@ const (
 	// localhostName is the loopback host name; loopback addresses are recognised by value.
 	localhostName = "localhost"
 
-	textTemplateGlob = "templates/*.txt.tmpl"
-	htmlTemplateGlob = "templates/*.html.tmpl"
+	templateDir      = "templates/"
+	htmlTemplateGlob = templateDir + "*.html.tmpl"
+	labelsFormat     = templateDir + "labels.%s.txt.tmpl" // every email's copy, one file per language
 	textSuffix       = ".txt.tmpl"
 	htmlSuffix       = ".html.tmpl"
 	subjectSuffix    = ".subject" // each text template defines "<name>.subject"
@@ -41,6 +44,11 @@ const (
 	TemplateInvite        = "invite"
 	TemplateTokenCreated  = "token_created"
 )
+
+// Templates lists every email.
+var Templates = []string{
+	TemplatePasswordReset, TemplateTicketUpdate, TemplateDigest, TemplatePicBreach, TemplateInvite, TemplateTokenCreated,
+}
 
 // Headers for automatic email: auto-responders stay quiet (RFC 3834, and Exchange's own
 // header), and mail clients can offer a link to the notification settings (RFC 2369).
@@ -58,7 +66,9 @@ const (
 	textFuncName        = "text"
 	statusFuncName      = "status"
 	colorFuncName       = "color"
+	languageFuncName    = "language"
 	statusLabelTemplate = "label.status"
+	durationTemplate    = "label.duration"
 )
 
 // AutoReplyHeaders keep auto-responders quiet on any automatic email.
@@ -258,23 +268,43 @@ func (r *Recorder) Messages() []Message {
 //go:embed templates/*.tmpl
 var templateFS embed.FS
 
-var (
-	textTemplates *texttemplate.Template
-	htmlTemplates *htmltemplate.Template
-)
-
-// Both template sets share three helpers: text runs a text template block (so copy such as
-// headlines and status labels lives in one place), status labels a ticket status for the
-// recipient's audience, and color names a palette colour.
-func init() {
-	funcs := map[string]any{textFuncName: runText, statusFuncName: statusLabel, colorFuncName: color}
-	textTemplates = texttemplate.Must(texttemplate.New("").Funcs(funcs).ParseFS(templateFS, textTemplateGlob))
-	htmlTemplates = htmltemplate.Must(htmltemplate.New("").Funcs(funcs).ParseFS(templateFS, htmlTemplateGlob))
+// templateSet is one language's templates: the shared layouts with that language's labels file.
+type templateSet struct {
+	lang lang.Language
+	text *texttemplate.Template
+	html *htmltemplate.Template
 }
 
-func runText(name string, data any) (string, error) {
+var templateSets = func() map[lang.Language]*templateSet {
+	sets := make(map[lang.Language]*templateSet, len(lang.Languages))
+	for _, l := range lang.Languages {
+		sets[l] = newTemplateSet(l)
+	}
+	return sets
+}()
+
+// newTemplateSet parses the layouts and l's labels. The layouts share four helpers: text runs a
+// text template block (so copy lives in the labels file only), status labels a ticket status for
+// the recipient's audience, color names a palette colour, and language is the HTML lang attribute.
+func newTemplateSet(l lang.Language) *templateSet {
+	s := &templateSet{lang: l}
+	funcs := map[string]any{textFuncName: s.runText, statusFuncName: s.statusLabel, colorFuncName: color,
+		languageFuncName: func() string { return string(l) }}
+	labels := fmt.Sprintf(labelsFormat, l)
+	files := []string{labels}
+	for _, name := range Templates {
+		files = append(files, templateDir+name+textSuffix)
+	}
+	s.text = texttemplate.Must(texttemplate.New("").Funcs(funcs).ParseFS(templateFS, files...))
+	s.html = htmltemplate.Must(htmltemplate.New("").Funcs(funcs).ParseFS(templateFS, htmlTemplateGlob))
+	return s
+}
+
+func setFor(l lang.Language) *templateSet { return templateSets[l.OrDefault()] }
+
+func (s *templateSet) runText(name string, data any) (string, error) {
 	var b bytes.Buffer
-	err := textTemplates.ExecuteTemplate(&b, name, data)
+	err := s.text.ExecuteTemplate(&b, name, data)
 	return b.String(), err
 }
 
@@ -284,20 +314,21 @@ type statusArgs struct {
 	Portal bool
 }
 
-func statusLabel(status string, portal bool) (string, error) {
-	return runText(statusLabelTemplate, statusArgs{Status: status, Portal: portal})
+func (s *templateSet) statusLabel(status string, portal bool) (string, error) {
+	return s.runText(statusLabelTemplate, statusArgs{Status: status, Portal: portal})
 }
 
-// Render builds a message from templates/<name>.txt.tmpl and <name>.html.tmpl.
-func Render(name, to, toName string, data any) (Message, error) {
+// Render builds a message in l from templates/<name>.txt.tmpl and <name>.html.tmpl.
+func Render(l lang.Language, name, to, toName string, data any) (Message, error) {
+	set := setFor(l)
 	var subject, text, html bytes.Buffer
-	if err := textTemplates.ExecuteTemplate(&subject, name+subjectSuffix, data); err != nil {
+	if err := set.text.ExecuteTemplate(&subject, name+subjectSuffix, data); err != nil {
 		return Message{}, fmt.Errorf("render %s subject: %w", name, err)
 	}
-	if err := textTemplates.ExecuteTemplate(&text, name+textSuffix, data); err != nil {
+	if err := set.text.ExecuteTemplate(&text, name+textSuffix, data); err != nil {
 		return Message{}, fmt.Errorf("render %s text: %w", name, err)
 	}
-	if err := htmlTemplates.ExecuteTemplate(&html, name+htmlSuffix, data); err != nil {
+	if err := set.html.ExecuteTemplate(&html, name+htmlSuffix, data); err != nil {
 		return Message{}, fmt.Errorf("render %s html: %w", name, err)
 	}
 	return Message{To: to, ToName: toName, Subject: subject.String(), Text: text.String(), HTML: html.String()}, nil
@@ -306,20 +337,27 @@ func Render(name, to, toName string, data any) (Message, error) {
 // day is a calendar day, for link lifetimes in email copy.
 const day = 24 * time.Hour
 
-// HumanDuration formats a whole number of days, hours or minutes for email copy.
-func HumanDuration(d time.Duration) string {
-	if d >= day && d%day == 0 {
-		return plural(int(d/day), "day")
-	}
-	if d >= time.Hour && d%time.Hour == 0 {
-		return plural(int(d/time.Hour), "hour")
-	}
-	return plural(int(d/time.Minute), "minute")
+// Units the label.duration block knows; they match the SLA targets' units (internal/sla).
+const (
+	unitMinutes = "min"
+	unitHours   = "h"
+	unitDays    = "d"
+)
+
+// durationArgs feeds the label.duration block.
+type durationArgs struct {
+	TargetValue int
+	TargetUnit  string
 }
 
-func plural(n int, unit string) string {
-	if n == 1 {
-		return fmt.Sprintf("%d %s", n, unit)
+// HumanDuration writes a whole number of days, hours or minutes for email copy in l.
+func HumanDuration(l lang.Language, d time.Duration) (string, error) {
+	args := durationArgs{int(d / time.Minute), unitMinutes}
+	switch {
+	case d >= day && d%day == 0:
+		args = durationArgs{int(d / day), unitDays}
+	case d >= time.Hour && d%time.Hour == 0:
+		args = durationArgs{int(d / time.Hour), unitHours}
 	}
-	return fmt.Sprintf("%d %ss", n, unit)
+	return setFor(l).runText(durationTemplate, args)
 }

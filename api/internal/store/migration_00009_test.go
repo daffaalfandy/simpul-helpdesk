@@ -43,7 +43,7 @@ func TestLoggedTicketsGetTheirFirstResponse(t *testing.T) {
 		if err := pool.QueryRow(ctx, `
 			INSERT INTO tickets (number, key, type, status, priority, channel, client_id, requester_id, created_by,
 			                     project_id, subject, description, sla_snapshot, created_at, updated_at)
-			VALUES ($1, $2, 'incident', 'new', 'P3', $3, $4, $5, $6, $7, 'S', 'D', '{}', $8, $8)
+			VALUES ($1, $2, 'incident', 'new', 'P2', $3, $4, $5, $6, $7, 'S', 'D', '{}', $8, $8)
 			RETURNING id`, number, fmt.Sprintf("HD-%d", number), channel, client, requester, createdBy, project, created).Scan(&id); err != nil {
 			t.Fatal(err)
 		}

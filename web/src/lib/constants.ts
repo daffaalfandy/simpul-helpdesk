@@ -60,6 +60,8 @@ export const MS_PER_MINUTE = 60_000
 
 /** Greeting changes at these local hours. */
 export const AFTERNOON_STARTS_AT_HOUR = 12
+/** Indonesian greets with "siang" until about 15:00 and "sore" after it. */
+export const LATE_AFTERNOON_STARTS_AT_HOUR = 15
 export const EVENING_STARTS_AT_HOUR = 18
 
 /** Initials shown in avatars and logo placeholders. */

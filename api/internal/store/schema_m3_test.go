@@ -94,7 +94,7 @@ func (f *ticketFixture) insert(ctx context.Context, tk ticket) (uuid.UUID, error
 		INSERT INTO tickets (organization_id, number, key, type, status, priority, channel, client_id, requester_id,
 		                     assignee_id, created_by, project_id, catalog_item_id, subject, description,
 		                     sla_snapshot, resolved_at, closed_at)
-		VALUES ((SELECT organization_id FROM clients WHERE id = $5), $1, $2, $3, $4, 'P3', 'portal', $5, $6, $7, $6, $8, $9, 'S', 'D', '{}',
+		VALUES ((SELECT organization_id FROM clients WHERE id = $5), $1, $2, $3, $4, 'P2', 'portal', $5, $6, $7, $6, $8, $9, 'S', 'D', '{}',
 		        CASE WHEN $10 THEN now() END, CASE WHEN $11 THEN now() END)
 		RETURNING id`,
 		tk.number, tk.key, tk.typ, tk.status, *tk.client, f.requester, tk.assignee, *tk.project, tk.catalogItem,

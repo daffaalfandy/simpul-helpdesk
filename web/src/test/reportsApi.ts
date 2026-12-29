@@ -6,10 +6,12 @@ import { problem } from './server'
 const API = '*/api/v1'
 
 export const REPORT_PROJECT_IDS = { eOffice: 'p-eoffice', website: 'p-website', legacy: 'p-legacy', network: 'p-network' } as const
-export const CURRENT_MONTH = '2026-11'
-/** The earliest month the API serves: 12 before the current one. */
-export const OLDEST_MONTH = '2025-11'
-const FIRST_MONTH = '2026-08'
+/** The current month on the tests' clock (18 Nov 2026), its days and today. */
+const CURRENT = { from: '2026-11-01', to: '2026-11-30', today: '2026-11-18' }
+/** The earliest day the API serves: the 1st of the month 12 before the current one. */
+export const OLDEST_DAY = '2025-11-01'
+/** How much of a day ("2026-11-18") names its month. */
+const MONTH_LENGTH = '2026-11'.length
 const TARGET_PERCENT = 90
 const MONTH = /^(\d{4})-(\d{2})$/
 const MONTHS_PER_YEAR = 12
@@ -112,10 +114,14 @@ function add(a: SlaFigures, b: SlaFigures): SlaFigures {
 
 const byName = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' })
 
-/** The report over from..to: each project's months added up, busiest first, then by client and project. */
+/**
+ * The report over from..to: each project's months added up, busiest first, then by client and
+ * project. The fixtures know months only, so a range counts every month it touches in full.
+ */
 function report(from: string, to: string): SlaReport {
   const merged = new Map<string, SlaReportProject>()
-  for (let m = from; m <= to; m = nextMonth(m)) {
+  const last = to.slice(0, MONTH_LENGTH)
+  for (let m = from.slice(0, MONTH_LENGTH); m <= last; m = nextMonth(m)) {
     for (const p of reportsApi.months[m] ?? emptyMonth()) {
       const seen = merged.get(p.id)
       merged.set(p.id, seen ? project(p.id, p.name, p.client, add(seen.figures, p.figures), { active: p.active }) : p)
@@ -126,7 +132,7 @@ function report(from: string, to: string): SlaReport {
   )
   const totals = projects.reduce((sum, p) => add(sum, p.figures), NO_TICKETS)
   return {
-    from, to, currentMonth: CURRENT_MONTH, oldestMonth: OLDEST_MONTH, firstMonth: FIRST_MONTH, toDate: to === CURRENT_MONTH,
+    from, to, oldestDay: OLDEST_DAY, toDate: to >= CURRENT.today,
     targetPercent: TARGET_PERCENT, waitingPause: totals.tickets > 0 ? 'all' : null, totals,
     projectsWithTickets: projects.filter((p) => p.figures.tickets > 0).length,
     projectsBelowTarget: projects.filter((p) => p.belowTarget).length,
@@ -134,18 +140,19 @@ function report(from: string, to: string): SlaReport {
   }
 }
 
-/** The months asked for, each defaulting to the current one, or the API's refusal. */
-function months(url: URL): { from: string; to: string } | { refused: Response } {
-  const from = url.searchParams.get('from') ?? CURRENT_MONTH
-  const to = url.searchParams.get('to') ?? CURRENT_MONTH
-  if (from > CURRENT_MONTH || to > CURRENT_MONTH) return { refused: problem(400, 'month_in_future') }
-  if (from < OLDEST_MONTH || to < OLDEST_MONTH) return { refused: problem(400, 'month_out_of_range') }
-  if (to < from) return { refused: problem(400, 'invalid_month_range') }
+/** The days asked for, the current month without them, or the API's refusal. */
+function days(url: URL): { from: string; to: string } | { refused: Response } {
+  const from = url.searchParams.get('from')
+  const to = url.searchParams.get('to')
+  if (!from && !to) return CURRENT
+  if (!from || !to || to < from) return { refused: problem(400, 'invalid_date_range') }
+  if (from > CURRENT.today || to > CURRENT.to) return { refused: problem(400, 'date_in_future') }
+  if (from < OLDEST_DAY) return { refused: problem(400, 'date_out_of_range') }
   return { from, to }
 }
 
-/** "2026-11" for one month, "2026-09-to-2026-11" for several, as the API names its files. */
-function fileMonths(from: string, to: string): string {
+/** "2026-09-01-to-2026-11-30", as the API names its files. */
+function fileDays(from: string, to: string): string {
   return from === to ? from : `${from}-to-${to}`
 }
 
@@ -158,24 +165,24 @@ function file(name: string, type: string) {
 
 export const reportsHandlers = [
   http.get(`${API}/reports/sla`, ({ request }) => {
-    const asked = months(new URL(request.url))
+    const asked = days(new URL(request.url))
     if ('refused' in asked) return asked.refused
     return HttpResponse.json(report(asked.from, asked.to))
   }),
   http.get(`${API}/reports/sla/excel`, ({ request }) => {
     const url = new URL(request.url)
     reportsApi.requests.push(url.pathname + url.search)
-    const asked = months(url)
+    const asked = days(url)
     if ('refused' in asked) return asked.refused
     if (reportsApi.failDownloads) return problem(500, 'internal')
-    return file(`sla-report-${fileMonths(asked.from, asked.to)}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    return file(`sla-report-${fileDays(asked.from, asked.to)}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
   }),
   http.get(`${API}/reports/sla/projects/:projectId/pdf`, ({ request, params }) => {
     const url = new URL(request.url)
     reportsApi.requests.push(url.pathname + url.search)
-    const asked = months(url)
+    const asked = days(url)
     if ('refused' in asked) return asked.refused
     if (reportsApi.failDownloads) return problem(500, 'internal')
-    return file(`sla-report-${fileMonths(asked.from, asked.to)}-${String(params.projectId)}.pdf`, 'application/pdf')
+    return file(`sla-report-${fileDays(asked.from, asked.to)}-${String(params.projectId)}.pdf`, 'application/pdf')
   }),
 ]

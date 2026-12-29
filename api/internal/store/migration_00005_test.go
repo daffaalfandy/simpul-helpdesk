@@ -22,10 +22,11 @@ const versionBeforeBackfill = 4
 // v1Snapshot is how M3 stored a ticket's SLA: its client's plan, in minutes.
 const v1Snapshot = `{"version":1,"planId":"019a0000-0000-7000-8000-000000000001","planName":"Standard",
 "targets":[
- {"priority":"P1","firstResponseMinutes":15,"resolveMinutes":240,"deliverMinutes":240,"deliverFromCatalog":false,"calendar":"always"},
- {"priority":"P2","firstResponseMinutes":30,"resolveMinutes":480,"deliverMinutes":540,"deliverFromCatalog":false,"calendar":"business_hours"},
- {"priority":"P3","firstResponseMinutes":120,"resolveMinutes":1080,"deliverMinutes":1080,"deliverFromCatalog":true,"calendar":"business_hours"},
- {"priority":"P4","firstResponseMinutes":240,"resolveMinutes":2700,"deliverMinutes":2700,"deliverFromCatalog":false,"calendar":"business_hours"}],
+ {"priority":"P0","firstResponseMinutes":15,"resolveMinutes":240,"deliverMinutes":240,"deliverFromCatalog":false,"calendar":"always"},
+ {"priority":"P1","firstResponseMinutes":30,"resolveMinutes":480,"deliverMinutes":540,"deliverFromCatalog":false,"calendar":"business_hours"},
+ {"priority":"P2","firstResponseMinutes":120,"resolveMinutes":1080,"deliverMinutes":1080,"deliverFromCatalog":true,"calendar":"business_hours"},
+ {"priority":"P3","firstResponseMinutes":240,"resolveMinutes":2700,"deliverMinutes":2700,"deliverFromCatalog":false,"calendar":"business_hours"},
+ {"priority":"P4","firstResponseMinutes":540,"resolveMinutes":5400,"deliverMinutes":5400,"deliverFromCatalog":false,"calendar":"business_hours"}],
 "catalogDeliverMinutes":2160}`
 
 func TestBackfillMovesTicketsToProjects(t *testing.T) {
@@ -48,12 +49,12 @@ func TestBackfillMovesTicketsToProjects(t *testing.T) {
 		}
 	}
 
-	// A 24/7 plan whose P2 deliver time is a whole day, to check the calendar-day unit.
+	// A 24/7 plan whose P1 deliver time is a whole day, to check the calendar-day unit.
 	var gold uuid.UUID
 	scan(&gold, `WITH p AS (INSERT INTO sla_plans (name) VALUES ('Gold') RETURNING id)
 		INSERT INTO sla_targets (plan_id, priority, first_response_minutes, resolve_minutes, deliver_minutes, calendar)
 		SELECT p.id, x.priority, x.fr, x.rs, x.dl, 'always'
-		FROM p, (VALUES ('P1', 15, 240, 240), ('P2', 30, 90, 1440), ('P3', 60, 120, 120), ('P4', 60, 125, 125)) AS x(priority, fr, rs, dl)
+		FROM p, (VALUES ('P0', 15, 240, 240), ('P1', 30, 90, 1440), ('P2', 60, 120, 120), ('P3', 60, 125, 125), ('P4', 60, 125, 125)) AS x(priority, fr, rs, dl)
 		RETURNING plan_id`)
 
 	var withTickets, onGold, onlyRequesters, empty, alreadyProject uuid.UUID
@@ -80,7 +81,7 @@ func TestBackfillMovesTicketsToProjects(t *testing.T) {
 		t.Helper()
 		exec(`INSERT INTO tickets (number, key, type, status, priority, channel, client_id, requester_id, created_by,
 			system_id, catalog_item_id, subject, description, sla_snapshot, created_at, updated_at)
-			VALUES ($1, $2, $3, 'new', 'P3', 'portal', $4, $5, $5, $6, $7, 'S', 'D', $8, $9, $9)`,
+			VALUES ($1, $2, $3, 'new', 'P2', 'portal', $4, $5, $5, $6, $7, 'S', 'D', $8, $9, $9)`,
 			number, fmt.Sprintf("HD-%d", number), typ, client, requesters[client], systemID, itemID, v1Snapshot, stamp)
 	}
 	insertTicket(1, withTickets, "incident", &system, nil)
@@ -141,10 +142,10 @@ func TestBackfillMovesTicketsToProjects(t *testing.T) {
 		rows    []unitRow
 	}{
 		{standardProject, []unitRow{
-			{"P1", "first", "15 min"}, {"P1", "resolve", "4 h"}, {"P2", "resolve", "8 h"}, {"P2", "deliver", "1 wd"},
-			{"P3", "first", "2 h"}, {"P3", "resolve", "2 wd"}, {"P4", "deliver", "5 wd"},
+			{"P0", "first", "15 min"}, {"P0", "resolve", "4 h"}, {"P1", "resolve", "8 h"}, {"P1", "deliver", "1 wd"},
+			{"P2", "first", "2 h"}, {"P2", "resolve", "2 wd"}, {"P3", "deliver", "5 wd"}, {"P4", "first", "1 wd"}, {"P4", "resolve", "10 wd"},
 		}},
-		{goldProject, []unitRow{{"P2", "resolve", "90 min"}, {"P2", "deliver", "1 d"}, {"P4", "resolve", "125 min"}}},
+		{goldProject, []unitRow{{"P1", "resolve", "90 min"}, {"P1", "deliver", "1 d"}, {"P3", "resolve", "125 min"}}},
 	} {
 		got := targets(c.project)
 		if len(got) != 3*len(sla.Priorities) {
@@ -185,10 +186,10 @@ func TestBackfillMovesTicketsToProjects(t *testing.T) {
 		if snap.Version != domain.SnapshotVersion || snap.ProjectID != project || len(snap.Targets) != len(sla.Priorities) {
 			t.Errorf("%s snapshot = %+v", key, snap)
 		}
-		// The frozen plan's catalogue override (2160 working minutes) becomes P3's deliver time.
-		eff, err := snap.Effective(sla.P3, domain.TypeRequest)
+		// The frozen plan's catalogue override (2160 working minutes) becomes P2's deliver time.
+		eff, err := snap.Effective(sla.P2, domain.TypeRequest)
 		if err != nil || eff.Resolution != (sla.Duration{Value: 4, Unit: sla.UnitWorkingDays}) || !eff.PauseOnUAT {
-			t.Errorf("%s P3 request = %+v, err %v", key, eff, err)
+			t.Errorf("%s P2 request = %+v, err %v", key, eff, err)
 		}
 	}
 

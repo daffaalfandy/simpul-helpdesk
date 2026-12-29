@@ -9,6 +9,9 @@
 - Fixes go to the client for approval (UAT) in the portal or straight from the email; a ticket can be reopened for 3 working days, then it closes by itself
 - Requesters see only the projects they are linked to, and can add colleagues to a ticket's "People notified"
 
+**In Bahasa Indonesia and English**
+- The app, emails and exports; each person picks a language, and each organization sets the default
+
 **For your team**
 - A kanban board with drag-and-drop status changes, filters, search, a saved project filter and a reported-date range
 - Replies and internal notes with a formatting toolbar; internal notes never reach clients, in the app or by email
@@ -20,7 +23,8 @@
 - Put a ticket's SLA on hold and resume it, by the client or the team, with every hold in the ticket's log and the SLA report
 - Clocks pause while the team waits on the client, and optionally while a fix is in UAT
 - At-risk and breach alerts, and a Definition of Done per project that guards resolving a ticket
-- SLA reports per project over a range of months, with an Excel file for every project and a PDF for each one
+- Five priority levels, P0 to P4, with names and descriptions you can change
+- SLA reports over any range of days: an Excel file for every project, and a PDF per project listing each ticket's times against its targets, with a summary and an SLA evaluation per priority
 
 **Connected to your code**
 - GitHub and GitLab repository webhooks, each with its own secret: a commit that names a ticket key shows on the ticket with the branches it reached
@@ -28,7 +32,7 @@
 
 **Notifications**
 - A bell in the app and emails, switched on or off per event by each person
-- Emails right away, hourly or daily; urgent items (P1, SLA, UAT) always go right away
+- Emails right away, hourly or daily; urgent items (P0, SLA, UAT) always go right away
 
 **AI clients (MCP)**
 - Staff connect Claude Code or another MCP client with a personal access token to search and read tickets, reply, add internal notes and change status, assignee or priority
@@ -105,7 +109,9 @@ To load a year's Indonesian holidays into the business-hours calendar: `simdesk 
 
 **To update:** back up the database and `STORAGE_DIR`, build again, replace the binary, run `simdesk migrate up` and restart `simdesk serve --worker`.
 
-**Updating from 1.0:**
+**Updating from 1.1 or earlier:** the unreleased version after 1.1 needs a new, empty database. Its priorities and database schema changed in a way `simdesk migrate up` can't apply to an existing one.
+
+**Updating from 1.0 to 1.1:**
 - SimDesk now refuses to start in production with `COOKIE_SECURE=false`, an `APP_URL` without `https://`, or a database on another machine that may be reached without TLS. Check these before you restart.
 - To add the restricted database role from step 3 to an existing install, create `simdesk_app`, point `DATABASE_URL` at it, and run `migrate up` with `MIGRATE_DATABASE_URL` set to the role you used until now. Nothing changes owner.
 - Failed sign-ins move from the audit log to a table that keeps them for 90 days. To go back to the 1.0 binary, run `simdesk migrate down` three times first.

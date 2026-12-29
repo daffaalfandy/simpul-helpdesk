@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { useId, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
-import type { AtRiskPercent, Duration, Project, ProjectSla, ProjectTarget, SlaCalendar } from '../../api/client'
+import type { AtRiskPercent, Duration, Project, ProjectSla, ProjectTarget, SlaCalendar, TicketType } from '../../api/client'
 import { usePriorityNames } from '../../api/queries'
 import { PriorityBadge } from '../../components/Badges'
 import { Checkbox } from '../../components/Checkbox'
@@ -15,7 +15,11 @@ import { RowHeader, Table, Td, Th } from '../../components/Table'
 import { paths } from '../../lib/constants'
 import { formatTarget } from '../../lib/formatDuration'
 import { DURATION_UNITS, MIN_TARGET_VALUE, orderError, TARGET_FIELDS, validValue, type TargetField } from '../../lib/projectSla'
+import { priorityName } from '../tickets/labels'
 import { useSaveProjectSla } from './queries'
+
+/** Targets show the priority names tickets do, not the report form's wording for service requests. */
+const NAMED_FOR: TicketType = 'incident'
 
 const CALENDARS: readonly SlaCalendar[] = ['business_hours', 'always']
 const AT_RISK: readonly AtRiskPercent[] = [50, 75, 90]
@@ -91,7 +95,7 @@ function SlaSummary({ sla }: { sla: ProjectSla }) {
   ].filter(Boolean)
   const alerts = [
     sla.notifySupervisorOnBreach && t('projects.sla.alerts.supervisor'),
-    sla.notifyPicOnP1Breach && t('projects.sla.alerts.pic'),
+    sla.notifyPicOnP0Breach && t('projects.sla.alerts.pic'),
   ].filter(Boolean)
   const summary = [
     { term: t('projects.sla.pausesWhile'), value: pauses.length ? pauses.join(', ') : t('projects.sla.pauses.never') },
@@ -116,7 +120,7 @@ function SlaSummary({ sla }: { sla: ProjectSla }) {
               <RowHeader>
                 <span className="flex items-center gap-2">
                   <PriorityBadge priority={target.priority} />
-                  <span className="font-bold">{names[target.priority].name}</span>
+                  <span className="font-bold">{priorityName(t, names, target.priority, NAMED_FOR)}</span>
                 </span>
               </RowHeader>
               {TARGET_FIELDS.map((field) => (
@@ -162,7 +166,7 @@ function SlaForm({ sla, onChange, workingDayMinutes, canOpenSettings }: SlaFormP
         <PriorityTargets
           key={target.priority}
           target={target}
-          name={names[target.priority].name}
+          name={priorityName(t, names, target.priority, NAMED_FOR)}
           error={orderError(target, workingDayMinutes)}
           onChange={(next) => updateTarget(i, next)}
         />
@@ -204,8 +208,8 @@ function SlaForm({ sla, onChange, workingDayMinutes, canOpenSettings }: SlaFormP
             {t('projects.sla.notifySupervisor')}
           </Checkbox>
           <Checkbox
-            isSelected={sla.notifyPicOnP1Breach}
-            onChange={(v) => set('notifyPicOnP1Breach', v)}
+            isSelected={sla.notifyPicOnP0Breach}
+            onChange={(v) => set('notifyPicOnP0Breach', v)}
             description={t('projects.sla.notifyPicHint')}
           >
             {t('projects.sla.notifyPic')}
@@ -239,7 +243,7 @@ function PriorityTargets({ target, name, error, onChange }: PriorityTargetsProps
         <PriorityBadge priority={target.priority} />
         <span className="text-md font-extrabold">{name}</span>
       </p>
-      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 2xl:grid-cols-5">
         {TARGET_FIELDS.map((field) => (
           <DurationField
             key={field}

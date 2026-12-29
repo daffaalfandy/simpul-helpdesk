@@ -15,7 +15,7 @@ import { Dropdown } from '../../components/Dropdown'
 import { RowHeader, Table, Td, Th } from '../../components/Table'
 import { TextInput } from '../../components/TextInput'
 import { HOLIDAY_YEARS_AROUND, MINUTES_PER_HOUR } from '../../lib/constants'
-import { currentYear, formatLongDate } from '../../lib/dates'
+import { currentYear, formatLongDate, formatTimeOfDay } from '../../lib/dates'
 import { closedDays, weekdayRuns } from '../../lib/weekdays'
 import {
   businessHoursQueryOptions,
@@ -72,7 +72,7 @@ function BusinessHoursCard({ onFlash }: CardProps) {
         {weekdayRuns(hours.weekdays).map((run) => (
           <div key={run.first} className="contents">
             <dt className="font-semibold text-muted">{dayLabel(run)}</dt>
-            <dd className="font-bold tabular-nums">{t('common.range', { from: hours.opens, to: hours.closes })}</dd>
+            <dd className="font-bold tabular-nums">{t('common.range', { from: formatTimeOfDay(hours.opens), to: formatTimeOfDay(hours.closes) })}</dd>
           </div>
         ))}
         {weekdayRuns(closedDays(hours.weekdays)).map((run) => (

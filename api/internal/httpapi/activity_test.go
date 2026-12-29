@@ -50,7 +50,7 @@ func TestActivityLogHoldsEveryAction(t *testing.T) {
 	}
 
 	ok(te.supervisor.do(http.MethodPut, path+"/assignee", gen.TicketAssigneeInput{AssigneeId: &te.agentID}))
-	ok(te.agent.do(http.MethodPut, path+"/priority", gen.TicketPriorityInput{Priority: gen.PriorityP1, Reason: priorityReason}))
+	ok(te.agent.do(http.MethodPut, path+"/priority", gen.TicketPriorityInput{Priority: gen.PriorityP0, Reason: priorityReason}))
 	te.scanAt(t, tk.CreatedAt.Add(50*time.Minute)) // first response breached, resolution at risk
 	ok(te.agent.message(tk.Key, gen.MessageVisibilityInternal, secretNote))
 	ok(te.agent.message(tk.Key, gen.MessageVisibilityPublic, "Looking now"))

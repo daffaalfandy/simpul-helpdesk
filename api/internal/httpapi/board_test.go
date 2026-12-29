@@ -63,21 +63,21 @@ func TestBoard(t *testing.T) {
 		in.Priority = p
 		return te.requester.report(t, in)
 	}
-	fresh := open("Printer offline", gen.PriorityP3)
-	owned := open("Scanner jams", gen.PriorityP3)
+	fresh := open("Printer offline", gen.PriorityP2)
+	owned := open("Scanner jams", gen.PriorityP2)
 	decode[gen.Ticket](t, te.admin.do(http.MethodPut, "/tickets/"+owned.Key+"/assignee", gen.TicketAssigneeInput{AssigneeId: &te.agentID}), http.StatusOK)
-	slow := open("VPN slow", gen.PriorityP3)
+	slow := open("VPN slow", gen.PriorityP2)
 	te.move(t, slow.Key, gen.TicketStatusInProgress)
-	urgent := open("e-Office down", gen.PriorityP1)
+	urgent := open("e-Office down", gen.PriorityP0)
 	te.move(t, urgent.Key, gen.TicketStatusInProgress)
-	later := open("Mail quota", gen.PriorityP3)
+	later := open("Mail quota", gen.PriorityP2)
 	te.move(t, later.Key, gen.TicketStatusInProgress)
-	waiting := open("Need a screenshot", gen.PriorityP2)
+	waiting := open("Need a screenshot", gen.PriorityP1)
 	te.move(t, waiting.Key, gen.TicketStatusWaitingOnClient)
-	inUAT := open("Fix deployed", gen.PriorityP2)
+	inUAT := open("Fix deployed", gen.PriorityP1)
 	te.move(t, inUAT.Key, gen.TicketStatusInProgress)
 	te.move(t, inUAT.Key, gen.TicketStatusInUat)
-	today, yesterday, lastWeek := open("Fixed today", gen.PriorityP4), open("Fixed yesterday", gen.PriorityP4), open("Closed", gen.PriorityP4)
+	today, yesterday, lastWeek := open("Fixed today", gen.PriorityP3), open("Fixed yesterday", gen.PriorityP3), open("Closed", gen.PriorityP3)
 	for _, k := range []string{today.Key, yesterday.Key, lastWeek.Key} {
 		te.move(t, k, gen.TicketStatusResolved)
 	}
@@ -105,7 +105,7 @@ func TestBoard(t *testing.T) {
 	want := map[gen.BoardColumnId][]string{
 		// Assigned tickets wait in New with the unassigned ones, longest waiting first.
 		gen.BoardColumnIdNew: {fresh.Key, owned.Key, other.Key},
-		// P1 first, then the longest in the column.
+		// P0 first, then the longest in the column.
 		gen.BoardColumnIdInProgress:      {urgent.Key, slow.Key, later.Key},
 		gen.BoardColumnIdWaitingOnClient: {waiting.Key},
 		gen.BoardColumnIdInUat:           {inUAT.Key},
@@ -265,7 +265,7 @@ func TestBoardColumnCap(t *testing.T) {
 	n := tickets.BoardColumnLimit + extra
 	te.exec(t, `INSERT INTO tickets (organization_id, number, key, type, status, priority, channel, client_id, requester_id, created_by,
 		project_id, subject, description, sla_snapshot)
-		SELECT (SELECT organization_id FROM clients WHERE id = $1), 900000 + g, 'HD-' || (900000 + g)::text, 'incident', 'new', 'P3', 'portal', $1, $2, $2, $3, $4, 'D', '{}'
+		SELECT (SELECT organization_id FROM clients WHERE id = $1), 900000 + g, 'HD-' || (900000 + g)::text, 'incident', 'new', 'P2', 'portal', $1, $2, $2, $3, $4, 'D', '{}'
 		FROM generate_series(1, $5::int) AS g`,
 		te.clientA, te.requesterID, te.projectA, "Bulk ticket", n)
 	b := te.admin.board(t, "")

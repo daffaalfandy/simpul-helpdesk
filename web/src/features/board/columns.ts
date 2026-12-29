@@ -1,4 +1,5 @@
-import type { Board, BoardCard, BoardColumnId, Priority, TicketStatus } from '../../api/client'
+import type { Board, BoardCard, BoardColumnId, TicketStatus } from '../../api/client'
+import { PRIORITIES } from '../../lib/priorities'
 
 /** The board's columns, left to right (the API returns them in this order too). */
 export const BOARD_COLUMNS: readonly BoardColumnId[] = ['new', 'in_progress', 'waiting_on_client', 'in_uat', 'resolved']
@@ -24,7 +25,6 @@ export function canDrop(card: BoardCard, column: BoardColumnId): boolean {
   return card.allowedStatuses.includes(dropStatus(column, card))
 }
 
-const PRIORITY_ORDER: readonly Priority[] = ['P1', 'P2', 'P3', 'P4']
 
 /**
  * The board right after a drop, before the API answers: the card leaves its column and joins
@@ -32,7 +32,7 @@ const PRIORITY_ORDER: readonly Priority[] = ['P1', 'P2', 'P3', 'P4']
  * stay empty until the board refreshes.
  */
 export function moveCard(board: Board, card: BoardCard, column: BoardColumnId, status: TicketStatus): Board {
-  const rank = PRIORITY_ORDER.indexOf(card.priority)
+  const rank = PRIORITIES.indexOf(card.priority)
   const moved: BoardCard = { ...card, status, allowedStatuses: [] }
   return {
     ...board,
@@ -40,7 +40,7 @@ export function moveCard(board: Board, card: BoardCard, column: BoardColumnId, s
       const without = c.cards.filter((x) => x.id !== card.id)
       const left = without.length < c.cards.length
       if (c.id !== column) return left ? { ...c, cards: without, total: c.total - 1 } : c
-      const at = without.findIndex((x) => PRIORITY_ORDER.indexOf(x.priority) > rank)
+      const at = without.findIndex((x) => PRIORITIES.indexOf(x.priority) > rank)
       const cards = at === -1 ? [...without, moved] : [...without.slice(0, at), moved, ...without.slice(at)]
       return { ...c, cards, total: c.total + 1 - (left ? 1 : 0) }
     }),

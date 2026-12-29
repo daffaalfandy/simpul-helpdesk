@@ -1,13 +1,12 @@
 import { useTranslation } from 'react-i18next'
 
 import type { BoardStats } from '../../api/client'
-import { DATE_LOCALE } from '../../i18n/locale'
 import { HOURS_PER_DAY, MINUTES_PER_HOUR, MS_PER_MINUTE } from '../../lib/constants'
+import { formatPercent } from '../../lib/percent'
 import { cx } from '../../lib/text'
 import { compactSpan } from '../tickets/slaFormat'
 
 const MS_PER_DAY = HOURS_PER_DAY * MINUTES_PER_HOUR * MS_PER_MINUTE
-const percent = new Intl.NumberFormat(DATE_LOCALE, { maximumFractionDigits: 1 })
 
 /**
  * The board's stat tiles (Main mock). The mock's "target 30m" under the average is left out:
@@ -33,7 +32,7 @@ export function StatTiles({ stats }: { stats: BoardStats }) {
       value:
         stats.withinSlaPercent == null
           ? t('board.stats.noResolved')
-          : t('board.stats.percent', { value: percent.format(stats.withinSlaPercent) }),
+          : t('board.stats.percent', { value: formatPercent(stats.withinSlaPercent) }),
       empty: stats.withinSlaPercent == null,
     },
   ]

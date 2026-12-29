@@ -24,8 +24,8 @@ type ResolveGuardDialogProps = {
  * drop, the status dropdown and "Resolve without DoD…" all open it.
  */
 export function ResolveGuardDialog({ ticketKey, pending, custom, onCancel, onConfirm, isPending, error }: ResolveGuardDialogProps) {
-  const { t, i18n } = useTranslation()
-  const items = itemsPhrase(t, pending, i18n.language)
+  const { t } = useTranslation()
+  const items = itemsPhrase(t, pending)
   const body =
     pending.length === 0
       ? t('ticket.resolveGuard.bodyUnknown')

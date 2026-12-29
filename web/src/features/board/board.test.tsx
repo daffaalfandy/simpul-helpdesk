@@ -63,7 +63,7 @@ describe('board', () => {
     const user = userEvent.setup()
     const { router } = renderApp('/board')
     await screen.findByRole('region', { name: 'Ticket board' })
-    // Owned tickets nobody started wait in New with the unassigned ones, P1 first.
+    // Owned tickets nobody started wait in New with the unassigned ones, P0 first.
     expect(keysIn('New')).toEqual(['HD-24910', 'HD-24900'])
     expect(keysIn('In progress')).toEqual(['HD-24871'])
     expect(keysIn('Waiting on client')).toEqual(['HD-24859'])
@@ -251,7 +251,7 @@ describe('board', () => {
       requesterId: TICKET_IDS.hendra,
       channel: 'phone',
       type: 'incident',
-      priority: 'P3',
+      priority: 'P2',
       subject: 'Called about e-Office',
       description: 'Login fails.',
       projectId: PROJECT_IDS.eOffice,
@@ -270,7 +270,7 @@ describe('board', () => {
     await user.click(within(dialog).getByRole('button', { name: /Which system\?/ }))
     await user.click(await screen.findByRole('option', { name: /e-Office/ }))
     const hours = within(dialog).getByRole('button', { name: /Which hours count toward the SLA\?$/ })
-    expect(hours).toHaveTextContent('Working hours (usual for P3)')
+    expect(hours).toHaveTextContent('Working hours (usual for P2)')
     expect(within(dialog).getByText("You can't change this after the ticket is created.")).toBeInTheDocument()
     await user.click(hours)
     await user.click(await screen.findByRole('option', { name: /24 hours/ }))
@@ -279,7 +279,7 @@ describe('board', () => {
     await writeRichText(user, within(dialog).getByRole('textbox', { name: 'Details' }), 'Login fails.')
     await user.click(within(dialog).getByRole('button', { name: 'Create ticket' }))
     expect(await screen.findByText(/HD-24892 created/)).toBeInTheDocument()
-    expect(lastRequest('POST', '/tickets')?.body).toMatchObject({ priority: 'P3', slaCalendar: 'always' })
+    expect(lastRequest('POST', '/tickets')?.body).toMatchObject({ priority: 'P2', slaCalendar: 'always' })
   })
 
   it('points to the administrator for someone not listed', async () => {

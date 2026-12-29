@@ -69,8 +69,8 @@ function teamItems(): Notification[] {
     item(NOTICE_IDS.priority, {
       event: 'priority',
       actorName: 'Adi Saputra',
-      priorityFrom: 'P3',
-      priorityTo: 'P2',
+      priorityFrom: 'P2',
+      priorityTo: 'P1',
       reason: 'The whole team is blocked.',
       ticket: { key: 'HD-24859', subject: 'SIPD export times out' },
       channels: { web: true, email: false },

@@ -230,7 +230,7 @@ describe('first-run setup', () => {
     await user.type(screen.getByRole('textbox', { name: 'Ticket ID prefix' }), 'vt')
     await user.click(screen.getByRole('button', { name: 'Create organization' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/settings/general'))
-    expect(state.orgBodies).toEqual([{ name: 'PT Vendor Teknologi', ticketPrefix: 'VT', timezone: 'Asia/Jakarta' }])
+    expect(state.orgBodies).toEqual([{ name: 'PT Vendor Teknologi', ticketPrefix: 'VT', timezone: 'Asia/Jakarta', defaultLanguage: 'id' }])
     expect(await screen.findByRole('button', { name: 'Switch organization, now PT Vendor Teknologi' })).toBeInTheDocument()
   })
 

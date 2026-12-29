@@ -41,7 +41,7 @@ const API = '*/api/v1'
 const MAX_BYTES = 10 * 1024 * 1024
 /** The API's BoardColumnLimit. */
 export const BOARD_COLUMN_LIMIT = 100
-const PRIORITY_ORDER = ['P1', 'P2', 'P3', 'P4']
+const PRIORITY_ORDER = ['P0', 'P1', 'P2', 'P3', 'P4']
 const DAYS_PER_WEEK = 7
 const MINUTE_MS = 60_000
 const HOUR_MS = 60 * MINUTE_MS
@@ -107,7 +107,7 @@ export function ticket(over: Partial<Ticket> & Pick<Ticket, 'id' | 'key' | 'subj
   return {
     type: 'incident',
     status: 'new',
-    priority: 'P3',
+    priority: 'P2',
     client: jambi,
     requester: hendra,
     assignee: null,
@@ -123,7 +123,7 @@ export function ticket(over: Partial<Ticket> & Pick<Ticket, 'id' | 'key' | 'subj
     loggedByStaff: false,
     attachments: [],
     sla: {
-      priority: 'P3',
+      priority: 'P2',
       firstResponse: { value: 2, unit: 'h' },
       resolution: { value: 2, unit: 'wd' },
       calendar: 'business_hours',
@@ -157,13 +157,13 @@ function fixtures() {
       key: 'HD-24871',
       subject: 'e-Office login fails for all staff',
       description: 'Since 08:00 nobody can sign in.',
-      priority: 'P1',
+      priority: 'P0',
       status: 'in_progress',
       assignee: rina,
       attachments: [file('a-shot', 'screenshot-login-error.png')],
       firstResponseAt: '2026-11-12T01:22:00Z',
       sla: {
-        priority: 'P1',
+        priority: 'P0',
         firstResponse: { value: 15, unit: 'min' },
         resolution: { value: 4, unit: 'h' },
         calendar: 'always',
@@ -187,8 +187,8 @@ function fixtures() {
     ticket({ id: 't-24790', key: 'HD-24790', subject: 'Install a PDF reader', type: 'request', status: 'closed', createdAt: '2026-10-20T03:00:00Z', resolvedAt: '2026-11-09T03:00:00Z', closedAt: '2026-11-11T03:00:00Z', allowedStatuses: [] }),
     ticket({ id: 't-24900', key: 'HD-24900', subject: 'SIPD export times out', client: batam, requester: ref(TICKET_IDS.sri, 'Sri Lestari'), createdBy: ref(TICKET_IDS.sri, 'Sri Lestari') }),
     // Board fixtures at another client, so the portal's lists stay as they are.
-    ticket({ id: 't-24910', key: 'HD-24910', subject: 'Router config backup', priority: 'P2', status: 'assigned', assignee: adi, client: batam }),
-    ticket({ id: 't-24915', key: 'HD-24915', subject: 'Finance report totals are off', priority: 'P2', status: 'in_uat', assignee: adi, client: batam }),
+    ticket({ id: 't-24910', key: 'HD-24910', subject: 'Router config backup', priority: 'P1', status: 'assigned', assignee: adi, client: batam }),
+    ticket({ id: 't-24915', key: 'HD-24915', subject: 'Finance report totals are off', priority: 'P1', status: 'in_uat', assignee: adi, client: batam }),
     ticket({ id: 't-24920', key: 'HD-24920', subject: 'Shared drive permissions reset', status: 'resolved', assignee: adi, client: batam, resolvedAt: new Date().toISOString() }),
   ]
   const messages: Record<string, TicketMessage[]> = {
@@ -428,7 +428,7 @@ function reportedIn(t: Ticket, { from, to }: DateRangeSearch): boolean {
 }
 
 /**
- * The board like GET /board: columns in order, P1 first, open tickets always, done ones (resolved
+ * The board like GET /board: columns in order, P0 first, open tickets always, done ones (resolved
  * and closed) when reported in the range.
  */
 function board(assignee: string | null, q: string, slaFilter: string | null, range: DateRange): Board {

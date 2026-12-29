@@ -10,7 +10,7 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/store"
 )
 
-// insertProject adds a project with the four targets its deferred rule needs, in one statement.
+// insertProject adds a project with the five targets its deferred rule needs, in one statement.
 // The client's requesters report on it, as migration 00023 linked them to every project, so
 // tests keep whole-client access unless they narrow it.
 const insertProject = `

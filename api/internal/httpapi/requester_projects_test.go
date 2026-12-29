@@ -182,7 +182,7 @@ func TestRequesterReportsOnTheirProjects(t *testing.T) {
 		}
 		return out
 	}
-	request := gen.TicketInput{Type: gen.TicketTypeRequest, Priority: gen.PriorityP3, Subject: "New account", Description: "For the intern."}
+	request := gen.TicketInput{Type: gen.TicketTypeRequest, Priority: gen.PriorityP2, Subject: "New account", Description: "For the intern."}
 
 	te.link(t, te.requesterID, te.projectA)
 	got := intake()

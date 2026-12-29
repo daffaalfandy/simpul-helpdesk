@@ -35,6 +35,13 @@
     "requester": "Requester",
     "none": "No organization yet"
   },
+  "language": {
+    "label": "Language",
+    "names": {
+      "id": "Bahasa Indonesia",
+      "en": "English"
+    }
+  },
   "login": {
     "title": "Sign in to {{org}}",
     "email": "Work email",
@@ -135,6 +142,7 @@
     "greeting": {
       "morning": "Good morning, {{name}}",
       "afternoon": "Good afternoon, {{name}}",
+      "lateAfternoon": "Good afternoon, {{name}}",
       "evening": "Good evening, {{name}}"
     },
     "board": {
@@ -448,7 +456,7 @@
     "sections": {
       "general": {
         "title": "General",
-        "description": "Organisation name, logo, app URL, time zone and business hours."
+        "description": "Organisation name, logo, app URL, time zone, default language and business hours."
       },
       "members": {
         "title": "Members & roles",
@@ -679,10 +687,10 @@
       "setSla": "Set SLA in Projects",
       "namesTitle": "Priority names",
       "namesHelper": "Shown to requesters when they pick a priority, and on every ticket. Same for all projects.",
+      "builtinHint": "Leave a field empty to use the built-in text, which everyone reads in their own language. Text you type here is shown as typed.",
       "name": "Name",
       "description": "Description for requesters",
       "forPriority": "for {{priority}}",
-      "required": "Enter a name and a description.",
       "unsaved": "You have unsaved changes to priority names.",
       "saved": "Priority names saved.",
       "matrix": {
@@ -862,6 +870,8 @@
       "timezone": "Time zone",
       "timezoneHint": "Every time is shown in it, and business hours follow it.",
       "noZone": "No time zone matches.",
+      "language": "Default language",
+      "languageHint": "What people read until they pick a language themselves. Invitations and emails to a client's contact person use it too.",
       "zones": {
         "wib": "Asia/Jakarta (WIB, UTC+7)",
         "wita": "Asia/Makassar (WITA, UTC+8)",
@@ -987,22 +997,48 @@
   },
   "priority": {
     "long": "{{priority}} · {{name}}",
-    "request": {
+    "builtin": {
+      "P0": {
+        "name": "Critical",
+        "description": "A public service or the whole office is down"
+      },
       "P1": {
+        "name": "High",
+        "description": "A team or department cannot work"
+      },
+      "P2": {
+        "name": "Standard",
+        "description": "One person is slowed down, with a workaround"
+      },
+      "P3": {
+        "name": "Low",
+        "description": "Minor issue or question, no rush"
+      },
+      "P4": {
+        "name": "Very low",
+        "description": "Cosmetic issue, does not affect work"
+      }
+    },
+    "request": {
+      "P0": {
         "name": "Urgent",
         "when": "Needed today to keep a public service running"
       },
-      "P2": {
+      "P1": {
         "name": "High",
         "when": "A team is blocked until this is done"
       },
-      "P3": {
+      "P2": {
         "name": "Standard",
         "when": "Normal request, e.g. a new account or access"
       },
-      "P4": {
+      "P3": {
         "name": "Low",
         "when": "Whenever possible, no deadline"
+      },
+      "P4": {
+        "name": "Very low",
+        "when": "Nice to have, when there is time"
       }
     }
   },
@@ -1083,7 +1119,7 @@
     "catalog_item_in_use": "Tickets use this item. Hide it instead.",
     "project_name_taken": "This client already has a project with this name.",
     "project_is_default": "This is the client's default project. Make another project the default first.",
-    "invalid_priority_levels": "Give every priority a name and a description.",
+    "invalid_priority_levels": "Names can be up to 40 characters and descriptions up to 200.",
     "invalid_project": "Choose one of the client's systems.",
     "client_has_no_project": "This client has no project yet, so it can't take tickets.",
     "project_in_use": "Tickets belong to this project, so it can't be deleted. Hide it from the report form instead.",
@@ -1100,9 +1136,8 @@
     "sla_already_on_hold": "This ticket's SLA is already on hold.",
     "sla_not_on_hold": "This ticket's SLA isn't on hold any more. Someone may have resumed it already.",
     "sla_hold_not_allowed": "Only an open ticket's SLA can be put on hold.",
-    "month_in_future": "That month hasn't started yet.",
-    "month_out_of_range": "That month is too far back for the report.",
-    "invalid_month_range": "The end month is before the start month. Pick the months again.",
+    "date_in_future": "These dates are in the future. Pick earlier ones.",
+    "date_out_of_range": "These dates are too far back for the report.",
     "invalid_date_range": "The end date is before the start date. Pick the dates again.",
     "invalid_organization": "Some settings aren't valid. Check the fields and try again.",
     "logo_type_not_allowed": "Choose a PNG, JPEG or WebP image.",
@@ -1451,10 +1486,10 @@
       },
       "dialog": {
         "title": "A Definition of Done for {{key}}",
-        "subtitle": "Replaces the project's for this ticket only, e.g. a P1 hotfix that skips UAT.",
+        "subtitle": "Replaces the project's for this ticket only, e.g. a P0 hotfix that skips UAT.",
         "conditions": "Conditions",
         "reason": "Reason (required, saved to the audit log)",
-        "reasonPlaceholder": "e.g. P1 outage, hotfix approved by the client PIC by phone",
+        "reasonPlaceholder": "e.g. P0 outage, hotfix approved by the client PIC by phone",
         "save": "Use for this ticket"
       },
       "reset": {
@@ -1564,7 +1599,7 @@
       "breachAlerts": "Breach alerts",
       "alerts": {
         "supervisor": "Supervisor",
-        "pic": "Client PIC (P1)",
+        "pic": "Client PIC (P0)",
         "none": "None"
       },
       "fields": {
@@ -1594,7 +1629,7 @@
       "atRiskLabel": "Mark as “at risk” when this much time is used",
       "notifySupervisor": "Notify the supervisor on breach",
       "notifySupervisorHint": "Email + highlight on the board",
-      "notifyPic": "Notify the client PIC when a P1 breaches",
+      "notifyPic": "Notify the client PIC when a P0 breaches",
       "notifyPicHint": "Email to the contact person on the client record"
     },
     "dod": {
@@ -1613,7 +1648,7 @@
       "mandatoryOff": "Guidance only: anyone can resolve a ticket without meeting it.",
       "allowOverride": {
         "label": "Let agents set a different DoD on a single ticket",
-        "hint": "For example a P1 hotfix that skips UAT. They must give a reason; it goes in the audit log."
+        "hint": "For example a P0 hotfix that skips UAT. They must give a reason; it goes in the audit log."
       },
       "overrideOn": "Agents may set a different Definition of Done on a single ticket, with a reason.",
       "overrideOff": "Only supervisors and admins may set a different Definition of Done on a ticket."
@@ -1699,7 +1734,7 @@
       },
       "frequencyHint": {
         "instant": "One email per change",
-        "hourly": "Urgent items (P1, SLA, UAT) still sent right away",
+        "hourly": "Urgent items (P0, SLA, UAT) still sent right away",
         "daily": "Urgent items still sent right away"
       },
       "ownChanges": "Never notify me about my own changes",
@@ -1930,12 +1965,9 @@
   },
   "reports": {
     "title": "SLA report",
-    "subtitle": "Monthly evidence for each client project. Send each client their project's PDF with your service report and invoice.",
+    "subtitle": "SLA evidence for each client project over the days you pick. Send each client their project's PDF with your service report and invoice.",
     "range": {
-      "label": "Report months",
-      "from": "From",
-      "to": "To",
-      "span": "{{from}} to {{to}}",
+      "hint": "The figures, the Excel file and every project's PDF cover the tickets reported on these days.",
       "toDate": "{{period}} (to date)"
     },
     "downloadExcel": "Download Excel",
@@ -1952,8 +1984,7 @@
       "belowTarget": "Projects below target",
       "belowTargetSub": "review with the account manager",
       "allOnTarget": "all on target",
-      "noTicketsSub": "no tickets this month",
-      "noTicketsSubRange": "no tickets in these months"
+      "noTicketsSub": "no tickets on these days"
     },
     "percent": "{{value}}%",
     "noTickets": "No tickets",

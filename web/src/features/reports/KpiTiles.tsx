@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 
 import type { SlaReport } from '../../api/client'
+import { formatPercent } from '../../lib/percent'
 import { cx } from '../../lib/text'
-import { formatPercent } from './format'
 
 /** The report's four figures (Reports mock): a label, the number, and what it is measured against. */
 export function KpiTiles({ report }: { report: SlaReport }) {
@@ -10,7 +10,7 @@ export function KpiTiles({ report }: { report: SlaReport }) {
   const { totals, targetPercent, projectsBelowTarget } = report
   const target = formatPercent(targetPercent)
   const empty = totals.tickets === 0
-  const noTicketsSub = t(report.from === report.to ? 'reports.kpi.noTicketsSub' : 'reports.kpi.noTicketsSubRange')
+  const noTicketsSub = t('reports.kpi.noTicketsSub')
   const tiles = [
     {
       id: 'tickets',

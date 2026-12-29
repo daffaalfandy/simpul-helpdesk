@@ -32,12 +32,12 @@ describe('agent ticket detail', () => {
   it('shows the header, the whole conversation and the targets', async () => {
     await open()
     const meta = screen.getByText(/^HD-24871 · Incident · Opened 12 Nov( 2026)?, 08:14 via client portal$/).parentElement as HTMLElement
-    expect(within(meta).getByText('P1 · Critical')).toBeInTheDocument()
+    expect(within(meta).getByText('P0 · Critical')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Status/ })).toHaveTextContent('In progress')
     const headers = screen.getAllByText('Rina Pratiwi', { selector: 'strong' }).map((el) => el.parentElement?.textContent)
     expect(headers).toContain('Internal note · Rina Pratiwi (not visible to client)')
     expect(screen.getByText("Matches last night's SSO patch.")).toBeInTheDocument()
-    const sla = screen.getByRole('region', { name: 'SLA · P1 · e-Office project' })
+    const sla = screen.getByRole('region', { name: 'SLA · P0 · e-Office project' })
     expect(within(sla).getByText('First response · 15m')).toBeInTheDocument()
     expect(within(sla).getByText(/^Sent /)).toBeInTheDocument()
     expect(within(sla).getByText('Resolution · 4h')).toBeInTheDocument()
@@ -161,8 +161,8 @@ describe('agent ticket detail', () => {
   it('asks for a reason before changing priority', async () => {
     const user = await open()
     await user.click(screen.getByRole('button', { name: /Priority$/ }))
-    await user.click(await screen.findByRole('option', { name: 'P2 · High' }))
-    const dialog = await screen.findByRole('alertdialog', { name: 'Change priority to P2 · High?' })
+    await user.click(await screen.findByRole('option', { name: 'P1 · High' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Change priority to P1 · High?' })
     const confirm = within(dialog).getByRole('button', { name: 'Change priority' })
     expect(confirm).toBeDisabled()
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
@@ -170,13 +170,13 @@ describe('agent ticket detail', () => {
     expect(lastRequest('PUT', '/tickets/HD-24871/priority')).toBeUndefined()
 
     await user.click(screen.getByRole('button', { name: /Priority$/ }))
-    await user.click(await screen.findByRole('option', { name: 'P2 · High' }))
+    await user.click(await screen.findByRole('option', { name: 'P1 · High' }))
     const again = await screen.findByRole('alertdialog')
     await user.type(within(again).getByRole('textbox'), 'Only one department affected')
     await user.click(within(again).getByRole('button', { name: 'Change priority' }))
     await waitFor(() =>
       expect(lastRequest('PUT', '/tickets/HD-24871/priority')?.body).toEqual({
-        priority: 'P2',
+        priority: 'P1',
         reason: 'Only one department affected',
       }),
     )
@@ -306,16 +306,16 @@ describe('agent ticket detail', () => {
     expect(dialog).toHaveTextContent('Done means: nothing automatic. An agent resolves each ticket by hand.')
     await user.click(within(dialog).getByRole('button', { name: 'Use for this ticket' }))
     expect(within(dialog).getByText('Give a reason.')).toBeInTheDocument()
-    await user.type(within(dialog).getByRole('textbox', { name: /Reason/ }), 'P1 hotfix, no UAT')
+    await user.type(within(dialog).getByRole('textbox', { name: /Reason/ }), 'P0 hotfix, no UAT')
     await user.click(within(dialog).getByRole('button', { name: 'Use for this ticket' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     const body = lastRequest('PUT', '/tickets/HD-24871/dod')?.body as { dod: { uat: { enabled: boolean } }; reason: string }
     expect(body.dod.uat.enabled).toBe(false)
-    expect(body.reason).toBe('P1 hotfix, no UAT')
+    expect(body.reason).toBe('P0 hotfix, no UAT')
     const updated = screen.getByRole('region', { name: 'Definition of Done' })
     expect(within(updated).getByRole('radio', { name: /Custom for this ticket/ })).toBeChecked()
-    expect(updated).toHaveTextContent('Reason: P1 hotfix, no UAT')
+    expect(updated).toHaveTextContent('Reason: P0 hotfix, no UAT')
     expect(updated).toHaveTextContent('Nothing automatic: an agent resolves this ticket by hand.')
     expect(screen.queryByRole('button', { name: 'Resolve without DoD…' })).not.toBeInTheDocument()
 
@@ -376,7 +376,7 @@ describe('live SLA on the ticket', () => {
     state.me = AGENT
     setClocks()
     await open()
-    const sla = screen.getByRole('region', { name: 'SLA · P1 · e-Office project' })
+    const sla = screen.getByRole('region', { name: 'SLA · P0 · e-Office project' })
     expect(within(sla).getByText('Met in 8m')).toBeInTheDocument()
     expect(within(sla).getByText('Breached 12m')).toBeInTheDocument()
     const bars = within(sla).getAllByRole('meter')
@@ -392,7 +392,7 @@ describe('live SLA on the ticket', () => {
     const user = await open()
     expect(screen.getByText('Working hours, Monday – Friday, 08:00 – 17:00 WIB, chosen when the ticket was created')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Priority$/ }))
-    await user.click(await screen.findByRole('option', { name: 'P2 · High' }))
+    await user.click(await screen.findByRole('option', { name: 'P1 · High' }))
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('This ticket stays on working hours, as chosen when it was created.')
   })
 
@@ -400,7 +400,7 @@ describe('live SLA on the ticket', () => {
     state.me = AGENT
     setClocks()
     const user = await open()
-    const sla = screen.getByRole('region', { name: 'SLA · P1 · e-Office project' })
+    const sla = screen.getByRole('region', { name: 'SLA · P0 · e-Office project' })
     await user.click(within(sla).getByRole('button', { name: 'When to use a hold' }))
     expect(await screen.findByRole('dialog', { name: 'When to use a hold' })).toHaveTextContent('Both the client and the support team can hold and resume.')
     await user.keyboard('{Escape}')
@@ -434,7 +434,7 @@ describe('live SLA on the ticket', () => {
     t.status = 'in_uat'
     t.uat = { autoApproveAt: '2026-11-18T08:00:00Z', canAnswer: true, instructions: null }
     renderApp('/portal/tickets/HD-24871')
-    const card = (await screen.findByRole('heading', { name: 'Service level (P1)' })).closest('section') as HTMLElement
+    const card = (await screen.findByRole('heading', { name: 'Service level (P0)' })).closest('section') as HTMLElement
     await user.click(within(card).getByRole('button', { name: 'Put SLA on hold' }))
     const dialog = await screen.findByRole('alertdialog')
     expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument()
@@ -477,7 +477,7 @@ describe('live SLA on the ticket', () => {
     state.me = REQUESTER
     setClocks()
     renderApp('/portal/tickets/HD-24871')
-    const card = (await screen.findByRole('heading', { name: 'Service level (P1)' })).closest('section') as HTMLElement
+    const card = (await screen.findByRole('heading', { name: 'Service level (P0)' })).closest('section') as HTMLElement
     expect(within(card).getByText('Met · 8m')).toBeInTheDocument()
     expect(within(card).getByText('In progress')).toBeInTheDocument()
     expect(within(card).queryByText(/Breached/)).not.toBeInTheDocument()
@@ -516,7 +516,7 @@ describe('a refused status change', () => {
       }
     }
     await open()
-    const sla = screen.getByRole('region', { name: 'SLA · P1 · e-Office project' })
+    const sla = screen.getByRole('region', { name: 'SLA · P0 · e-Office project' })
     expect(within(sla).getByText('Breached 3m')).toBeInTheDocument()
   })
 })

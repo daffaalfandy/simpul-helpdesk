@@ -228,12 +228,12 @@ func TestMCPWorksTicketsAsTheUser(t *testing.T) {
 
 	mustCall(t, cs, "assign_ticket", map[string]any{"key": tk.Key, "assignee": "me"})
 	mustCall(t, cs, "set_ticket_status", map[string]any{"key": tk.Key, "status": "in_progress"})
-	mustCall(t, cs, "set_ticket_priority", map[string]any{"key": tk.Key, "priority": "p2", "reason": "Only one office affected"})
+	mustCall(t, cs, "set_ticket_priority", map[string]any{"key": tk.Key, "priority": "p1", "reason": "Only one office affected"})
 	mustCall(t, cs, "reply_to_ticket", map[string]any{"key": tk.Key, "body": "Fixed on **staging**, please check."})
 	mustCall(t, cs, "add_internal_note", map[string]any{"key": tk.Key, "body": "Reverted `token_ttl`."})
 
 	now := decode[gen.Ticket](t, te.agent.do(http.MethodGet, "/tickets/"+tk.Key, nil), http.StatusOK)
-	if now.Status != gen.TicketStatusInProgress || now.Priority != gen.PriorityP2 || now.Assignee == nil || now.Assignee.Id != te.agentID {
+	if now.Status != gen.TicketStatusInProgress || now.Priority != gen.PriorityP1 || now.Assignee == nil || now.Assignee.Id != te.agentID {
 		t.Errorf("after the tools: %s %s %+v", now.Status, now.Priority, now.Assignee)
 	}
 	// The requester sees the reply, not the note.

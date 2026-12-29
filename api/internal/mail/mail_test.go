@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/lang"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/richtext"
 )
 
@@ -17,7 +18,7 @@ func TestTicketUpdateRenders(t *testing.T) {
 	left := 41
 	data := TicketUpdateData{
 		OrgName: "Demo Vendor", Portal: true, Relation: RelationReported, TicketKey: "HD-24871",
-		Title: "e-Office login fails", Priority: "P1", PriorityName: "Critical", ProjectName: "e-Office",
+		Title: "e-Office login fails", Priority: "P0", PriorityName: "Critical", ProjectName: "e-Office",
 		Main:    NoticeData{Event: "status", Portal: true, StatusFrom: "in_progress", StatusTo: "in_uat", Time: "12:45"},
 		Changes: []ChangeData{{Change: "assignee", Assignee: "Rina Pratiwi"}},
 		Others: []NoticeData{{Event: "reply", Portal: true, ActorName: "Rina Pratiwi", Time: "12:40"},
@@ -27,7 +28,7 @@ func TestTicketUpdateRenders(t *testing.T) {
 		SLA:       &SLALineData{TargetValue: 4, TargetUnit: "h", PauseUAT: true},
 		TicketURL: "https://helpdesk.example/portal/tickets/HD-24871", SettingsURL: "https://helpdesk.example/portal/notifications#settings",
 	}
-	msg, err := Render(TemplateTicketUpdate, "hendra@example.test", "Hendra", data)
+	msg, err := Render(lang.English, TemplateTicketUpdate, "hendra@example.test", "Hendra", data)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +42,7 @@ func TestTicketUpdateRenders(t *testing.T) {
 		"- Rina Pratiwi replied (12:40)",
 		"- SLA at risk: resolve due in 41 min (12:41)",
 		"You're getting this because you reported HD-24871. Reply in the portal; replies to this email aren't read.",
-		"HD-24871 · P1 Critical · e-Office",
+		"HD-24871 · P0 Critical · e-Office",
 		"Fix target: 4 hours · time waiting for your test doesn't count",
 		"Powered by SimDesk",
 		"The fix is on the test server now.",
@@ -68,13 +69,13 @@ func TestUATAndReopenRender(t *testing.T) {
 	reject := "https://helpdesk.example/portal/tickets/HD-24871?answer=reject"
 	data := TicketUpdateData{
 		OrgName: "Demo Vendor", Portal: true, Relation: RelationReported, TicketKey: "HD-24871",
-		Title: "e-Office login fails", Priority: "P1", PriorityName: "Critical", ProjectName: "e-Office",
+		Title: "e-Office login fails", Priority: "P0", PriorityName: "Critical", ProjectName: "e-Office",
 		Main: NoticeData{Event: "uat_requested", Portal: true, ActorName: "Rina Pratiwi", StatusFrom: "in_progress",
 			StatusTo: "in_uat", Time: "12:45"},
 		UAT:       &UATData{ApproveURL: approve, RejectURL: reject, AutoApproveOn: "18 Nov"},
 		TicketURL: "https://helpdesk.example/portal/tickets/HD-24871", SettingsURL: "s",
 	}
-	msg, err := Render(TemplateTicketUpdate, "hendra@example.test", "Hendra", data)
+	msg, err := Render(lang.English, TemplateTicketUpdate, "hendra@example.test", "Hendra", data)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +98,7 @@ func TestUATAndReopenRender(t *testing.T) {
 
 	data.UAT = nil
 	data.Main = NoticeData{Event: "resolved", Portal: true, StatusFrom: "in_uat", StatusTo: "resolved", ReopenUntil: "19 Nov"}
-	msg, err = Render(TemplateTicketUpdate, "hendra@example.test", "Hendra", data)
+	msg, err = Render(lang.English, TemplateTicketUpdate, "hendra@example.test", "Hendra", data)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +111,7 @@ func TestUATAndReopenRender(t *testing.T) {
 
 	data.Portal, data.Relation = false, RelationSupervisorDoD
 	data.Main = NoticeData{Event: "dod", Kind: "skipped", ActorName: "Rina Pratiwi", Reason: "Client confirmed by phone"}
-	msg, err = Render(TemplateTicketUpdate, "dewi@example.test", "Dewi", data)
+	msg, err = Render(lang.English, TemplateTicketUpdate, "dewi@example.test", "Dewi", data)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +130,7 @@ func TestTeamWordingAndRelations(t *testing.T) {
 		Main:      NoticeData{Event: "status", StatusFrom: "in_progress", StatusTo: "waiting_on_client"},
 		TicketURL: "u", SettingsURL: "s",
 	}
-	msg, err := Render(TemplateTicketUpdate, "a@example.test", "A", data)
+	msg, err := Render(lang.English, TemplateTicketUpdate, "a@example.test", "A", data)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,11 +145,11 @@ func TestTeamWordingAndRelations(t *testing.T) {
 func TestNewTicketRenders(t *testing.T) {
 	data := TicketUpdateData{
 		OrgName: "Demo Vendor", Relation: RelationSupervisorUnassigned, TicketKey: "HD-7", Title: "VPN down",
-		Priority: "P2", PriorityName: "High", ProjectName: "Network",
+		Priority: "P1", PriorityName: "High", ProjectName: "Network",
 		Main:      NoticeData{Event: "new_ticket", ActorName: "Hendra Gunawan", Time: "09:12"},
 		TicketURL: "https://helpdesk.example/tickets/HD-7", SettingsURL: "s",
 	}
-	msg, err := Render(TemplateTicketUpdate, "dewi@example.test", "Dewi", data)
+	msg, err := Render(lang.English, TemplateTicketUpdate, "dewi@example.test", "Dewi", data)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +180,7 @@ func TestQuestionRenders(t *testing.T) {
 			StatusTo: "waiting_on_client", Time: "09:12"},
 		TicketURL: url, SettingsURL: "s",
 	}
-	msg, err := Render(TemplateTicketUpdate, "hendra@example.test", "Hendra", data)
+	msg, err := Render(lang.English, TemplateTicketUpdate, "hendra@example.test", "Hendra", data)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,7 +203,7 @@ func TestQuestionRenders(t *testing.T) {
 	}
 
 	data.Quote = &QuoteData{Author: "Rina Pratiwi", FromSupport: true, Time: "09:14", Body: "Which office?", BodyHTML: "<p>Which office?</p>"}
-	msg, err = Render(TemplateTicketUpdate, "hendra@example.test", "Hendra", data)
+	msg, err = Render(lang.English, TemplateTicketUpdate, "hendra@example.test", "Hendra", data)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +220,7 @@ func TestQuestionRenders(t *testing.T) {
 		3: "This message has 3 attachments. Open the ticket to see them.",
 	} {
 		data.Quote.Attachments = n
-		msg, err = Render(TemplateTicketUpdate, "hendra@example.test", "Hendra", data)
+		msg, err = Render(lang.English, TemplateTicketUpdate, "hendra@example.test", "Hendra", data)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -249,7 +250,7 @@ func TestCodeActivityRenders(t *testing.T) {
 			OrgName: "Demo Vendor", Relation: RelationAssigned, TicketKey: "HD-1", Title: "VPN",
 			Main: NoticeData{Event: "code", Code: &code}, TicketURL: "u", SettingsURL: "s",
 		}
-		msg, err := Render(TemplateTicketUpdate, "a@example.test", "A", data)
+		msg, err := Render(lang.English, TemplateTicketUpdate, "a@example.test", "A", data)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -265,15 +266,15 @@ func TestDigestRenders(t *testing.T) {
 		Tickets: []DigestTicket{{TicketKey: "HD-1", Title: "VPN", PriorityName: "High", ProjectName: "Network", TicketURL: "u",
 			Notices: []NoticeData{
 				{Event: "comment", ActorName: "Hendra", Time: "09:12"},
-				{Event: "priority", ActorName: "Dewi", PriorityFrom: "P3", PriorityTo: "P2", Reason: "Whole office", Time: "09:40"},
+				{Event: "priority", ActorName: "Dewi", PriorityFrom: "P2", PriorityTo: "P1", Reason: "Whole office", Time: "09:40"},
 			}}},
 	}
-	msg, err := Render(TemplateDigest, "a@example.test", "A", data)
+	msg, err := Render(lang.English, TemplateDigest, "a@example.test", "A", data)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{"Demo Vendor Support: Your hourly summary", "2 updates on 1 ticket", "- Hendra replied (09:12)",
-		"- Dewi changed priority: P3 → P2 (Whole office) (09:40)"} {
+		"- Dewi changed priority: P2 → P1 (Whole office) (09:40)"} {
 		if !strings.Contains(msg.Subject+"\n"+msg.Text, want) {
 			t.Errorf("lacks %q:\n%s\n%s", want, msg.Subject, msg.Text)
 		}
@@ -292,17 +293,19 @@ func TestAutomaticHeaders(t *testing.T) {
 
 func TestHumanDuration(t *testing.T) {
 	for _, tc := range []struct {
-		in   time.Duration
-		want string
+		in     time.Duration
+		en, id string
 	}{
-		{7 * 24 * time.Hour, "7 days"},
-		{24 * time.Hour, "1 day"},
-		{36 * time.Hour, "36 hours"},
-		{time.Hour, "1 hour"},
-		{30 * time.Minute, "30 minutes"},
+		{7 * 24 * time.Hour, "7 days", "7 hari"},
+		{24 * time.Hour, "1 day", "1 hari"},
+		{36 * time.Hour, "36 hours", "36 jam"},
+		{time.Hour, "1 hour", "1 jam"},
+		{30 * time.Minute, "30 minutes", "30 menit"},
 	} {
-		if got := HumanDuration(tc.in); got != tc.want {
-			t.Errorf("HumanDuration(%v) = %q, want %q", tc.in, got, tc.want)
+		for l, want := range map[lang.Language]string{lang.English: tc.en, lang.Indonesian: tc.id} {
+			if got, err := HumanDuration(l, tc.in); err != nil || got != want {
+				t.Errorf("HumanDuration(%s, %v) = %q, %v, want %q", l, tc.in, got, err, want)
+			}
 		}
 	}
 }

@@ -164,9 +164,9 @@ export const ErrorCode = {
   SetupClosed: 'setup_closed',
   OrganizationRequired: 'organization_required',
   OtherOrganization: 'other_organization',
-  MonthInFuture: 'month_in_future',
-  MonthOutOfRange: 'month_out_of_range',
-  InvalidMonthRange: 'invalid_month_range',
+  DateInFuture: 'date_in_future',
+  DateOutOfRange: 'date_out_of_range',
+  InvalidDateRange: 'invalid_date_range',
 } as const
 
 export const HttpStatus = {

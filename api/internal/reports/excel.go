@@ -116,7 +116,7 @@ func ticketColumns(zone string) []column {
 // buildExcel writes the range for every project. Text goes in as plain strings, never formulas,
 // so a subject starting with "=" stays text.
 func buildExcel(d exportData) (Export, error) {
-	c := &copywriter{}
+	c := newCopywriter(d.Lang)
 	f := excelize.NewFile()
 	defer func() { _ = f.Close() }()
 	styles, err := newExcelStyles(f)
@@ -138,7 +138,7 @@ func buildExcel(d exportData) (Export, error) {
 	summary.row(rowHeading, c.text(labelHeading, c.period(d.Period)))
 	summary.style(rowHeading, firstColumn, firstColumn, styles.heading)
 	summary.row(rowGenerated, c.generated(d.Generated, d.Location))
-	summary.row(rowTarget, c.text(labelTarget, formatPercent(report.TargetPercent)))
+	summary.row(rowTarget, c.text(labelTarget, c.percent(report.TargetPercent)))
 
 	summary.header(c, rowKPILabels, kpiColumns)
 	t := rep.Totals

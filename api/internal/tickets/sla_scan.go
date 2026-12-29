@@ -141,7 +141,7 @@ func replayLocked(ctx context.Context, st *store.Store, cals *sla.Calendars, id 
 }
 
 // flag marks one clock at risk or breached, if it still is under the ticket lock, and queues
-// the alerts: the notification fan-out, and for a P1 resolution breach the client contact's
+// the alerts: the notification fan-out, and for a P0 resolution breach the client contact's
 // email when the project asks for it.
 func (w *SLAScanner) flag(ctx context.Context, cals *sla.Calendars, ticketID uuid.UUID, clock slaengine.Clock, breach bool, now time.Time) error {
 	return w.store.Tx(ctx, func(tx store.Tx) error {
@@ -199,14 +199,14 @@ func (w *SLAScanner) flag(ctx context.Context, cals *sla.Calendars, ticketID uui
 	})
 }
 
-// alertsPIC reports whether a P1 resolution breach emails the client's contact person: the
+// alertsPIC reports whether a P0 resolution breach emails the client's contact person: the
 // project switched it on and the client has one.
 func (w *SLAScanner) alertsPIC(t db.GetTicketForAlertRow) bool {
-	if sla.Priority(t.Priority) != sla.P1 || t.PicEmail == nil || *t.PicEmail == "" {
+	if sla.Priority(t.Priority) != sla.P0 || t.PicEmail == nil || *t.PicEmail == "" {
 		return false
 	}
 	snap, err := parseSnapshot(t.SlaSnapshot)
-	return err == nil && snap.NotifyPicOnP1Breach
+	return err == nil && snap.NotifyPicOnP0Breach
 }
 
 // upsertClocks writes a ticket_sla row back as it is.

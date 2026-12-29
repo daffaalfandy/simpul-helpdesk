@@ -17,6 +17,7 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/httpapi/gen"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/priorities"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/projects"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/sla"
 )
 
 func newClient(t *testing.T, e *env, name string) uuid.UUID {
@@ -48,7 +49,7 @@ func TestProjects(t *testing.T) {
 	if first.Name != "Network & infra support" || !first.IsDefault || !first.Active || first.Client.Id != client {
 		t.Fatalf("first project = %+v", first)
 	}
-	if len(first.Sla.Targets) != 4 || first.Sla.AtRiskPercent != gen.AtRiskPercentN75 || !first.Sla.PauseOnUat {
+	if len(first.Sla.Targets) != len(sla.Priorities) || first.Sla.AtRiskPercent != gen.AtRiskPercentN75 || !first.Sla.PauseOnUat {
 		t.Fatalf("first project SLA = %+v", first.Sla)
 	}
 	second := decode[gen.Project](t, sup.do(http.MethodPost, "/projects", projectInput(client, "SIPD connector")), http.StatusCreated)
@@ -106,14 +107,14 @@ func TestProjectSLA(t *testing.T) {
 	next := p.Sla
 	next.Targets[0].Resolve = gen.Duration{Value: 2, Unit: gen.DurationUnitH}
 	next.AtRiskPercent = gen.AtRiskPercentN50
-	next.NotifyPicOnP1Breach = true
+	next.NotifyPicOnP0Breach = true
 	got := decode[gen.Project](t, sup.do(http.MethodPut, path, next), http.StatusOK)
-	if got.Sla.Targets[0].Resolve != (gen.Duration{Value: 2, Unit: gen.DurationUnitH}) || got.Sla.AtRiskPercent != gen.AtRiskPercentN50 || !got.Sla.NotifyPicOnP1Breach {
+	if got.Sla.Targets[0].Resolve != (gen.Duration{Value: 2, Unit: gen.DurationUnitH}) || got.Sla.AtRiskPercent != gen.AtRiskPercentN50 || !got.Sla.NotifyPicOnP0Breach {
 		t.Fatalf("SLA = %+v", got.Sla)
 	}
 
 	bad := got.Sla
-	bad.Targets[1].FirstResponse = gen.Duration{Value: 1, Unit: gen.DurationUnitWd} // P2 deliver is 1 working day
+	bad.Targets[1].FirstResponse = gen.Duration{Value: 1, Unit: gen.DurationUnitWd} // P1 deliver is 1 working day
 	expectProblem(t, sup.do(http.MethodPut, path, bad), http.StatusBadRequest, apperr.CodeInvalidSlaTargets)
 	unit := got.Sla
 	unit.Targets[2].Deliver.Unit = "weeks"
@@ -126,12 +127,12 @@ func TestProjectSLA(t *testing.T) {
 		`SELECT data FROM audit_log WHERE action = $1 AND target_id = $2`, projects.ActionSLAUpdated, p.Id).Scan(&data); err != nil {
 		t.Fatal(err)
 	}
-	for _, key := range []string{"P1.resolve", "at_risk_percent", "notify_pic_on_p1_breach"} {
+	for _, key := range []string{"P0.resolve", "at_risk_percent", "notify_pic_on_p0_breach"} {
 		if _, ok := data[key]; !ok {
 			t.Errorf("audit data lacks %s: %v", key, data)
 		}
 	}
-	if _, ok := data["P2.resolve"]; ok {
+	if _, ok := data["P1.resolve"]; ok {
 		t.Errorf("audit records an unchanged target: %v", data)
 	}
 }
@@ -272,26 +273,31 @@ func TestProjectScope(t *testing.T) {
 func TestPriorityLevels(t *testing.T) {
 	e := newEnv(t)
 	levels := decode[[]gen.PriorityLevel](t, e.as(auth.RoleRequester).do(http.MethodGet, "/priorities", nil), http.StatusOK)
-	if len(levels) != 4 || levels[0].Code != gen.PriorityP1 || levels[0].Name != "Critical" ||
-		levels[3].Description != "Minor issue or question, no rush" {
+	// A new organization uses the built-in wording, which the web app writes in the reader's language.
+	if len(levels) != len(sla.Priorities) || levels[0].Code != gen.PriorityP0 || levels[4].Code != gen.PriorityP4 ||
+		levels[0].Name != nil || levels[4].Description != nil {
 		t.Fatalf("levels = %+v", levels)
 	}
 
 	admin := e.as(auth.RoleAdmin)
-	levels[0].Name = "  Urgent "
+	urgent := "  Urgent "
+	levels[0].Name = &urgent
 	got := decode[[]gen.PriorityLevel](t, admin.do(http.MethodPut, "/priorities", levels), http.StatusOK)
-	if got[0].Name != "Urgent" || got[1].Name != "High" {
+	if got[0].Name == nil || *got[0].Name != "Urgent" || got[0].Description != nil || got[1].Name != nil {
 		t.Fatalf("after rename = %+v", got)
 	}
 	if actions := e.auditActionsLike(t, "priority_level.%"); !slices.Equal(actions, []string{priorities.ActionUpdated}) {
 		t.Fatalf("audit = %v", actions)
 	}
 
-	blank := slices.Clone(got)
-	blank[2].Description = " "
-	expectProblem(t, admin.do(http.MethodPut, "/priorities", blank), http.StatusBadRequest, apperr.CodeInvalidPriorityLevels)
+	// Blank text goes back to the built-in wording.
+	blank, spaces := slices.Clone(got), " "
+	blank[0].Name = &spaces
+	if got := decode[[]gen.PriorityLevel](t, admin.do(http.MethodPut, "/priorities", blank), http.StatusOK); got[0].Name != nil {
+		t.Fatalf("after clearing = %+v", got[0])
+	}
 	dup := slices.Clone(got)
-	dup[3].Code = gen.PriorityP1
+	dup[3].Code = gen.PriorityP0
 	expectProblem(t, admin.do(http.MethodPut, "/priorities", dup), http.StatusBadRequest, apperr.CodeInvalidPriorityLevels)
 	for _, role := range []auth.Role{auth.RoleSupervisor, auth.RoleAgent, auth.RoleRequester} {
 		expectProblem(t, e.as(role).do(http.MethodPut, "/priorities", got), http.StatusForbidden, apperr.CodeForbidden)

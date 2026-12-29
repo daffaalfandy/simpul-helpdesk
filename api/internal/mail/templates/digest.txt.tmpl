@@ -1,4 +1,4 @@
-{{define "digest.subject"}}{{.OrgName}} Support: {{template "digest.title" .}}{{end -}}
+{{define "digest.subject"}}{{template "org.support" .OrgName}}: {{template "digest.title" .}}{{end -}}
 {{template "digest.title" .}}
 {{template "digest.count" .}}
 {{range .Tickets}}
@@ -7,9 +7,9 @@
 {{- range .Notices}}
 - {{template "notice.summary" .}} ({{.Time}})
 {{- end}}
-View the ticket: {{.TicketURL}}
+{{template "ticket.view"}}: {{.TicketURL}}
 {{end}}
 --
 {{template "footer.reply" .Portal}}
-Manage notifications: {{.SettingsURL}}
-Powered by SimDesk
+{{template "settings.manage"}}: {{.SettingsURL}}
+{{template "powered"}}

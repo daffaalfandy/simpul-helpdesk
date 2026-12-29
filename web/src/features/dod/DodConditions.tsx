@@ -12,12 +12,12 @@ import { AUTO_APPROVE_DAYS, AUTO_APPROVE_NEVER, doneMeans, flowSteps } from './l
 
 /** "Done means: …" and the status flow, as the Projects mock draws them under the conditions. */
 export function DodPreview({ dod }: { dod: DodConfig }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const steps = flowSteps(t, dod)
   return (
     <>
       <p className="rounded-2xl bg-tint px-4 py-3 text-base leading-relaxed text-ink" aria-live="polite">
-        <b>{t('dod.doneMeans')}</b> {doneMeans(t, dod, i18n.language)}
+        <b>{t('dod.doneMeans')}</b> {doneMeans(t, dod)}
       </p>
       <ol aria-label={t('dod.flowLabel')} className="flex flex-wrap items-center gap-1.5">
         {steps.map((step, i) => {

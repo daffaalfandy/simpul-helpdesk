@@ -8,6 +8,7 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/apperr"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/auth"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/httpapi/gen"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/lang"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/organization"
 )
 
@@ -20,7 +21,17 @@ func (s *server) GetInstall(ctx context.Context, _ gen.GetInstallRequestObject) 
 	if err != nil {
 		return nil, err
 	}
-	return gen.GetInstall200JSONResponse{SetupRequired: open, AppUrl: s.cfg.AppURL.String()}, nil
+	language := lang.Default
+	first, ok, err := s.organization.First(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if ok {
+		language = first.DefaultLanguage
+	}
+	return gen.GetInstall200JSONResponse{
+		SetupRequired: open, AppUrl: s.cfg.AppURL.String(), DefaultLanguage: gen.Language(language),
+	}, nil
 }
 
 // GetOrganization returns the organization the request works in.
@@ -60,6 +71,7 @@ func (s *server) CreateOrganization(ctx context.Context, req gen.CreateOrganizat
 	}
 	o, err := s.organization.Create(ctx, p.AuditActor(), organization.Input{
 		Name: req.Body.Name, TicketPrefix: req.Body.TicketPrefix, Timezone: req.Body.Timezone,
+		DefaultLanguage: lang.Language(req.Body.DefaultLanguage),
 	})
 	if err != nil {
 		return nil, err
@@ -89,6 +101,7 @@ func (s *server) brandingOrganization(ctx context.Context) (organization.Setting
 	}
 	return organization.Settings{
 		Name: organization.ProductName, TicketPrefix: organization.DefaultTicketPrefix, Timezone: organization.DefaultTimezone,
+		DefaultLanguage: lang.Default,
 	}, nil
 }
 
@@ -99,6 +112,7 @@ func (s *server) UpdateOrganization(ctx context.Context, req gen.UpdateOrganizat
 	}
 	o, err := s.organization.Update(ctx, p.AuditActor(), p.OrganizationID, organization.Input{
 		Name: req.Body.Name, TicketPrefix: req.Body.TicketPrefix, Timezone: req.Body.Timezone,
+		DefaultLanguage: lang.Language(req.Body.DefaultLanguage),
 	})
 	if err != nil {
 		return nil, err
@@ -188,7 +202,7 @@ func (s *server) GetOrganizationLogo(ctx context.Context, _ gen.GetOrganizationL
 func (s *server) apiOrganization(o organization.Settings) gen.Organization {
 	out := gen.Organization{
 		Id: o.ID, Name: o.Name, Timezone: o.Timezone, TicketPrefix: o.TicketPrefix, FooterNote: o.FooterNote,
-		AppUrl: s.cfg.AppURL.String(),
+		DefaultLanguage: gen.Language(o.DefaultLanguage), AppUrl: s.cfg.AppURL.String(),
 	}
 	if o.Logo != nil {
 		url := apiPrefix + o.Logo.Path(o.ID)

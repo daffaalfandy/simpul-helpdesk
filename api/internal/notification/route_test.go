@@ -45,7 +45,7 @@ type got struct {
 func base() Input {
 	return Input{
 		Assignee: &agent, Requester: requester, Watchers: []uuid.UUID{colleague, suspended},
-		Priority: sla.P3, Users: users,
+		Priority: sla.P2, Users: users,
 	}
 }
 
@@ -186,7 +186,7 @@ func TestRoute(t *testing.T) {
 		{
 			name:    "priority change: assignee only",
 			setup:   []func(*Input){by(supervisor, true)},
-			changes: []Change{{AuditID: auditA, Kind: ChangePriority, Priority: &PriorityChange{From: sla.P3, To: sla.P2}}},
+			changes: []Change{{AuditID: auditA, Kind: ChangePriority, Priority: &PriorityChange{From: sla.P2, To: sla.P1}}},
 			want:    []got{{agent, EventPriority, KindNone, 0}},
 		},
 		{
@@ -336,7 +336,7 @@ func TestRoute(t *testing.T) {
 		{
 			name:    "unassigned: a priority change tells nobody",
 			setup:   []func(*Input){by(supervisor, true), unassigned},
-			changes: []Change{{AuditID: auditA, Kind: ChangePriority, Priority: &PriorityChange{From: sla.P3, To: sla.P2}}},
+			changes: []Change{{AuditID: auditA, Kind: ChangePriority, Priority: &PriorityChange{From: sla.P2, To: sla.P1}}},
 		},
 		{
 			name:    "code activity: the assignee only, never client staff",
@@ -470,9 +470,9 @@ func TestRouteUrgency(t *testing.T) {
 		change   ChangeKind
 		want     bool
 	}{
-		{sla.P1, ChangePriority, true},
-		{sla.P2, ChangePriority, false},
-		{sla.P4, ChangeSLAAtRisk, true},
+		{sla.P0, ChangePriority, true},
+		{sla.P1, ChangePriority, false},
+		{sla.P3, ChangeSLAAtRisk, true},
 	} {
 		in := base()
 		in.Priority = tt.priority
@@ -539,7 +539,7 @@ func TestRouteUrgencyAndReasons(t *testing.T) {
 			t.Fatalf("UAT request = %+v", d)
 		}
 		if d.UserID == agent && d.Urgent {
-			t.Fatalf("a P3 status change is urgent: %+v", d)
+			t.Fatalf("a P2 status change is urgent: %+v", d)
 		}
 	}
 }

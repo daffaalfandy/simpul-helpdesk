@@ -1,8 +1,10 @@
 import { useTranslation } from 'react-i18next'
 
 import type { OrganizationInput } from '../../api/client'
+import { Dropdown } from '../../components/Dropdown'
 import { SearchSelect } from '../../components/SearchSelect'
 import { TextInput } from '../../components/TextInput'
+import { DEFAULT_LANGUAGE, LANGUAGES } from '../../i18n/languages'
 import { DEFAULT_TIME_ZONE, useTimeZoneOptions } from './timeZones'
 
 // Limits, matching the API (api/internal/organization).
@@ -11,7 +13,7 @@ const MAX_PREFIX_LENGTH = 10
 const PREFIX_PATTERN = /^[A-Za-z][A-Za-z0-9]{0,9}$/
 
 export function newOrganizationDraft(): OrganizationInput {
-  return { name: '', ticketPrefix: '', timezone: DEFAULT_TIME_ZONE }
+  return { name: '', ticketPrefix: '', timezone: DEFAULT_TIME_ZONE, defaultLanguage: DEFAULT_LANGUAGE }
 }
 
 function problems(draft: OrganizationInput) {
@@ -35,10 +37,11 @@ type OrganizationFieldsProps = {
   showErrors: boolean
 }
 
-/** A new organization's name, ticket prefix and time zone (Settings › Organizations, first run). */
+/** A new organization's name, ticket prefix, time zone and default language (Settings › Organizations, first run). */
 export function OrganizationFields({ draft, onChange, showErrors }: OrganizationFieldsProps) {
   const { t } = useTranslation()
   const zones = useTimeZoneOptions(draft.timezone)
+  const languages = LANGUAGES.map((id) => ({ id, label: t(`language.names.${id}`) }))
   const wrong = problems(draft)
   return (
     <>
@@ -67,6 +70,13 @@ export function OrganizationFields({ draft, onChange, showErrors }: Organization
         onChange={(timezone) => timezone && onChange({ ...draft, timezone })}
         emptyText={t('settings.general.noZone')}
         description={t('settings.general.timezoneHint')}
+      />
+      <Dropdown
+        label={t('settings.general.language')}
+        options={languages}
+        value={draft.defaultLanguage}
+        onChange={(defaultLanguage) => onChange({ ...draft, defaultLanguage })}
+        description={t('settings.general.languageHint')}
       />
     </>
   )

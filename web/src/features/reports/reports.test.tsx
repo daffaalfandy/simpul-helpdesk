@@ -40,9 +40,7 @@ describe('SLA report', () => {
     const { router, container } = renderApp('/reports')
     expect(await screen.findByRole('heading', { name: 'SLA report', level: 1 })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/reports/sla')
-    const months = screen.getByRole('group', { name: 'Report months' })
-    expect(within(months).getByRole('button', { name: /From/ })).toHaveTextContent('November 2026 (to date)')
-    expect(within(months).getByRole('button', { name: /To/ })).toHaveTextContent('November 2026 (to date)')
+    expect(screen.getByRole('button', { name: 'Reported 1–30 Nov 2026' })).toBeInTheDocument()
 
     const figures = container.querySelector('dl')
     expect(figures).toHaveTextContent('Tickets38from 3 projects')
@@ -50,7 +48,7 @@ describe('SLA report', () => {
     expect(figures).toHaveTextContent('SLA breaches4tickets that missed a target')
     expect(figures).toHaveTextContent('Projects below target1review with the account manager')
 
-    expect(screen.getByRole('heading', { name: 'By project · November 2026 (to date)' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'By project · 1–30 Nov 2026 (to date)' })).toBeInTheDocument()
     expect(screen.getByRole('table', { name: 'SLA by project' })).toBeInTheDocument()
     expect(screen.getByText('Contract target: 90% of tickets within SLA')).toBeInTheDocument()
     // Busiest first, each project with its client underneath.
@@ -88,111 +86,77 @@ describe('SLA report', () => {
   })
 
   it('has no line about holds without any', async () => {
-    renderApp('/reports/sla?from=2026-10&to=2026-10')
+    renderApp('/reports/sla?from=2026-10-01&to=2026-10-31')
     await screen.findByRole('table', { name: 'SLA by project' })
     expect(screen.queryByText(/on hold for/)).not.toBeInTheDocument()
   })
 
-  it('starts the range at an earlier month and adds the months up', async () => {
+  it('covers the days picked in the calendar, and the current month leaves the URL clean', async () => {
     const user = userEvent.setup()
-    const { router } = renderApp('/reports/sla')
-    await user.click(await screen.findByRole('button', { name: /From/ }))
-    const months = within(await screen.findByRole('listbox')).getAllByRole('option').map((o) => o.textContent)
-    expect(months).toEqual(['November 2026 (to date)', 'October 2026', 'September 2026', 'August 2026'])
-
-    await user.click(screen.getByRole('option', { name: 'October 2026' }))
-    expect(await screen.findByRole('heading', { name: 'By project · October 2026 to November 2026 (to date)' })).toBeInTheDocument()
-    expect(router.state.location.search).toEqual({ from: '2026-10', to: '2026-11' })
-    expect(screen.getByRole('button', { name: /From/ })).toHaveTextContent('October 2026')
-    expect(screen.getByRole('button', { name: /To/ })).toHaveTextContent('November 2026 (to date)')
-    // e-Office's 71 October tickets and 30 November ones.
-    expect(document.querySelector('dl')).toHaveTextContent('Tickets109from 3 projects')
-    expect(projectRow('e-Office').getByText('66 / 35')).toBeInTheDocument()
-    expect(projectRow('Legacy portal').getByText('Hidden')).toBeInTheDocument()
-  })
-
-  it('offers only months that keep the range in order, and the current month leaves the URL clean', async () => {
-    const user = userEvent.setup()
-    const { router } = renderApp('/reports/sla?from=2026-10&to=2026-11')
-    const to = await screen.findByRole('button', { name: /To/ })
-    await user.click(to)
-    let options = within(await screen.findByRole('listbox')).getAllByRole('option').map((o) => o.textContent)
-    expect(options).toEqual(['November 2026 (to date)', 'October 2026'])
-    await user.click(screen.getByRole('option', { name: 'October 2026' }))
-    expect(await screen.findByRole('heading', { name: 'By project · October 2026' })).toBeInTheDocument()
-    expect(router.state.location.search).toEqual({ from: '2026-10', to: '2026-10' })
-    // A hidden project without tickets in the range is left out.
+    const { router } = renderApp('/reports/sla?from=2026-10-01&to=2026-10-31')
+    expect(await screen.findByRole('heading', { name: 'By project · 1–31 Oct 2026' })).toBeInTheDocument()
+    // A hidden project without tickets on these days is left out.
     expect(screen.queryByRole('rowheader', { name: /^Legacy portal/ })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /From/ }))
-    options = within(await screen.findByRole('listbox')).getAllByRole('option').map((o) => o.textContent)
-    expect(options).toEqual(['October 2026', 'September 2026', 'August 2026'])
-    await user.click(screen.getByRole('option', { name: 'August 2026' }))
-    expect(await screen.findByRole('heading', { name: 'By project · August 2026 to October 2026' })).toBeInTheDocument()
-    expect(router.state.location.search).toEqual({ from: '2026-08', to: '2026-10' })
+    await user.click(screen.getByRole('button', { name: 'Reported 1–31 Oct 2026' }))
+    let dialog = await screen.findByRole('dialog', { name: 'Reported between' })
+    expect(dialog).toHaveAccessibleDescription(/the Excel file and every project's PDF/)
+    await user.click(within(dialog).getByRole('button', { name: /\b5 October 2026/ }))
+    await user.click(within(dialog).getByRole('button', { name: 'Next month' }))
+    await user.click(within(dialog).getByRole('button', { name: /\b16 November 2026/ }))
+    expect(await screen.findByRole('heading', { name: /^By project · 5 Oct.–.16 Nov 2026$/ })).toBeInTheDocument()
+    expect(router.state.location.search).toEqual({ from: '2026-10-05', to: '2026-11-16' })
+    // e-Office's 71 October tickets and 30 November ones.
+    expect(document.querySelector('dl')).toHaveTextContent('Tickets109from 3 projects')
+    expect(projectRow('Legacy portal').getByText('Hidden')).toBeInTheDocument()
 
-    // Back to the current month alone, with the keyboard: To first, then From.
-    screen.getByRole('button', { name: /To/ }).focus()
-    await user.keyboard('{Enter}')
-    await screen.findByRole('listbox')
-    await user.keyboard('{Home}{Enter}')
-    expect(await screen.findByRole('heading', { name: 'By project · August 2026 to November 2026 (to date)' })).toBeInTheDocument()
-    expect(router.state.location.search).toEqual({ from: '2026-08', to: '2026-11' })
-    screen.getByRole('button', { name: /From/ }).focus()
-    await user.keyboard('{Enter}')
-    await screen.findByRole('listbox')
-    await user.keyboard('{Home}{Enter}')
-    expect(await screen.findByRole('heading', { name: 'By project · November 2026 (to date)' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Reported 5 Oct.–.16 Nov 2026$/ }))
+    dialog = await screen.findByRole('dialog', { name: 'Reported between' })
+    await user.click(within(dialog).getByRole('button', { name: 'This month' }))
+    expect(await screen.findByRole('heading', { name: 'By project · 1–30 Nov 2026 (to date)' })).toBeInTheDocument()
     await waitFor(() => expect(router.state.location.search).toEqual({}))
   })
 
-  it('says when a range of months has no tickets', async () => {
-    renderApp('/reports/sla?from=2026-08&to=2026-09')
-    expect(await screen.findByRole('heading', { name: 'By project · August 2026 to September 2026' })).toBeInTheDocument()
-    expect(screen.getAllByText('no tickets in these months')).toHaveLength(2)
+  it('offers no day past this month', async () => {
+    const user = userEvent.setup()
+    renderApp('/reports/sla')
+    await user.click(await screen.findByRole('button', { name: 'Reported 1–30 Nov 2026' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Reported between' })
+    expect(within(dialog).getByRole('button', { name: 'Next month' })).toBeDisabled()
+    expect(within(dialog).getByRole('button', { name: 'Previous month' })).toBeEnabled()
+  })
+
+  it('says when there are no tickets on the days', async () => {
+    renderApp('/reports/sla?from=2026-08-01&to=2026-09-30')
+    expect(await screen.findByRole('heading', { name: /^By project · 1 Aug.–.30 Sept 2026$/ })).toBeInTheDocument()
+    expect(screen.getAllByText('no tickets on these days')).toHaveLength(2)
   })
 
   it.each([
-    { name: 'a start more than 12 months back', search: '?from=2025-10&to=2026-11' },
-    { name: 'an end not started yet', search: '?from=2026-11&to=2026-12' },
-    { name: 'an end before the start', search: '?from=2026-11&to=2026-10' },
-    { name: 'an earlier end alone', search: '?to=2026-10' },
-  ])('opens the current month for months it does not serve ($name)', async ({ search }) => {
+    { name: 'a start more than 12 months back', search: `?from=2025-10-31&to=2026-11-30` },
+    { name: 'an end past this month', search: '?from=2026-11-01&to=2026-12-01' },
+    { name: 'an end before the start', search: '?from=2026-11-10&to=2026-11-01' },
+    { name: 'half a range', search: '?to=2026-10-31' },
+    { name: 'months, as links had before', search: '?from=2026-10&to=2026-10' },
+  ])('opens the current month for days it does not serve ($name)', async ({ search }) => {
     const { router } = renderApp(`/reports/sla${search}`)
-    expect(await screen.findByRole('heading', { name: 'By project · November 2026 (to date)' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'By project · 1–30 Nov 2026 (to date)' })).toBeInTheDocument()
     expect(router.state.location.search).toEqual({})
   })
 
   it.each([
-    {
-      name: 'one month',
-      search: '?from=2026-10&to=2026-10',
-      query: '?from=2026-10&to=2026-10',
-      excel: 'sla-report-2026-10.xlsx',
-      pdf: `sla-report-2026-10-${REPORT_PROJECT_IDS.eOffice}.pdf`,
-    },
-    {
-      name: 'several months',
-      search: '?from=2026-09&to=2026-11',
-      query: '?from=2026-09&to=2026-11',
-      excel: 'sla-report-2026-09-to-2026-11.xlsx',
-      pdf: `sla-report-2026-09-to-2026-11-${REPORT_PROJECT_IDS.eOffice}.pdf`,
-    },
-    {
-      name: 'the current month',
-      search: '',
-      query: '?from=2026-11&to=2026-11',
-      excel: 'sla-report-2026-11.xlsx',
-      pdf: `sla-report-2026-11-${REPORT_PROJECT_IDS.eOffice}.pdf`,
-    },
-  ])('downloads the Excel file and a project PDF for the months shown ($name)', async ({ search, query, excel, pdf }) => {
+    { name: 'one day', search: '?from=2026-10-05&to=2026-10-05', from: '2026-10-05', to: '2026-10-05', file: '2026-10-05' },
+    { name: 'a range', search: '?from=2026-09-10&to=2026-11-16', from: '2026-09-10', to: '2026-11-16', file: '2026-09-10-to-2026-11-16' },
+    { name: 'the current month', search: '', from: '2026-11-01', to: '2026-11-30', file: '2026-11-01-to-2026-11-30' },
+  ])('downloads the Excel file and a project PDF for the days shown ($name)', async ({ search, from, to, file }) => {
     const user = userEvent.setup()
     renderApp(`/reports/sla${search}`)
     await user.click(await screen.findByRole('button', { name: 'Download Excel' }))
-    await waitFor(() => expect(saved).toEqual([excel]))
+    await waitFor(() => expect(saved).toEqual([`sla-report-${file}.xlsx`]))
     await user.click(projectRow('e-Office').getByRole('button', { name: 'Download PDF for e-Office, Dinas Kominfo Jambi' }))
     await waitFor(() => expect(saved).toHaveLength(2))
-    expect(saved[1]).toBe(pdf)
+    expect(saved[1]).toBe(`sla-report-${file}-${REPORT_PROJECT_IDS.eOffice}.pdf`)
+    const query = `?from=${from}&to=${to}`
     expect(reportsApi.requests).toEqual([
       `/api/v1/reports/sla/excel${query}`,
       `/api/v1/reports/sla/projects/${REPORT_PROJECT_IDS.eOffice}/pdf${query}`,

@@ -5,6 +5,7 @@ package priorities
 import (
 	"context"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/apperr"
 	"github.com/google/uuid"
@@ -33,11 +34,12 @@ const (
 	MaxDescriptionLen = 200
 )
 
-// Level is one priority's name and description.
+// Level is one priority's name and description. Nil is the built-in wording, which each reader
+// sees in their own language; anything else is shown as typed (owner, 29 Dec).
 type Level struct {
 	Code        sla.Priority
-	Name        string
-	Description string
+	Name        *string
+	Description *string
 }
 
 type Service struct {
@@ -46,7 +48,7 @@ type Service struct {
 
 func NewService(st *store.Store) *Service { return &Service{store: st} }
 
-// List returns the organization's four levels, P1 first.
+// List returns the organization's five levels, P0 first.
 func (s *Service) List(ctx context.Context, orgID uuid.UUID) ([]Level, error) {
 	rows, err := s.store.Q().ListPriorityLevels(ctx, orgID)
 	if err != nil {
@@ -77,8 +79,8 @@ func (s *Service) Update(ctx context.Context, actor audit.Actor, orgID uuid.UUID
 		for _, l := range levels {
 			prev := before[string(l.Code)]
 			changes := audit.Changes{}
-			audit.Track(changes, dataName, prev.Name, l.Name)
-			audit.Track(changes, dataDescription, prev.Description, l.Description)
+			audit.Track(changes, dataName, deref(prev.Name), deref(l.Name))
+			audit.Track(changes, dataDescription, deref(prev.Description), deref(l.Description))
 			if len(changes) == 0 {
 				continue
 			}
@@ -100,21 +102,20 @@ func (s *Service) Update(ctx context.Context, actor audit.Actor, orgID uuid.UUID
 	return s.List(ctx, orgID)
 }
 
-// normalize trims the text and checks there is exactly one level per priority, ordered P1–P4.
+// normalize trims the text, reads an empty one as the built-in wording and checks there is exactly one level per priority, ordered P0–P4.
 func normalize(in []Level) ([]Level, error) {
 	invalid := apperr.Invalid(apperr.CodeInvalidPriorityLevels,
-		"Give every priority a name and a description", "Names are up to 40 characters, descriptions up to 200.")
+		"Check the priority names and descriptions", "Names are up to 40 characters, descriptions up to 200.")
 	if len(in) != len(sla.Priorities) {
 		return nil, invalid
 	}
 	byCode := make(map[sla.Priority]Level, len(in))
 	for _, l := range in {
-		l.Name = strings.TrimSpace(l.Name)
-		l.Description = strings.TrimSpace(l.Description)
+		l.Name, l.Description = trimmed(l.Name), trimmed(l.Description)
 		_, dup := byCode[l.Code]
 		if !l.Code.Valid() || dup ||
-			l.Name == "" || len([]rune(l.Name)) > MaxNameLen ||
-			l.Description == "" || len([]rune(l.Description)) > MaxDescriptionLen {
+			utf8.RuneCountInString(deref(l.Name)) > MaxNameLen ||
+			utf8.RuneCountInString(deref(l.Description)) > MaxDescriptionLen {
 			return nil, invalid
 		}
 		byCode[l.Code] = l
@@ -124,4 +125,19 @@ func normalize(in []Level) ([]Level, error) {
 		out = append(out, byCode[p])
 	}
 	return out, nil
+}
+
+// trimmed is the text without outer spaces, nil when nothing is left.
+func trimmed(s *string) *string {
+	if v := strings.TrimSpace(deref(s)); v != "" {
+		return &v
+	}
+	return nil
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }

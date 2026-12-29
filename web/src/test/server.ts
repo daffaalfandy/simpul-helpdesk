@@ -16,7 +16,7 @@ export const PASSWORD = 'correct-horse-battery'
 
 export const ORG: Organization = {
   name: 'Demo Vendor', timezone: 'Asia/Jakarta', footerNote: 'Data stored in Indonesia', ticketPrefix: 'HD',
-  id: '01a1cedf-0000-7000-8000-0000000000e9', appUrl: 'https://helpdesk.demo-vendor.test', logoUrl: null,
+  id: '01a1cedf-0000-7000-8000-0000000000e9', appUrl: 'https://helpdesk.demo-vendor.test', logoUrl: null, defaultLanguage: 'en',
 }
 
 /** The organization every fake user works in. */
@@ -30,10 +30,10 @@ export const SECOND_ORG: Organization = {
 /** The header naming the organization a request works in. */
 export const ORGANIZATION_HEADER = 'X-Organization-Id'
 
-/** A user working in the demo organization with role (an administrator there too). */
-function inOrg(user: Omit<Me, 'isAdmin' | 'organization' | 'organizations' | 'role'> & { role: NonNullable<Me['role']> }): Me {
+/** A user reading English and working in the demo organization with role (an administrator there too). */
+function inOrg(user: Omit<Me, 'isAdmin' | 'language' | 'organization' | 'organizations' | 'role'> & { role: NonNullable<Me['role']> }): Me {
   const choice = { id: ORG_ID, name: ORG.name, role: user.role, logoUrl: null }
-  return { ...user, isAdmin: user.role === 'admin', organization: choice, organizations: [choice] }
+  return { ...user, language: 'en', isAdmin: user.role === 'admin', organization: choice, organizations: [choice] }
 }
 
 /** The invite link token the fake API accepts. */
@@ -58,6 +58,7 @@ export const USERS: Record<string, Me> = {
     name: 'Sari Lestari',
     role: 'agent',
     isAdmin: false,
+    language: 'en',
     organization: SARI_CHOICES[0] ?? null,
     organizations: SARI_CHOICES,
   },
@@ -67,6 +68,7 @@ export const USERS: Record<string, Me> = {
     name: 'Yudi Santoso',
     role: null,
     isAdmin: false,
+    language: 'en',
     organization: null,
     organizations: [],
   },
@@ -113,9 +115,12 @@ export const state: {
   /** The organization each GET /organization named, in order. */
   orgHeaders: (string | null)[]
   switches: string[]
+  /** The languages saved for the signed-in user, in order. */
+  languages: Me['language'][]
+  failLanguage: boolean
 } = {
   me: null,
-  install: { setupRequired: false, appUrl: ORG.appUrl },
+  install: { setupRequired: false, appUrl: ORG.appUrl, defaultLanguage: 'en' },
   org: { ...ORG },
   forgotRequests: [],
   resetBodies: [],
@@ -124,11 +129,13 @@ export const state: {
   orgBodies: [],
   orgHeaders: [],
   switches: [],
+  languages: [],
+  failLanguage: false,
 }
 
 export function resetApi() {
   state.me = null
-  state.install = { setupRequired: false, appUrl: ORG.appUrl }
+  state.install = { setupRequired: false, appUrl: ORG.appUrl, defaultLanguage: 'en' }
   state.org = { ...ORG }
   state.forgotRequests = []
   state.resetBodies = []
@@ -137,6 +144,8 @@ export function resetApi() {
   state.orgBodies = []
   state.orgHeaders = []
   state.switches = []
+  state.languages = []
+  state.failLanguage = false
   setCurrentOrganization(null)
   resetSettings()
   resetMembers()
@@ -195,6 +204,14 @@ const handlers = [
     state.me = null
     return new HttpResponse(null, { status: 204 })
   }),
+  http.put('*/api/v1/me/language', async ({ request }) => {
+    if (!state.me) return problem(401, 'unauthenticated')
+    const { language } = (await request.json()) as { language: Me['language'] }
+    state.languages.push(language)
+    if (state.failLanguage) return problem(500, 'internal')
+    state.me = { ...state.me, language }
+    return HttpResponse.json(state.me)
+  }),
   http.post('*/api/v1/auth/password/forgot', async ({ request }) => {
     state.forgotRequests.push(((await request.json()) as { email: string }).email)
     return new HttpResponse(null, { status: 202 })
@@ -212,7 +229,7 @@ const handlers = [
     if (!state.install.setupRequired) return problem(409, 'setup_closed')
     state.install = { ...state.install, setupRequired: false }
     state.me = {
-      id: '01a1cedf-0000-7000-8000-0000000000f1', email: body.email, name: body.name, role: 'admin', isAdmin: true,
+      id: '01a1cedf-0000-7000-8000-0000000000f1', email: body.email, name: body.name, role: 'admin', isAdmin: true, language: 'en',
       organization: null, organizations: [],
     }
     return HttpResponse.json(state.me)

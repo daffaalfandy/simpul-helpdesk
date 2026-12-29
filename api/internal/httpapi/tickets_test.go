@@ -19,6 +19,7 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/auth"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/db"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/httpapi/gen"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/sla"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/testdb"
 )
 
@@ -82,10 +83,10 @@ func newTicketEnv(t *testing.T) *ticketEnv {
 	return te
 }
 
-// incident is a P3 incident about one of the client's projects ("Which system?").
+// incident is a P2 incident about one of the client's projects ("Which system?").
 func incident(project uuid.UUID, subject string) gen.TicketInput {
 	return gen.TicketInput{
-		Type: gen.TicketTypeIncident, Priority: gen.PriorityP3, Subject: subject, Description: "It broke.", ProjectId: &project,
+		Type: gen.TicketTypeIncident, Priority: gen.PriorityP2, Subject: subject, Description: "It broke.", ProjectId: &project,
 	}
 }
 
@@ -216,7 +217,7 @@ func TestTicketScope(t *testing.T) {
 			return s.do(http.MethodPut, path+"/assignee", gen.TicketAssigneeInput{AssigneeId: nil})
 		},
 		"setTicketPriority": func(s session) *httptest.ResponseRecorder {
-			return s.do(http.MethodPut, path+"/priority", gen.TicketPriorityInput{Priority: gen.PriorityP1, Reason: "x"})
+			return s.do(http.MethodPut, path+"/priority", gen.TicketPriorityInput{Priority: gen.PriorityP0, Reason: "x"})
 		},
 		"setTicketDod": func(s session) *httptest.ResponseRecorder {
 			return s.do(http.MethodPut, path+"/dod", gen.TicketDodInput{})
@@ -387,11 +388,11 @@ func TestCreateTickets(t *testing.T) {
 	}
 	// testdb.Project targets: 1 h first response, 4 h resolve and deliver, on business hours.
 	wantSla := gen.TicketSla{
-		Priority: gen.PriorityP3, FirstResponse: gen.Duration{Value: 1, Unit: gen.DurationUnitH},
+		Priority: gen.PriorityP2, FirstResponse: gen.Duration{Value: 1, Unit: gen.DurationUnitH},
 		Resolution: gen.Duration{Value: 4, Unit: gen.DurationUnitH}, Calendar: gen.SlaCalendarBusinessHours,
 		PauseOnWaitingClient: true, PauseOnUat: true,
 	}
-	if tk.Project.Id != te.projectA || len(tk.SlaTargets) != 4 || !reflect.DeepEqual(targetsOnly(tk.Sla), wantSla) {
+	if tk.Project.Id != te.projectA || len(tk.SlaTargets) != len(sla.Priorities) || !reflect.DeepEqual(targetsOnly(tk.Sla), wantSla) {
 		t.Fatalf("project %+v, sla %+v", tk.Project, tk.Sla)
 	}
 	if c := tk.Sla.ResolutionClock; c == nil || c.Phase != gen.SlaPhaseRunning || c.BudgetMs != (4*time.Hour).Milliseconds() {
@@ -414,7 +415,7 @@ func TestCreateTickets(t *testing.T) {
 	item := decode[gen.CatalogItem](t, te.admin.do(http.MethodPost, "/catalog-items", gen.CatalogItemInput{
 		Name: "VPN / remote access", SortOrder: 10, Active: true,
 	}), http.StatusCreated)
-	req := gen.TicketInput{Type: gen.TicketTypeRequest, Priority: gen.PriorityP3, Subject: "VPN", Description: "Please", CatalogItemId: &item.Id}
+	req := gen.TicketInput{Type: gen.TicketTypeRequest, Priority: gen.PriorityP2, Subject: "VPN", Description: "Please", CatalogItemId: &item.Id}
 	rt := te.requester.report(t, req)
 	if rt.Project.Id != te.projectA || rt.CatalogItem == nil || rt.Sla.Resolution != (gen.Duration{Value: 4, Unit: gen.DurationUnitH}) {
 		t.Fatalf("request = project %+v, sla %+v", rt.Project, rt.Sla)
@@ -559,9 +560,9 @@ func TestTicketActions(t *testing.T) {
 	pri := func(p gen.Priority, reason string) *httptest.ResponseRecorder {
 		return te.agent.do(http.MethodPut, path+"/priority", gen.TicketPriorityInput{Priority: p, Reason: reason})
 	}
-	expectProblem(t, pri(gen.PriorityP1, "   "), http.StatusBadRequest, "reason_required")
-	got = decode[gen.Ticket](t, pri(gen.PriorityP1, "Whole office is down"), http.StatusOK)
-	if got.Priority != gen.PriorityP1 || got.Sla.Priority != gen.PriorityP1 || got.Sla.FirstResponse != got.SlaTargets[0].FirstResponse {
+	expectProblem(t, pri(gen.PriorityP0, "   "), http.StatusBadRequest, "reason_required")
+	got = decode[gen.Ticket](t, pri(gen.PriorityP0, "Whole office is down"), http.StatusOK)
+	if got.Priority != gen.PriorityP0 || got.Sla.Priority != gen.PriorityP0 || got.Sla.FirstResponse != got.SlaTargets[0].FirstResponse {
 		t.Fatalf("after priority change: %+v", got.Sla)
 	}
 	var reason string
@@ -593,7 +594,7 @@ func TestTicketActions(t *testing.T) {
 	if c := activity[2]; *c.From != "new" || *c.To != "assigned" || *c.Cause != gen.TicketStatusCauseAssignment {
 		t.Fatalf("status entry = %+v", c)
 	}
-	if last := activity[len(activity)-1]; *last.Reason != "Whole office is down" || *last.From != "P3" || *last.To != "P1" {
+	if last := activity[len(activity)-1]; *last.Reason != "Whole office is down" || *last.From != "P2" || *last.To != "P0" {
 		t.Fatalf("priority entry = %+v", last)
 	}
 
@@ -864,7 +865,7 @@ func TestCatalogAndIntake(t *testing.T) {
 	te := newTicketEnv(t)
 	intake := decode[gen.Intake](t, te.requester.do(http.MethodGet, "/intake", nil), http.StatusOK)
 	if intake.ClientId != te.clientA || len(intake.Projects) != 2 || intake.Projects[0].Name != "e-Office" ||
-		intake.Projects[1].Id != te.projectA2 || len(intake.Projects[0].Targets) != 4 ||
+		intake.Projects[1].Id != te.projectA2 || len(intake.Projects[0].Targets) != len(sla.Priorities) ||
 		intake.DefaultProjectId == nil || *intake.DefaultProjectId != te.projectA || intake.BusinessHours.WorkingDayMinutes == 0 {
 		t.Fatalf("intake = %+v", intake)
 	}

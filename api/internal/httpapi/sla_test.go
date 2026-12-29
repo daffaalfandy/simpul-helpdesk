@@ -39,9 +39,9 @@ func (e *env) updatedAt(t *testing.T, ticketID uuid.UUID) time.Time {
 
 func TestSLAClocksFollowTheTicket(t *testing.T) {
 	te := newTicketEnv(t)
-	// On this project P1 resolves in 2 hours around the clock; the other priorities in 4 business hours.
+	// On this project P0 resolves in 2 hours around the clock; the other priorities in 4 business hours.
 	if _, err := te.st.Pool().Exec(context.Background(), `UPDATE project_sla_targets
-		SET resolve_value = 2, resolve_unit = 'h', calendar = 'always' WHERE project_id = $1 AND priority = 'P1'`, te.projectA); err != nil {
+		SET resolve_value = 2, resolve_unit = 'h', calendar = 'always' WHERE project_id = $1 AND priority = 'P0'`, te.projectA); err != nil {
 		t.Fatal(err)
 	}
 	tk := te.requester.report(t, incident(te.projectA, "Printer offline"))
@@ -76,9 +76,9 @@ func TestSLAClocksFollowTheTicket(t *testing.T) {
 	}
 
 	decode[gen.Ticket](t, te.supervisor.do(http.MethodPut, path+"/priority",
-		gen.TicketPriorityInput{Priority: gen.PriorityP1, Reason: "Whole office"}), http.StatusOK)
+		gen.TicketPriorityInput{Priority: gen.PriorityP0, Reason: "Whole office"}), http.StatusOK)
 	if c := te.clocks(t, tk.Id); c.ResolutionBudgetMs != (2*time.Hour).Milliseconds() || c.ResolutionCalendar != string(sla.CalendarAlways) {
-		t.Fatalf("P1 should swap the target: %+v", c)
+		t.Fatalf("P0 should swap the target: %+v", c)
 	}
 
 	move(gen.TicketStatusResolved)
@@ -123,12 +123,12 @@ func TestSLAScanFlagsAndAlerts(t *testing.T) {
 	te := newTicketEnv(t)
 	ctx := context.Background()
 	supervisorID := userID(t, te.env, auth.RoleSupervisor)
-	// P1 here runs around the clock (so the test doesn't depend on today's hours): 15 min to
-	// respond, 1 h to resolve, at risk at 75%. The client's contact hears about P1 breaches.
+	// P0 here runs around the clock (so the test doesn't depend on today's hours): 15 min to
+	// respond, 1 h to resolve, at risk at 75%. The client's contact hears about P0 breaches.
 	for _, sql := range []string{
 		`UPDATE project_sla_targets SET first_response_value = 15, first_response_unit = 'min',
-		   resolve_value = 1, resolve_unit = 'h', calendar = 'always' WHERE project_id = $1 AND priority = 'P1'`,
-		`UPDATE projects SET sla_notify_pic_on_p1_breach = true WHERE id = $1`,
+		   resolve_value = 1, resolve_unit = 'h', calendar = 'always' WHERE project_id = $1 AND priority = 'P0'`,
+		`UPDATE projects SET sla_notify_pic_on_p0_breach = true WHERE id = $1`,
 	} {
 		if _, err := te.st.Pool().Exec(ctx, sql, te.projectA); err != nil {
 			t.Fatal(err)
@@ -138,7 +138,7 @@ func TestSLAScanFlagsAndAlerts(t *testing.T) {
 		t.Fatal(err)
 	}
 	in := incident(te.projectA, "Whole office offline")
-	in.Priority = gen.PriorityP1
+	in.Priority = gen.PriorityP0
 	tk := te.requester.report(t, in)
 	decode[gen.Ticket](t, te.supervisor.do(http.MethodPut, "/tickets/"+tk.Key+"/assignee", gen.TicketAssigneeInput{AssigneeId: &te.agentID}), http.StatusOK)
 	te.fanout(t)
@@ -177,7 +177,7 @@ func TestSLAScanFlagsAndAlerts(t *testing.T) {
 		t.Fatalf("PIC emails queued = %d, want 1", n)
 	}
 	msgs := mailsTo(te.mailer.Messages(), picEmail)
-	if len(msgs) != 1 || !strings.Contains(msgs[0].Subject, "P1 missed its fix target") ||
+	if len(msgs) != 1 || !strings.Contains(msgs[0].Subject, "P0 missed its fix target") ||
 		!strings.Contains(msgs[0].Text, "fix target of 1 hour") || !strings.Contains(msgs[0].Text, "/portal/tickets/"+tk.Key) {
 		t.Fatalf("PIC email = %+v", msgs)
 	}

@@ -8,6 +8,8 @@ import (
 
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/apperr"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/db"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/lang"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/organization"
 )
 
 // Choice is an organization the user can work in, with their role there.
@@ -76,4 +78,18 @@ func (s *Service) SetLastOrganization(ctx context.Context, p *Principal, orgID u
 		return nil, err
 	}
 	return next, nil
+}
+
+// Language is the language p reads in the organization they work in.
+func (s *Service) Language(ctx context.Context, p *Principal) (lang.Language, error) {
+	return organization.LanguageOf(ctx, s.store.Q(), p.UserID, p.OrganizationID)
+}
+
+// SetLanguage saves p's own choice, for the app, emails and exports.
+func (s *Service) SetLanguage(ctx context.Context, p *Principal, l lang.Language) error {
+	if !l.Valid() {
+		return apperr.InvalidRequest("language")
+	}
+	choice := string(l)
+	return s.store.Q().SetUserLanguage(ctx, db.SetUserLanguageParams{ID: p.UserID, Language: &choice})
 }

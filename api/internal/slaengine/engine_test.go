@@ -40,11 +40,11 @@ func schedules(t *testing.T, holidays ...calendar.Date) sla.Schedules {
 
 func dur(v int, u sla.Unit) sla.Duration { return sla.Duration{Value: v, Unit: u} }
 
-// snapshot has the HANDOFF §6 defaults with P3's targets replaced.
+// snapshot has the HANDOFF §6 defaults with P2's targets replaced.
 func snapshot(first, resolve sla.Duration, cal sla.CalendarKind) ticket.SLASnapshot {
 	s := ticket.SLASnapshot{Version: ticket.SnapshotVersion, ProjectSLA: sla.DefaultProjectSLA()}
 	for i := range s.Targets {
-		if s.Targets[i].Priority == sla.P3 {
+		if s.Targets[i].Priority == sla.P2 {
 			s.Targets[i].FirstResponse, s.Targets[i].Resolve, s.Targets[i].Calendar = first, resolve, cal
 		}
 	}
@@ -170,13 +170,13 @@ func TestReplay(t *testing.T) {
 			want:  want{frMet: ptr(at(16, 8, 10)), resDue: ptr(at(16, 15, 0)), resAtRisk: ptr(at(16, 14, 0)), resRunning: true},
 		},
 		{
-			name: "P3 business to P1 24/7 re-measures the history", priority: sla.P1,
+			name: "P2 business to P0 24/7 re-measures the history", priority: sla.P0,
 			snap:   snapshot(dur(2, sla.UnitHours), dur(2, sla.UnitWorkingDays), business),
 			events: []Event{created(friday3pm)}, facts: Facts{Status: ticket.StatusNew},
 			want: want{frDue: ptr(at(13, 15, 15)), resDue: ptr(at(13, 19, 0)), resAtRisk: ptr(at(13, 18, 0)), frRunning: true, resRunning: true},
 		},
 		{
-			name: "P1 24/7 to P2 business re-measures the other way", priority: sla.P2,
+			name: "P0 24/7 to P1 business re-measures the other way", priority: sla.P1,
 			snap:   snapshot(dur(2, sla.UnitHours), dur(2, sla.UnitWorkingDays), business),
 			events: []Event{created(friday3pm)}, facts: Facts{Status: ticket.StatusNew},
 			want: want{frDue: ptr(at(13, 15, 30)), resDue: ptr(at(16, 14, 0)), resAtRisk: ptr(at(16, 12, 0)), frRunning: true, resRunning: true},
@@ -201,7 +201,7 @@ func TestReplay(t *testing.T) {
 			facts := tt.facts
 			facts.Priority = tt.priority
 			if facts.Priority == "" {
-				facts.Priority = sla.P3
+				facts.Priority = sla.P2
 			}
 			got, err := Replay(Input{
 				Snapshot: snap, Type: ticket.TypeIncident, Events: tt.events, Facts: facts, Schedules: schedules(t, tt.holidays...),
@@ -316,9 +316,9 @@ func TestReplayHolds(t *testing.T) {
 	twoDays := snapshot(dur(4, sla.UnitHours), dur(2, sla.UnitWorkingDays), sla.CalendarBusinessHours)
 	aroundTheClock := snapshot(dur(4, sla.UnitHours), dur(2, sla.UnitDays), sla.CalendarAlways)
 	eight, ten, next10 := at(16, 8, 0), at(16, 10, 0), at(17, 10, 0) // Monday, and Tuesday 10:00
-	open := func(st ticket.Status) Facts { return Facts{Status: st, Priority: sla.P3} }
+	open := func(st ticket.Status) Facts { return Facts{Status: st, Priority: sla.P2} }
 	heldNow := func(since time.Time, st ticket.Status) Facts {
-		return Facts{Status: st, Priority: sla.P3, HeldSince: &since}
+		return Facts{Status: st, Priority: sla.P2, HeldSince: &since}
 	}
 
 	type want struct {
@@ -388,14 +388,14 @@ func TestReplayHolds(t *testing.T) {
 			snap: twoDays,
 			events: []Event{created(eight), answered(at(16, 9, 0)), held(ten), resumed(at(16, 12, 0)), moved(at(16, 12, 0), ticket.StatusResolved),
 				moved(at(16, 15, 0), ticket.StatusInProgress)},
-			facts: Facts{Status: ticket.StatusInProgress, Priority: sla.P3, FirstResponseAt: ptr(at(16, 9, 0))},
+			facts: Facts{Status: ticket.StatusInProgress, Priority: sla.P2, FirstResponseAt: ptr(at(16, 9, 0))},
 			want:  want{false, true, nil, ptr(at(18, 13, 0)), h, 2 * h, 2 * h},
 		},
 		{
 			name:   "answered during the hold: first response is met with the time before it",
 			snap:   twoDays,
 			events: []Event{created(eight), held(ten), answered(at(16, 11, 0)), resumed(at(16, 12, 0))},
-			facts:  Facts{Status: ticket.StatusNew, Priority: sla.P3, FirstResponseAt: ptr(at(16, 11, 0))},
+			facts:  Facts{Status: ticket.StatusNew, Priority: sla.P2, FirstResponseAt: ptr(at(16, 11, 0))},
 			want:   want{false, true, nil, ptr(at(18, 10, 0)), 2 * h, 2 * h, 2 * h},
 		},
 		{
@@ -441,7 +441,7 @@ func TestHoldKeepsABreach(t *testing.T) {
 	since := at(16, 14, 0)
 	got, err := Replay(Input{
 		Snapshot: snap, Type: ticket.TypeIncident, Events: []Event{created(at(16, 8, 0)), held(since)},
-		Facts: Facts{Status: ticket.StatusNew, Priority: sla.P3, HeldSince: &since}, Schedules: schedules(t),
+		Facts: Facts{Status: ticket.StatusNew, Priority: sla.P2, HeldSince: &since}, Schedules: schedules(t),
 	})
 	if err != nil {
 		t.Fatal(err)

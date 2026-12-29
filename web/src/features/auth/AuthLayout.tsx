@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { BrandMark } from '../../components/Logo'
 import { Footer } from '../shell/Footer'
+import { LanguageSwitch } from '../shell/LanguageSwitch'
 
 /** Card class shared by the sign-in and password forms (HANDOFF §14.3 card, raised). */
 export const authCard = 'flex flex-col gap-3.5 rounded-dialog border border-border bg-surface p-6 shadow-raised'
@@ -21,6 +22,7 @@ export function AuthLayout({ title, intro, children }: { title: string; intro?: 
             {intro && <p className="text-base text-muted">{intro}</p>}
           </div>
           {children}
+          <LanguageSwitch />
         </div>
       </main>
       <Footer variant="internal" />

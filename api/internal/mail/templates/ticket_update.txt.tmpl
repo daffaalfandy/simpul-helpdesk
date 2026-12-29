@@ -4,10 +4,10 @@
 
 {{template "notice.summary" .Main}}
 {{- if .Main.StatusTo}}
-Status: {{status .Main.StatusFrom .Portal}} → {{status .Main.StatusTo .Portal}}
+{{template "status.title"}}: {{status .Main.StatusFrom .Portal}} → {{status .Main.StatusTo .Portal}}
 {{- end}}
 {{with .Quote}}
-{{.Author}}{{if .FromSupport}} · Support team{{end}} · {{.Time}}
+{{.Author}}{{if .FromSupport}} · {{template "support.team"}}{{end}} · {{.Time}}
 {{.Body}}
 {{- if .Attachments}}
 ({{template "quote.attachments" .Attachments}})
@@ -31,7 +31,7 @@ Status: {{status .Main.StatusFrom .Portal}} → {{status .Main.StatusTo .Portal}
 {{if and .Portal (eq .Main.Event "question")}}{{template "question.reply"}}{{else}}{{template "ticket.view"}}{{end}}: {{.TicketURL}}
 {{- if or .Changes .Others}}
 
-Also changed:
+{{template "also.title"}}:
 {{- range .Changes}}
 - {{template "change.summary" .}}
 {{- end}}
@@ -46,5 +46,5 @@ Also changed:
 
 --
 {{template "relation.reason" .}} {{template "footer.reply" .Portal}}
-Manage notifications: {{.SettingsURL}}
-Powered by SimDesk
+{{template "settings.manage"}}: {{.SettingsURL}}
+{{template "powered"}}

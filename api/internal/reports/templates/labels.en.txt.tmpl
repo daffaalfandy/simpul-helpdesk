@@ -1,20 +1,8 @@
-{{- /* Copy for the SLA report's Excel file and PDF. Data shapes are in internal/reports/copy.go. */ -}}
+{{- /* English copy for the SLA report's Excel file and PDF. Data shapes are in internal/reports/copy.go.
+       labels.id.txt.tmpl defines the same blocks in Indonesian. */ -}}
 
 {{define "file.stem"}}sla-report-{{.From}}{{if .To}}-to-{{.To}}{{end}}{{end}}
 
-{{define "month.1"}}January{{end}}
-{{define "month.2"}}February{{end}}
-{{define "month.3"}}March{{end}}
-{{define "month.4"}}April{{end}}
-{{define "month.5"}}May{{end}}
-{{define "month.6"}}June{{end}}
-{{define "month.7"}}July{{end}}
-{{define "month.8"}}August{{end}}
-{{define "month.9"}}September{{end}}
-{{define "month.10"}}October{{end}}
-{{define "month.11"}}November{{end}}
-{{define "month.12"}}December{{end}}
-{{define "report.monthName"}}{{.Name}} {{.Year}}{{end}}
 {{define "report.period"}}{{.From}}{{if .To}} to {{.To}}{{end}}{{if .ToDate}} (to date){{end}}{{end}}
 
 {{define "report.title"}}SLA report{{end}}
@@ -23,42 +11,68 @@
 {{define "report.generated"}}Generated {{.At}} ({{.Zone}}){{end}}
 {{define "report.target"}}Contract target: {{.}}% of tickets within SLA{{end}}
 {{define "report.contract"}}{{if .No}}Contract {{.No}}{{end}}{{if and .No .Start}} · {{end}}{{if .Start}}{{.Start}} to {{.End}}{{end}}{{end}}
-{{define "report.byPriority"}}By priority{{end}}
+{{define "report.for"}}{{.Client}} · {{.Project}}{{end}}
 {{define "report.tickets"}}Tickets{{end}}
-{{define "report.noTickets"}}No tickets reported {{if .To}}from {{.From}} to {{.To}}{{else}}in {{.From}}{{end}}{{if .ToDate}} (to date){{end}}.{{end}}
+{{define "report.summary"}}Summary{{end}}
+{{define "report.evaluation"}}SLA evaluation{{end}}
+{{define "report.notes"}}Notes{{end}}
+{{define "report.noTickets"}}No tickets reported {{if .To}}from {{.From}} to {{.To}}{{else}}on {{.From}}{{end}}{{if .ToDate}} (to date){{end}}.{{end}}
 {{define "report.page"}}Page {{.Page}} of {{.Pages}}{{end}}
 {{define "report.waiting.all"}}Time spent waiting on the client is excluded from SLA.{{end}}
 {{define "report.waiting.some"}}Time spent waiting on the client is excluded from SLA on the projects that pause the clock for it.{{end}}
 {{define "report.waiting.none"}}The SLA clock keeps running while a ticket waits on the client.{{end}}
 {{define "report.heldNote"}}{{.Tickets}} {{if eq .Tickets 1}}ticket was{{else}}tickets were{{end}} on hold for {{.Span}} in total, counted on each ticket's own SLA hours. That time isn't part of the SLA.{{end}}
+{{define "report.minutesNote"}}Minutes are counted on each ticket's own SLA hours, without pauses and holds. Diff is the target minus the time used: a negative number is late.{{end}}
+{{define "report.closedNote"}}Closed At is when the ticket was resolved. Duration is the calendar time from Created At to Closed At, nights and days off included.{{end}}
+{{define "report.stateNote"}}Done: resolved or closed. On hold: open, with its SLA on hold when this report was made. In progress: every other open ticket.{{end}}
+{{define "report.evaluationNote"}}A ticket breaches its SLA when it misses its first response or its resolution target. An open ticket counts as within SLA until then.{{end}}
 {{define "report.firstResponseNote"}}Average first response covers tickets reported in the portal; tickets the team logs are answered when logged.{{end}}
 
 {{define "kpi.tickets"}}Tickets{{end}}
-{{define "kpi.split"}}{{.Incidents}} incidents · {{.Requests}} requests{{end}}
 {{define "kpi.within"}}Within SLA{{end}}
-{{define "kpi.withinSub"}}target {{.}}%{{end}}
 {{define "kpi.breaches"}}SLA breaches{{end}}
-{{define "kpi.breachesSub"}}tickets that missed a target{{end}}
 {{define "kpi.belowTarget"}}Projects below target{{end}}
-{{define "kpi.avgFirstResponse"}}Avg first response{{end}}
-{{define "kpi.avgFirstResponseSub"}}portal reports{{end}}
 
-{{define "value.percent"}}{{.}}%{{end}}
 {{define "value.priority"}}{{.Code}}{{if .Name}} · {{.Name}}{{end}}{{end}}
+{{define "value.days"}}{{.}}d{{end}}
 {{define "value.hours"}}{{.}}h{{end}}
 {{define "value.minutes"}}{{.}}m{{end}}
 {{define "value.noTickets"}}No tickets{{end}}
-{{define "value.notSet"}}Not set{{end}}
-{{define "value.none"}}None{{end}}
-{{define "value.held"}}On hold {{.}}{{end}}
-{{define "value.heldTickets"}}{{.Tickets}} for {{.Span}}{{end}}
-{{define "value.open"}}Open{{end}}
+{{define "value.missing"}}-{{end}}
+{{define "value.onHold"}}{{.}} (on hold){{end}}
+{{define "value.category"}}{{template "value.type" .Type}}{{if .Item}}: {{.Item}}{{end}}{{end}}
 {{define "value.yes"}}Yes{{end}}
 {{define "value.no"}}No{{end}}
 {{define "value.outcome"}}{{if eq . "met"}}Met{{else if eq . "breached"}}Breached{{else}}Running{{end}}{{end}}
 {{define "value.type"}}{{if eq . "incident"}}Incident{{else}}Service request{{end}}{{end}}
 {{define "value.channel"}}{{if eq . "portal"}}Portal{{else if eq . "phone"}}Phone{{else if eq . "email"}}Email{{else if eq . "whatsapp"}}WhatsApp{{else if eq . "in_person"}}In person{{else}}{{.}}{{end}}{{end}}
 {{define "value.status"}}{{if eq . "new"}}New{{else if eq . "assigned"}}Assigned{{else if eq . "in_progress"}}In progress{{else if eq . "waiting_on_client"}}Waiting on client{{else if eq . "in_uat"}}In UAT{{else if eq . "resolved"}}Resolved{{else if eq . "closed"}}Closed{{else}}{{.}}{{end}}{{end}}
+
+{{define "summary.total"}}Total tickets{{end}}
+{{define "summary.state"}}{{if eq . "done"}}Done{{else if eq . "on_hold"}}On hold{{else}}In progress{{end}}{{end}}
+
+{{define "evaluation.priority"}}Priority{{end}}
+{{define "evaluation.tickets"}}Total tickets{{end}}
+{{define "evaluation.within"}}Within SLA{{end}}
+{{define "evaluation.breached"}}Breached SLA{{end}}
+{{define "evaluation.total"}}Total{{end}}
+
+{{define "list.key"}}#{{end}}
+{{define "list.title"}}Title{{end}}
+{{define "list.state"}}State{{end}}
+{{define "list.priority"}}Priority{{end}}
+{{define "list.group"}}Group{{end}}
+{{define "list.customer"}}Customer{{end}}
+{{define "list.category"}}Category{{end}}
+{{define "list.assignee"}}Assignee{{end}}
+{{define "list.created"}}Created At{{end}}
+{{define "list.firstResponse"}}First Response At{{end}}
+{{define "list.firstResponseMinutes"}}First Response In Min{{end}}
+{{define "list.firstResponseDiff"}}First Response Diff In Min{{end}}
+{{define "list.closed"}}Closed At{{end}}
+{{define "list.closeMinutes"}}Close In Min{{end}}
+{{define "list.closeDiff"}}Close Diff In Min{{end}}
+{{define "list.duration"}}Duration{{end}}
 
 {{define "sheet.summary"}}Summary{{end}}
 {{define "sheet.tickets"}}Tickets{{end}}
@@ -69,12 +83,9 @@
 {{define "col.tickets"}}Tickets{{end}}
 {{define "col.incidents"}}Incidents{{end}}
 {{define "col.requests"}}Requests{{end}}
-{{define "col.split"}}Incidents / Requests{{end}}
-{{define "col.avgFirstResponse"}}Avg first response{{end}}
 {{define "col.avgFirstResponseMinutes"}}Avg first response (min){{end}}
 {{define "col.within"}}Within SLA{{end}}
 {{define "col.breaches"}}Breaches{{end}}
-{{define "col.held"}}On hold{{end}}
 {{define "col.heldTickets"}}Tickets on hold{{end}}
 {{define "col.heldMinutes"}}Hold time (min){{end}}
 {{define "col.belowTarget"}}Below target{{end}}
@@ -84,12 +95,9 @@
 {{define "col.channel"}}Received via{{end}}
 {{define "col.subject"}}Subject{{end}}
 {{define "col.status"}}Status{{end}}
-{{define "col.reported"}}Reported{{end}}
 {{define "col.reportedAt"}}Reported ({{.}}){{end}}
-{{define "col.firstResponse"}}First response{{end}}
 {{define "col.firstResponseAt"}}First response ({{.}}){{end}}
 {{define "col.timeToFirstResponse"}}Time to first response (min){{end}}
-{{define "col.resolved"}}Resolved{{end}}
 {{define "col.resolvedAt"}}Resolved ({{.}}){{end}}
 {{define "col.firstResponseSla"}}First response SLA{{end}}
 {{define "col.resolutionSla"}}Resolution SLA{{end}}

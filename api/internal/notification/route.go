@@ -70,7 +70,7 @@ var uatKinds = map[ticket.Cause]Kind{
 	ticket.CauseUATAutoApproved: KindAutoApproved,
 }
 
-// urgentEvents always email right away, whatever the user's summary setting (HANDOFF §9: P1,
+// urgentEvents always email right away, whatever the user's summary setting (HANDOFF §9: P0,
 // SLA and UAT items), and so does a question for the client: the ticket waits for their answer.
 var urgentEvents = []Event{EventSLA, EventUATRequested, EventUATResult, EventQuestion}
 
@@ -226,7 +226,7 @@ func (in Input) deliver(user uuid.UUID, cands []candidate) (Delivery, bool) {
 		}
 		d := Delivery{
 			UserID: user, Event: c.event, Kind: c.kind, Change: c.change, Channels: ch,
-			Urgent: in.Priority == sla.P1 || slices.Contains(urgentEvents, c.event),
+			Urgent: in.Priority == sla.P0 || slices.Contains(urgentEvents, c.event),
 		}
 		for j, other := range cands {
 			if j != i && other.change.AuditID != c.change.AuditID {

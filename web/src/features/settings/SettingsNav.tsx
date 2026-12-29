@@ -81,7 +81,7 @@ export function SettingsNav() {
       aria-label={t('settings.nav.label')}
       className="flex w-full shrink-0 flex-col gap-5 rounded-3xl border border-border bg-surface px-3 py-4.5 shadow-card lg:w-(--sidebar-w)"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-lg font-extrabold">{t('settings.title')}</h1>
         <div className="flex items-center gap-1.5">
           <Button

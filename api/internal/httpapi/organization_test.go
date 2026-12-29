@@ -47,10 +47,10 @@ func TestOrganizationSettings(t *testing.T) {
 		t.Fatalf("emails would link the logo under %s, the API is at %s", organization.APIBasePath, apiBase)
 	}
 
-	in := gen.OrganizationInput{Name: "  PT Vendor Teknologi ", TicketPrefix: "ops", Timezone: "Asia/Makassar"}
+	in := gen.OrganizationInput{Name: "  PT Vendor Teknologi ", TicketPrefix: "ops", Timezone: "Asia/Makassar", DefaultLanguage: gen.LanguageId}
 	expectProblem(t, e.as(auth.RoleSupervisor).do(http.MethodPut, "/organization", in), http.StatusForbidden, apperr.CodeForbidden)
 	got := decode[gen.Organization](t, admin.do(http.MethodPut, "/organization", in), http.StatusOK)
-	if got.Name != "PT Vendor Teknologi" || got.TicketPrefix != "OPS" || got.Timezone != "Asia/Makassar" {
+	if got.Name != "PT Vendor Teknologi" || got.TicketPrefix != "OPS" || got.Timezone != "Asia/Makassar" || got.DefaultLanguage != gen.LanguageId {
 		t.Fatalf("saved = %+v", got)
 	}
 	if n := e.countRows(t, `SELECT count(*) FROM audit_log WHERE action = $1`, organization.ActionUpdated); n != 1 {
@@ -67,9 +67,9 @@ func TestOrganizationSettings(t *testing.T) {
 	}
 
 	for name, bad := range map[string]gen.OrganizationInput{
-		"unknown zone": {Name: "X", TicketPrefix: "HD", Timezone: "Mars/Olympus"},
-		"server zone":  {Name: "X", TicketPrefix: "HD", Timezone: "Local"},
-		"blank name":   {Name: "   ", TicketPrefix: "HD", Timezone: "Asia/Jakarta"},
+		"unknown zone": {Name: "X", TicketPrefix: "HD", Timezone: "Mars/Olympus", DefaultLanguage: gen.LanguageEn},
+		"server zone":  {Name: "X", TicketPrefix: "HD", Timezone: "Local", DefaultLanguage: gen.LanguageEn},
+		"blank name":   {Name: "   ", TicketPrefix: "HD", Timezone: "Asia/Jakarta", DefaultLanguage: gen.LanguageEn},
 	} {
 		rec := admin.do(http.MethodPut, "/organization", bad)
 		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), apperr.CodeInvalidOrganization) {

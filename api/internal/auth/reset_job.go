@@ -93,8 +93,16 @@ func (w *ResetEmailWorker) Work(ctx context.Context, job *river.Job[SendPassword
 		}); err != nil {
 			return err
 		}
-		m, err := mail.Render(mail.TemplatePasswordReset, user.Email, user.Name, mail.PasswordResetData{
-			Name: user.Name, OrgName: org.Name, Link: ResetLink(w.appURL, raw), ExpiresIn: mail.HumanDuration(w.ttl),
+		l, err := organization.LanguageOf(ctx, tx.Q, user.ID, org.ID)
+		if err != nil {
+			return err
+		}
+		expires, err := mail.HumanDuration(l, w.ttl)
+		if err != nil {
+			return err
+		}
+		m, err := mail.Render(l, mail.TemplatePasswordReset, user.Email, user.Name, mail.PasswordResetData{
+			Name: user.Name, OrgName: org.Name, Link: ResetLink(w.appURL, raw), ExpiresIn: expires,
 		})
 		if err != nil {
 			return err

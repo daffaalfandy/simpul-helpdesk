@@ -57,7 +57,7 @@ type DigestArgs struct {
 
 func (DigestArgs) Kind() string { return JobKindDigest }
 
-// PicEmailArgs tells a client's contact person that a P1 ticket missed its resolution target.
+// PicEmailArgs tells a client's contact person that a P0 ticket missed its resolution target.
 type PicEmailArgs struct {
 	TicketID uuid.UUID `json:"ticket_id"`
 }

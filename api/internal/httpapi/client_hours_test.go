@@ -45,7 +45,7 @@ func TestClientHoursMoveItsOpenTickets(t *testing.T) {
 	if n := runJobs(t, te.env, te.recompute); n != 1 {
 		t.Fatalf("recompute jobs = %d, want 1", n)
 	}
-	budget := 4 * time.Hour // P3 in the fixture
+	budget := 4 * time.Hour // P2 in the fixture
 	if got, want := te.clocks(t, mine.Id).ResolutionDueAt, te.due(t, mine, te.clientA, budget); got == nil || !got.Equal(want.Truncate(time.Microsecond)) {
 		t.Errorf("own hours: due %v, want %v", got, want)
 	}

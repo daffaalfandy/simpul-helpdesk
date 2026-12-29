@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { END_OF_DAY, timeOptions, type ClockEdge } from '../lib/clock'
+import { formatTimeOfDay } from '../lib/dates'
 import { Dropdown } from './Dropdown'
 
 type TimeSelectProps = {
@@ -26,7 +27,7 @@ type TimeSelectProps = {
 export function TimeSelect({ value, edge, endOfDayLabel, step, ...props }: TimeSelectProps) {
   const options = timeOptions(edge, value, step).map((time) => ({
     id: time,
-    label: time === END_OF_DAY && endOfDayLabel ? endOfDayLabel : time,
+    label: time === END_OF_DAY && endOfDayLabel ? endOfDayLabel : formatTimeOfDay(time),
   }))
   return <Dropdown {...props} options={options} value={value} />
 }

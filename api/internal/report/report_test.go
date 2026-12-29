@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/calendar"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/sla"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/ticket"
 )
@@ -23,83 +24,74 @@ func mustZone(name string) *time.Location {
 	return loc
 }
 
-func TestParseMonth(t *testing.T) {
+func date(y int, m time.Month, d int) calendar.Date { return calendar.NewDate(y, m, d) }
+
+func TestDayRangeValidate(t *testing.T) {
+	today := date(2026, time.November, 18)
 	tests := []struct {
-		in   string
-		want Month
-		err  bool
+		name     string
+		from, to calendar.Date
+		want     error
+		toDate   bool
 	}{
-		{in: "2026-11", want: Month{2026, time.November}},
-		{in: "2026-01", want: Month{2026, time.January}},
-		{in: "2026-1", err: true},
-		{in: "2026-13", err: true},
-		{in: "2026-00", err: true},
-		{in: "26-11", err: true},
-		{in: "2026-11-01", err: true},
-		{in: "", err: true},
+		{"this month, still running", date(2026, time.November, 1), date(2026, time.November, 30), nil, true},
+		{"up to today", date(2026, time.November, 10), today, nil, true},
+		{"up to yesterday", date(2026, time.November, 10), date(2026, time.November, 17), nil, false},
+		{"one day", date(2026, time.October, 5), date(2026, time.October, 5), nil, false},
+		{"across the year end", date(2025, time.December, 20), date(2026, time.January, 10), nil, false},
+		{"the whole window", date(2025, time.November, 1), date(2026, time.November, 30), nil, true},
+		{"a day before the window", date(2025, time.October, 31), today, ErrDayTooOld, true},
+		{"past this month", date(2026, time.November, 1), date(2026, time.December, 1), ErrDayInFuture, true},
+		{"starts tomorrow", date(2026, time.November, 19), date(2026, time.November, 30), ErrDayInFuture, true},
+		{"reversed", today, date(2026, time.November, 17), ErrDaysReversed, false},
 	}
 	for _, tt := range tests {
-		got, err := ParseMonth(tt.in)
-		if tt.err {
-			if !errors.Is(err, ErrInvalidMonth) {
-				t.Errorf("ParseMonth(%q) error = %v, want ErrInvalidMonth", tt.in, err)
-			}
-			continue
+		r := DayRange{From: tt.from, To: tt.to}
+		if err := r.Validate(today); !errors.Is(err, tt.want) {
+			t.Errorf("%s: Validate = %v, want %v", tt.name, err, tt.want)
 		}
-		if err != nil || got != tt.want {
-			t.Errorf("ParseMonth(%q) = %v, %v; want %v", tt.in, got, err, tt.want)
-		}
-		if got.String() != tt.in {
-			t.Errorf("Month(%v).String() = %q, want %q", got, got.String(), tt.in)
+		if got := r.ToDate(today); got != tt.toDate {
+			t.Errorf("%s: ToDate = %v, want %v", tt.name, got, tt.toDate)
 		}
 	}
 }
 
-func TestMonthBoundsAndSteps(t *testing.T) {
+func TestThisMonthAndOldest(t *testing.T) {
+	tests := []struct{ today, from, to, oldest calendar.Date }{
+		{date(2026, time.November, 18), date(2026, time.November, 1), date(2026, time.November, 30), date(2025, time.November, 1)},
+		{date(2028, time.February, 29), date(2028, time.February, 1), date(2028, time.February, 29), date(2027, time.February, 1)},
+		{date(2026, time.December, 31), date(2026, time.December, 1), date(2026, time.December, 31), date(2025, time.December, 1)},
+	}
+	for _, tt := range tests {
+		if got := ThisMonth(tt.today); got != (DayRange{From: tt.from, To: tt.to}) {
+			t.Errorf("ThisMonth(%s) = %s to %s", tt.today, got.From, got.To)
+		}
+		if got := Oldest(tt.today); got != tt.oldest {
+			t.Errorf("Oldest(%s) = %s, want %s", tt.today, got, tt.oldest)
+		}
+	}
+}
+
+func TestDayRangeBounds(t *testing.T) {
 	newYork := mustZone("America/New_York")
 	tests := []struct {
 		name       string
-		m          Month
+		r          DayRange
 		loc        *time.Location
 		start, end time.Time
 	}{
-		{"Jakarta November", Month{2026, time.November}, jakarta,
-			time.Date(2026, time.November, 1, 0, 0, 0, 0, jakarta), time.Date(2026, time.December, 1, 0, 0, 0, 0, jakarta)},
-		{"December rolls the year", Month{2026, time.December}, jakarta,
-			time.Date(2026, time.December, 1, 0, 0, 0, 0, jakarta), time.Date(2027, time.January, 1, 0, 0, 0, 0, jakarta)},
-		// November in New York starts on summer time and ends on standard time.
-		{"DST zone", Month{2026, time.November}, newYork,
-			time.Date(2026, time.November, 1, 0, 0, 0, 0, newYork), time.Date(2026, time.December, 1, 0, 0, 0, 0, newYork)},
+		{"both days included", DayRange{date(2026, time.November, 3), date(2026, time.November, 9)}, jakarta,
+			time.Date(2026, time.November, 3, 0, 0, 0, 0, jakarta), time.Date(2026, time.November, 10, 0, 0, 0, 0, jakarta)},
+		{"the last day of the year", DayRange{date(2026, time.December, 31), date(2026, time.December, 31)}, jakarta,
+			time.Date(2026, time.December, 31, 0, 0, 0, 0, jakarta), time.Date(2027, time.January, 1, 0, 0, 0, 0, jakarta)},
+		// The clocks go back on 1 November in New York: that day is 25 hours long.
+		{"DST zone", DayRange{date(2026, time.November, 1), date(2026, time.November, 1)}, newYork,
+			time.Date(2026, time.November, 1, 0, 0, 0, 0, newYork), time.Date(2026, time.November, 2, 0, 0, 0, 0, newYork)},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			start, end := tt.m.Bounds(tt.loc)
-			if !start.Equal(tt.start) || !end.Equal(tt.end) {
-				t.Errorf("Bounds = %v .. %v, want %v .. %v", start, end, tt.start, tt.end)
-			}
-		})
-	}
-
-	jan := Month{2027, time.January}
-	if got := jan.Prev(); got != (Month{2026, time.December}) {
-		t.Errorf("Prev = %v", got)
-	}
-	if got := (Month{2026, time.December}).Next(); got != jan {
-		t.Errorf("Next = %v", got)
-	}
-	if !jan.Prev().Before(jan) || !jan.After(jan.Prev()) || jan.Before(jan) {
-		t.Error("Before/After disagree")
-	}
-}
-
-func TestMonthOfReadsTheOrganisationZone(t *testing.T) {
-	// 31 Oct 23:30 WIB is 16:30 UTC: still October in Jakarta.
-	late := time.Date(2026, time.October, 31, 23, 30, 0, 0, jakarta)
-	if got := MonthOf(late.UTC(), jakarta); got != (Month{2026, time.October}) {
-		t.Errorf("MonthOf = %v, want 2026-10", got)
-	}
-	if got := MonthOf(late.Add(time.Hour).UTC(), jakarta); got != (Month{2026, time.November}) {
-		t.Errorf("MonthOf = %v, want 2026-11", got)
+		if start, end := tt.r.Bounds(tt.loc); !start.Equal(tt.start) || !end.Equal(tt.end) {
+			t.Errorf("%s: Bounds = %v .. %v, want %v .. %v", tt.name, start, end, tt.start, tt.end)
+		}
 	}
 }
 
@@ -117,7 +109,7 @@ var (
 )
 
 func portal(first *time.Duration) Ticket {
-	return Ticket{ProjectID: projectX, Priority: sla.P3, Type: ticket.TypeIncident, Channel: ticket.ChannelPortal,
+	return Ticket{ProjectID: projectX, Priority: sla.P2, Type: ticket.TypeIncident, Channel: ticket.ChannelPortal,
 		FirstResponse: first, PausesWhileWaiting: true}
 }
 
@@ -198,92 +190,6 @@ func TestBelowTarget(t *testing.T) {
 		if got := (Figures{WithinPercent: tt.within}).BelowTarget(); got != tt.want {
 			t.Errorf("BelowTarget(%v) = %v, want %v", deref(tt.within), got, tt.want)
 		}
-	}
-}
-
-func TestOldest(t *testing.T) {
-	tests := []struct {
-		current, want Month
-	}{
-		{Month{2026, time.November}, Month{2025, time.November}},
-		{Month{2026, time.January}, Month{2025, time.January}},
-		{Month{2026, time.December}, Month{2025, time.December}},
-	}
-	for _, tt := range tests {
-		got := Oldest(tt.current)
-		if got != tt.want {
-			t.Errorf("Oldest(%v) = %v, want %v", tt.current, got, tt.want)
-		}
-		// The report offers the current month and MonthsBack before it.
-		n := 0
-		for m := tt.current; !m.Before(got); m = m.Prev() {
-			n++
-		}
-		if n != MonthsBack+1 {
-			t.Errorf("Oldest(%v) offers %d months, want %d", tt.current, n, MonthsBack+1)
-		}
-	}
-}
-
-func TestMonthRangeValidate(t *testing.T) {
-	nov, jan := Month{2026, time.November}, Month{2027, time.January}
-	tests := []struct {
-		name    string
-		r       MonthRange
-		current Month
-		want    error
-	}{
-		{"current month only", SingleMonth(nov), nov, nil},
-		{"one earlier month", SingleMonth(Month{2026, time.September}), nov, nil},
-		{"several months to date", MonthRange{Month{2026, time.September}, nov}, nov, nil},
-		{"the whole window", MonthRange{Month{2025, time.November}, nov}, nov, nil},
-		{"across the year end", MonthRange{Month{2026, time.November}, jan}, jan, nil},
-		{"oldest month alone", SingleMonth(Month{2026, time.January}), jan, nil},
-		{"end before start", MonthRange{Month{2026, time.October}, Month{2026, time.September}}, nov, ErrMonthsReversed},
-		{"end before start across the year end", MonthRange{jan, Month{2026, time.December}}, jan, ErrMonthsReversed},
-		{"start too far back", MonthRange{Month{2025, time.October}, nov}, nov, ErrMonthTooOld},
-		{"both too far back", SingleMonth(Month{2025, time.December}), jan, ErrMonthTooOld},
-		{"end not started", MonthRange{Month{2026, time.October}, Month{2026, time.December}}, nov, ErrMonthInFuture},
-		{"next year", SingleMonth(jan), nov, ErrMonthInFuture},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if err := tt.r.Validate(tt.current); !errors.Is(err, tt.want) {
-				t.Errorf("Validate(%v..%v, current %v) = %v, want %v", tt.r.From, tt.r.To, tt.current, err, tt.want)
-			}
-		})
-	}
-}
-
-func TestMonthRangeBounds(t *testing.T) {
-	newYork := mustZone("America/New_York")
-	tests := []struct {
-		name       string
-		r          MonthRange
-		loc        *time.Location
-		start, end time.Time
-		single     bool
-	}{
-		{"one month", SingleMonth(Month{2026, time.November}), jakarta,
-			time.Date(2026, time.November, 1, 0, 0, 0, 0, jakarta), time.Date(2026, time.December, 1, 0, 0, 0, 0, jakarta), true},
-		{"three months", MonthRange{Month{2026, time.September}, Month{2026, time.November}}, jakarta,
-			time.Date(2026, time.September, 1, 0, 0, 0, 0, jakarta), time.Date(2026, time.December, 1, 0, 0, 0, 0, jakarta), false},
-		{"across the year end", MonthRange{Month{2026, time.November}, Month{2027, time.January}}, jakarta,
-			time.Date(2026, time.November, 1, 0, 0, 0, 0, jakarta), time.Date(2027, time.February, 1, 0, 0, 0, 0, jakarta), false},
-		// Starts on standard time and ends on summer time: still local midnight at both ends.
-		{"DST zone", MonthRange{Month{2026, time.February}, Month{2026, time.April}}, newYork,
-			time.Date(2026, time.February, 1, 0, 0, 0, 0, newYork), time.Date(2026, time.May, 1, 0, 0, 0, 0, newYork), false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			start, end := tt.r.Bounds(tt.loc)
-			if !start.Equal(tt.start) || !end.Equal(tt.end) {
-				t.Errorf("Bounds = %v .. %v, want %v .. %v", start, end, tt.start, tt.end)
-			}
-			if got := tt.r.Single(); got != tt.single {
-				t.Errorf("Single = %v, want %v", got, tt.single)
-			}
-		})
 	}
 }
 
@@ -372,36 +278,108 @@ func TestBuild(t *testing.T) {
 	}
 }
 
-func TestByPriority(t *testing.T) {
-	at := func(p sla.Priority, n, breached int) []Ticket {
+func TestStateOf(t *testing.T) {
+	for _, s := range ticket.Statuses {
+		want := StateInProgress
+		if s == ticket.StatusResolved || s == ticket.StatusClosed {
+			want = StateDone
+		}
+		if got := StateOf(s, false); got != want {
+			t.Errorf("StateOf(%s) = %s, want %s", s, got, want)
+		}
+		if want == StateInProgress {
+			want = StateOnHold
+		}
+		if got := StateOf(s, true); got != want {
+			t.Errorf("StateOf(%s, on hold) = %s, want %s", s, got, want)
+		}
+	}
+}
+
+func TestOverviewOf(t *testing.T) {
+	at := func(p sla.Priority, st State, n, breached int) []Ticket {
 		out := on(projectX, n, breached)
 		for i := range out {
-			out[i].Priority = p
+			out[i].Priority, out[i].State = p, st
 		}
 		return out
 	}
 	tests := []struct {
-		name string
-		rows []Ticket
-		want []string
+		name                   string
+		rows                   []Ticket
+		total                  Evaluation
+		rowsWant               []string
+		done, progress, onHold int
 	}{
-		{name: "no tickets", rows: nil, want: nil},
+		{name: "no tickets: every priority, all zero", rowsWant: []string{"P0 0/0/0", "P1 0/0/0", "P2 0/0/0", "P3 0/0/0", "P4 0/0/0"}},
 		{
-			name: "P1 first whatever the row order; empty priorities left out",
-			rows: slices.Concat(at(sla.P4, 1, 0), at(sla.P1, 2, 1), at(sla.P3, 3, 0)),
-			want: []string{"P1: 2 tickets, 1 breaches", "P3: 3 tickets, 0 breaches", "P4: 1 tickets, 0 breaches"},
+			name: "P0 first whatever the row order",
+			rows: slices.Concat(at(sla.P4, StateOnHold, 1, 0), at(sla.P0, StateDone, 2, 1), at(sla.P2, StateInProgress, 3, 0),
+				at(sla.P2, StateDone, 2, 2)),
+			total:    Evaluation{Tickets: 8, Within: 5, Breached: 3},
+			rowsWant: []string{"P0 2/1/1", "P1 0/0/0", "P2 5/3/2", "P3 0/0/0", "P4 1/1/0"},
+			done:     4, progress: 3, onHold: 1,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var got []string
-			for _, g := range ByPriority(tt.rows) {
-				got = append(got, fmt.Sprintf("%s: %d tickets, %d breaches", g.Priority, g.Tickets, g.Breaches))
+			o := OverviewOf(tt.rows)
+			if o.Total != tt.total {
+				t.Errorf("total = %+v, want %+v", o.Total, tt.total)
 			}
-			if !slices.Equal(got, tt.want) {
-				t.Errorf("ByPriority = %v, want %v", got, tt.want)
+			var got []string
+			for _, p := range o.Priorities {
+				got = append(got, fmt.Sprintf("%s %d/%d/%d", p.Priority, p.Tickets, p.Within, p.Breached))
+			}
+			if !slices.Equal(got, tt.rowsWant) {
+				t.Errorf("rows = %v, want %v", got, tt.rowsWant)
+			}
+			if o.States[StateDone] != tt.done || o.States[StateInProgress] != tt.progress || o.States[StateOnHold] != tt.onHold {
+				t.Errorf("states = %v", o.States)
+			}
+			if sum := o.States[StateDone] + o.States[StateInProgress] + o.States[StateOnHold]; sum != o.Total.Tickets {
+				t.Errorf("states add up to %d of %d tickets", sum, o.Total.Tickets)
 			}
 		})
+	}
+}
+
+func TestMinutesOf(t *testing.T) {
+	const target = 4 * time.Hour
+	tests := []struct {
+		name string
+		used time.Duration
+		want ClockMinutes
+	}{
+		{"answered at once", 0, ClockMinutes{0, 240}},
+		{"seconds are dropped while there is time", 16*time.Minute + 59*time.Second, ClockMinutes{16, 224}},
+		{"exactly on target is on time", target, ClockMinutes{240, 0}},
+		{"a second late is a minute late", target + time.Second, ClockMinutes{241, -1}},
+		{"late by whole minutes", target + 90*time.Minute, ClockMinutes{330, -90}},
+		{"never negative", -time.Minute, ClockMinutes{0, 240}},
+	}
+	for _, tt := range tests {
+		if got := MinutesOf(tt.used, target); got != tt.want {
+			t.Errorf("%s: MinutesOf(%v) = %+v, want %+v", tt.name, tt.used, got, tt.want)
+		}
+	}
+}
+
+func TestDaysHoursMinutes(t *testing.T) {
+	tests := []struct {
+		d              time.Duration
+		days, hours, m int
+	}{
+		{0, 0, 0, 0},
+		{59 * time.Second, 0, 0, 0},
+		{25*time.Hour + 5*time.Minute, 1, 1, 5},
+		{48 * time.Hour, 2, 0, 0},
+		{-time.Hour, 0, 0, 0},
+	}
+	for _, tt := range tests {
+		if d, h, m := DaysHoursMinutes(tt.d); d != tt.days || h != tt.hours || m != tt.m {
+			t.Errorf("DaysHoursMinutes(%v) = %d, %d, %d", tt.d, d, h, m)
+		}
 	}
 }
 

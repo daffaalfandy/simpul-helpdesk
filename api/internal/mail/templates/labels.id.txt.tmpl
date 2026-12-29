@@ -1,0 +1,156 @@
+{{- /* Indonesian copy for every email: the same blocks as labels.en.txt.tmpl. */ -}}
+
+{{define "org.support"}}Dukungan {{.}}{{end}}
+
+{{define "support.team"}}Tim dukungan{{end}}
+
+{{define "greeting"}}Halo {{.Name}},{{end}}
+
+{{define "signature"}}Tim dukungan {{.OrgName}}{{end}}
+
+{{define "status.title"}}Status{{end}}
+
+{{define "also.title"}}Perubahan lain{{end}}
+
+{{define "settings.manage"}}Atur notifikasi{{end}}
+
+{{define "powered"}}Menggunakan SimDesk{{end}}
+
+{{define "label.status"}}{{if eq .Status "new"}}Baru{{else if eq .Status "assigned"}}Ditugaskan{{else if eq .Status "in_progress"}}Dikerjakan{{else if eq .Status "waiting_on_client"}}{{if .Portal}}Menunggu Anda{{else}}Menunggu klien{{end}}{{else if eq .Status "in_uat"}}{{if .Portal}}Siap Anda uji{{else}}Dalam UAT{{end}}{{else if eq .Status "resolved"}}Selesai{{else if eq .Status "closed"}}Ditutup{{else}}{{.Status}}{{end}}{{end}}
+
+{{define "label.sla_clock"}}{{if eq . "first_response"}}respons pertama{{else}}penyelesaian{{end}}{{end}}
+
+{{define "notice.headline"}}
+{{- if or (eq .Event "reply") (eq .Event "comment")}}Balasan baru
+{{- else if eq .Event "internal_note"}}Catatan internal
+{{- else if eq .Event "question"}}Kami menunggu balasan Anda
+{{- else if eq .Event "new_ticket"}}Tiket baru
+{{- else if eq .Event "resolved"}}{{if eq .StatusTo "closed"}}Ditutup{{else}}Selesai{{end}}
+{{- else if eq .Kind "on_hold"}}SLA ditangguhkan
+{{- else if eq .Kind "resumed"}}SLA dilanjutkan
+{{- else if eq .Event "status"}}{{if and .Portal (eq .StatusTo "in_uat")}}Siap Anda uji{{else}}Status berubah{{end}}
+{{- else if eq .Event "assignment"}}{{if eq .Kind "unassigned"}}Penugasan Anda dilepas{{else}}Ditugaskan kepada Anda{{end}}
+{{- else if eq .Event "priority"}}Prioritas berubah
+{{- else if eq .Event "colleague"}}{{if eq .Kind "added"}}Anda ditambahkan ke tiket{{else}}Kabar dari rekan Anda{{end}}
+{{- else if eq .Event "ticket_logged"}}Permintaan Anda sudah kami catat
+{{- else if eq .Event "sla"}}{{if eq .Kind "breached"}}SLA terlewati{{else}}SLA hampir terlewati{{end}}
+{{- else if eq .Event "uat_requested"}}Siap Anda uji
+{{- else if eq .Event "uat_result"}}{{if eq .Kind "rejected"}}UAT ditolak{{else if eq .Kind "auto_approved"}}UAT disetujui otomatis{{else}}UAT disetujui{{end}}
+{{- else if eq .Event "dod"}}{{if eq .Kind "override"}}Kriteria selesai diubah{{else}}Diselesaikan tanpa memenuhi kriteria selesai{{end}}
+{{- else if eq .Event "code"}}Aktivitas kode
+{{- else}}Tiket diperbarui{{end}}
+{{- end}}
+
+{{define "notice.actor"}}{{if .ActorName}}{{.ActorName}}{{else}}Tim helpdesk{{end}}{{end}}
+
+{{define "notice.summary"}}
+{{- if or (eq .Event "reply") (eq .Event "comment")}}{{template "notice.actor" .}} mengirim balasan
+{{- else if eq .Event "internal_note"}}{{template "notice.actor" .}} menambahkan catatan internal
+{{- else if eq .Event "question"}}{{template "notice.actor" .}} memerlukan balasan atau konfirmasi Anda untuk melanjutkan
+{{- else if eq .Event "new_ticket"}}{{template "notice.actor" .}} membuat tiket ini, dan belum ada penanggung jawabnya
+{{- else if eq .Kind "on_hold"}}{{template "notice.actor" .}} menangguhkan SLA tiket ini. Waktu SLA tidak dihitung sampai ada yang melanjutkannya.{{if .Reason}} Alasan: {{.Reason}}{{end}}
+{{- else if eq .Kind "resumed"}}{{template "notice.actor" .}} melanjutkan SLA tiket ini
+{{- else if or (eq .Event "status") (eq .Event "resolved")}}Status berubah: {{status .StatusFrom .Portal}} → {{status .StatusTo .Portal}}
+{{- else if eq .Event "assignment"}}{{if eq .Kind "unassigned"}}{{template "notice.actor" .}} melepas Anda dari tiket ini{{else}}{{template "notice.actor" .}} menugaskan tiket ini kepada Anda{{end}}
+{{- else if eq .Event "priority"}}{{template "notice.actor" .}} mengubah prioritas: {{.PriorityFrom}} → {{.PriorityTo}}{{if .Reason}} ({{.Reason}}){{end}}
+{{- else if eq .Event "colleague"}}{{if eq .Kind "added"}}{{template "notice.actor" .}} menambahkan Anda ke tiket ini{{else if eq .Kind "status"}}{{template "notice.actor" .}} mengubah status: {{status .StatusFrom .Portal}} → {{status .StatusTo .Portal}}{{else}}{{template "notice.actor" .}} mengirim balasan{{end}}
+{{- else if eq .Event "ticket_logged"}}{{template "notice.actor" .}} mencatat permintaan ini untuk Anda
+{{- else if eq .Event "sla"}}{{if eq .Kind "breached"}}SLA terlewati: batas waktu {{template "label.sla_clock" .SLAClock}} adalah {{.SLADue}}{{else}}SLA hampir terlewati: sisa waktu {{template "label.sla_clock" .SLAClock}} {{with .SLAMinutesLeft}}{{.}}{{end}} menit{{end}}
+{{- else if eq .Event "uat_requested"}}{{template "notice.actor" .}} meminta Anda menguji perbaikan ini
+{{- else if eq .Event "uat_result"}}{{if eq .Kind "rejected"}}{{template "notice.actor" .}} mengembalikan perbaikan ini{{else if eq .Kind "auto_approved"}}Permintaan pengujian tidak dijawab sampai batas waktunya, jadi perbaikan disetujui otomatis{{else}}{{template "notice.actor" .}} menyetujui perbaikan ini{{end}}
+{{- else if eq .Event "dod"}}{{if eq .Kind "override"}}{{template "notice.actor" .}} menetapkan kriteria selesai khusus untuk tiket ini{{else}}{{template "notice.actor" .}} menyelesaikan tiket ini tanpa memenuhi kriteria selesainya{{end}}{{if .Reason}} ({{.Reason}}){{end}}
+{{- else if and (eq .Event "code") .Code}}{{template "code.summary" .Code}}
+{{- end}}
+{{- end}}
+
+{{define "code.provider"}}{{if eq . "gitlab"}}GitLab{{else}}GitHub{{end}}{{end}}
+
+{{define "code.request"}}{{if eq .Provider "gitlab"}}MR !{{.Ref}}{{else}}PR #{{.Ref}}{{end}}{{end}}
+
+{{- /* Requests, CI runs and deployments appear only in notifications from before 17 Nov. */ -}}
+{{define "code.summary"}}{{template "code.provider" .Provider}}: 
+{{- if eq .Kind "commit"}} commit {{.Ref}} di {{.Branch}} menyebut tiket ini
+{{- else if eq .Kind "pr_opened"}} {{template "code.request" .}} dibuka → {{.Target}}
+{{- else if eq .Kind "pr_merged"}} {{template "code.request" .}} digabungkan ke {{.Target}}
+{{- else if eq .Kind "pr_closed"}} {{template "code.request" .}} ditutup tanpa digabungkan
+{{- else if eq .Kind "pipeline"}} CI lolos di {{.Branch}}
+{{- else if eq .Kind "deployment"}} dirilis ke {{.Ref}}
+{{- end}}{{end}}
+
+{{define "change.summary"}}
+{{- if eq .Change "status"}}Status berubah: {{status .StatusFrom .Portal}} → {{status .StatusTo .Portal}}
+{{- else if eq .Change "priority"}}Prioritas berubah: {{.PriorityFrom}} → {{.PriorityTo}}
+{{- else if eq .Change "assignee"}}{{if .Assignee}}Ditugaskan kepada {{.Assignee}}{{else}}Penugasan dilepas{{end}}
+{{- else if eq .Change "message"}}Pesan baru
+{{- else if eq .Change "watcher_added"}}Seorang rekan ditambahkan
+{{- else if eq .Change "code"}}Aktivitas kode
+{{- else if eq .Change "sla_held"}}SLA ditangguhkan
+{{- else if eq .Change "sla_resumed"}}SLA dilanjutkan
+{{- else}}Tiket diperbarui{{end}}
+{{- end}}
+
+{{define "relation.reason"}}
+{{- if eq .Relation "reported"}}Anda menerima email ini sebagai pelapor {{.TicketKey}}.
+{{- else if eq .Relation "logged"}}Anda menerima email ini karena {{.TicketKey}} dicatat atas nama Anda.
+{{- else if eq .Relation "watching"}}Anda menerima email ini karena seorang rekan menambahkan Anda ke {{.TicketKey}}.
+{{- else if eq .Relation "assigned"}}Anda menerima email ini sebagai penanggung jawab {{.TicketKey}}.
+{{- else if eq .Relation "supervisor"}}Anda menerima email ini karena supervisor memantau peringatan SLA.
+{{- else if eq .Relation "supervisor_dod"}}Anda menerima email ini karena supervisor diberi tahu saat kriteria selesai dilewati atau diubah.
+{{- else if eq .Relation "supervisor_unassigned"}}Anda menerima email ini karena supervisor diberi tahu tentang tiket yang belum punya penanggung jawab.
+{{- else}}Anda menerima email ini karena pernah menangani {{.TicketKey}}.{{end}}
+{{- end}}
+
+{{define "question.fallback"}}Buka tiket untuk melihat apa yang dibutuhkan tim dari Anda.{{end}}
+
+{{define "question.reply"}}Balas sekarang{{end}}
+
+{{define "ticket.view"}}Lihat tiket{{end}}
+
+{{define "quote.attachments"}}Pesan ini memiliki {{.}} lampiran. Buka tiket untuk melihatnya.{{end}}
+
+{{define "uat.question"}}Apakah sekarang sudah berfungsi?{{end}}
+
+{{define "uat.approve"}}Setujui, sudah berfungsi{{end}}
+
+{{define "uat.reject"}}Masih bermasalah{{end}}
+
+{{define "uat.auto"}}Jika belum ada jawaban dari Anda, perbaikan otomatis disetujui pada {{.}}.{{end}}
+
+{{define "reopen.line"}}Jika masalahnya muncul lagi, Anda bisa membuka kembali tiket ini sampai {{.}}.{{end}}
+
+{{define "footer.reply"}}{{if .}}Balas lewat portal; balasan ke email ini tidak dibaca.{{else}}Balas lewat SimDesk; balasan ke email ini tidak dibaca.{{end}}{{end}}
+
+{{define "digest.title"}}{{if .Daily}}Ringkasan harian Anda{{else}}Ringkasan per jam untuk Anda{{end}}{{end}}
+
+{{define "digest.count"}}{{.Count}} pembaruan pada {{len .Tickets}} tiket{{end}}
+
+{{define "label.duration"}}{{.TargetValue}} {{if eq .TargetUnit "min"}}menit{{else if eq .TargetUnit "h"}}jam{{else if eq .TargetUnit "wd"}}hari kerja{{else}}hari{{end}}{{end}}
+
+{{define "sla.line"}}{{if .Request}}Target pemenuhan{{else}}Target perbaikan{{end}}: {{template "label.duration" .}}{{if and .PauseWaiting .PauseUAT}} · waktu menunggu balasan atau pengujian Anda tidak dihitung{{else if .PauseWaiting}} · waktu menunggu balasan Anda tidak dihitung{{else if .PauseUAT}} · waktu menunggu pengujian Anda tidak dihitung{{end}}{{end}}
+
+{{define "invite.title"}}Undangan ke helpdesk {{.OrgName}}{{end}}
+{{define "invite.role"}}{{if eq .Role "admin"}}administrator{{else if eq .Role "supervisor"}}supervisor{{else if eq .Role "agent"}}agen{{else}}staf {{.ClientName}}{{end}}{{end}}
+{{define "invite.intro"}}{{if .InviterName}}{{.InviterName}} mengundang Anda{{else}}Anda diundang{{end}} ke helpdesk {{.OrgName}} sebagai {{template "invite.role" .}}.{{end}}
+{{define "invite.action"}}Buat kata sandi{{end}}
+{{define "invite.link"}}Buat kata sandi untuk mulai masuk. Tautan ini hanya bisa dipakai sekali dan berlaku selama {{.ExpiresIn}}.{{end}}
+{{define "invite.after"}}Setelah itu, masuk dengan alamat email ini. Jika Anda merasa tidak seharusnya menerima undangan ini, abaikan saja.{{end}}
+
+{{define "password_reset.title"}}Atur ulang kata sandi {{.OrgName}}{{end}}
+{{define "password_reset.intro"}}Kami menerima permintaan untuk mengatur ulang kata sandi akun helpdesk {{.OrgName}} Anda.{{end}}
+{{define "password_reset.link"}}Buat kata sandi baru lewat tautan ini. Tautan hanya bisa dipakai sekali dan berlaku selama {{.ExpiresIn}}.{{end}}
+{{define "password_reset.action"}}Buat kata sandi baru{{end}}
+{{define "password_reset.ignore"}}Jika Anda tidak memintanya, abaikan email ini. Kata sandi Anda tidak berubah.{{end}}
+
+{{define "token_created.title"}}Token akses baru untuk akun {{.OrgName}} Anda{{end}}
+{{define "token_created.intro"}}Sebuah token akses pribadi dibuat dengan akun helpdesk {{.OrgName}} Anda. Dengan token ini, klien AI dapat bekerja atas nama Anda.{{end}}
+{{define "token_created.name"}}Nama{{end}}
+{{define "token_created.access_title"}}Akses{{end}}
+{{define "token_created.access"}}{{if .CanWrite}}Baca dan tulis{{else}}Hanya baca{{end}}{{end}}
+{{define "token_created.expires"}}Berlaku sampai{{end}}
+{{define "token_created.yours"}}Jika Anda yang membuatnya, tidak ada yang perlu dilakukan.{{end}}
+{{define "token_created.not_yours"}}Jika bukan, berarti ada orang lain yang mengetahui kata sandi Anda. Cabut token ini, lalu atur ulang kata sandi Anda. Lakukan keduanya, karena mengatur ulang kata sandi tidak mencabut token.{{end}}
+{{define "token_created.action"}}Lihat token Anda{{end}}
+
+{{define "sla_breach_pic.title"}}Tiket {{.Priority}} melewati target perbaikan{{end}}
+{{define "sla_breach_pic.body"}}Tiket {{.Priority}} untuk {{.ClientName}} ini melewati target perbaikan {{template "label.duration" .}}. Batas waktunya {{.PassedAt}}.{{end}}
+{{define "sla_breach_pic.reason"}}Anda menerima email ini sebagai PIC {{.ClientName}}.{{end}}

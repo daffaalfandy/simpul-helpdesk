@@ -1,11 +1,11 @@
-{{define "sla_breach_pic.subject"}}[{{.TicketKey}}] {{.Priority}} missed its fix target: {{.Title}}{{end -}}
+{{define "sla_breach_pic.subject"}}[{{.TicketKey}}] {{template "sla_breach_pic.title" .}}: {{.Title}}{{end -}}
 {{.TicketKey}} · {{.Priority}} {{.PriorityName}} · {{.ProjectName}}
 {{.Title}}
 
-This {{.Priority}} ticket for {{.ClientName}} missed its fix target of {{template "label.duration" .}}. The target passed at {{.PassedAt}}.
+{{template "sla_breach_pic.body" .}}
 
-View the ticket: {{.TicketURL}}
+{{template "ticket.view"}}: {{.TicketURL}}
 
 --
-You're getting this because you're the contact person for {{.ClientName}}.
-Powered by SimDesk
+{{template "sla_breach_pic.reason" .}}
+{{template "powered"}}

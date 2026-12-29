@@ -1,12 +1,12 @@
 -- name: GetOrganization :one
-SELECT id, name, ticket_prefix, timezone, footer_note, logo_key, logo_content_type, logo_updated_at, created_at
+SELECT id, name, ticket_prefix, timezone, default_language, footer_note, logo_key, logo_content_type, logo_updated_at, created_at
 FROM organizations
 WHERE id = @id;
 
 -- name: GetFirstOrganization :one
 -- The organization made first: the one a single-organization install shows on its sign-in page,
 -- and the owner of logo links in emails sent before organizations existed.
-SELECT id, name, ticket_prefix, timezone, footer_note, logo_key, logo_content_type, logo_updated_at, created_at
+SELECT id, name, ticket_prefix, timezone, default_language, footer_note, logo_key, logo_content_type, logo_updated_at, created_at
 FROM organizations
 ORDER BY created_at, id
 LIMIT 1;
@@ -15,17 +15,14 @@ LIMIT 1;
 SELECT count(*)::int FROM organizations;
 
 -- name: CreateOrganization :one
-INSERT INTO organizations (name, ticket_prefix, timezone)
-VALUES (@name, @ticket_prefix, @timezone)
+INSERT INTO organizations (name, ticket_prefix, timezone, default_language)
+VALUES (@name, @ticket_prefix, @timezone, @default_language)
 RETURNING id;
 
 -- name: InsertDefaultPriorities :exec
--- Every organization starts with the four priorities and these names (owner, 13 Nov).
-INSERT INTO priorities (organization_id, code, name, description) VALUES
-  (@organization_id, 'P1', 'Critical', 'A public service or the whole office is down'),
-  (@organization_id, 'P2', 'High', 'A team or department cannot work'),
-  (@organization_id, 'P3', 'Standard', 'One person is slowed down, with a workaround'),
-  (@organization_id, 'P4', 'Low', 'Minor issue or question, no rush');
+-- Every organization starts with the five priorities and their built-in wording (NULL).
+INSERT INTO priorities (organization_id, code)
+SELECT @organization_id, code FROM unnest(ARRAY['P0', 'P1', 'P2', 'P3', 'P4']) AS code;
 
 -- name: InsertDefaultBusinessHours :exec
 -- Monday to Friday, 08:00–17:00.
@@ -40,7 +37,7 @@ WHERE id = @id;
 
 -- name: UpdateOrganizationSettings :exec
 UPDATE organizations
-SET name = @name, ticket_prefix = @ticket_prefix, timezone = @timezone
+SET name = @name, ticket_prefix = @ticket_prefix, timezone = @timezone, default_language = @default_language
 WHERE id = @id;
 
 -- name: SetOrganizationLogo :exec

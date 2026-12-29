@@ -1,15 +1,15 @@
 import { TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { formatPercent } from '../../lib/percent'
 import { cx } from '../../lib/text'
-import { formatPercent } from './format'
 
 const FULL = 100
 
 /**
  * Share of tickets within SLA against the contract target (Reports mock): green at or above the
  * target, blue below, with the target marked on the bar. Below target also says so in words and
- * with an icon, never by colour alone. The bar slides when the month changes.
+ * with an icon, never by colour alone. The bar slides when the dates change.
  */
 export function TargetBar({ percent, target }: { percent: number; target: number }) {
   const { t } = useTranslation()

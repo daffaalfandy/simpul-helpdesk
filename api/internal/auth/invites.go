@@ -111,9 +111,17 @@ func (w *InviteEmailWorker) Work(ctx context.Context, job *river.Job[SendInviteA
 		if user.ClientName != nil {
 			client = *user.ClientName
 		}
-		m, err := mail.Render(mail.TemplateInvite, user.Email, user.Name, mail.InviteData{
+		l, err := organization.LanguageOf(ctx, tx.Q, user.ID, org.ID)
+		if err != nil {
+			return err
+		}
+		expires, err := mail.HumanDuration(l, w.ttl)
+		if err != nil {
+			return err
+		}
+		m, err := mail.Render(l, mail.TemplateInvite, user.Email, user.Name, mail.InviteData{
 			Name: user.Name, OrgName: org.Name, LogoURL: organization.LogoURL(w.appURL, org), InviterName: inviter,
-			Role: user.Role, ClientName: client, Link: InviteLink(w.appURL, raw), ExpiresIn: mail.HumanDuration(w.ttl),
+			Role: user.Role, ClientName: client, Link: InviteLink(w.appURL, raw), ExpiresIn: expires,
 		})
 		if err != nil {
 			return err

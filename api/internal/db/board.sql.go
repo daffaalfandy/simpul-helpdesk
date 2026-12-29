@@ -266,7 +266,7 @@ type ListBoardCardsRow struct {
 // A ticket with a status in @statuses lands in the column at the same index of @columns.
 // Open tickets always show; done ones (resolved and closed) only when reported in
 // [@created_from, @created_before), the days the resolved column covers (owner, 18 Nov).
-// Each column keeps its first @column_limit cards, P1 first (priority codes sort as text),
+// Each column keeps its first @column_limit cards, P0 first (priority codes sort as text),
 // then the longest in the column, and reports how many it holds in total.
 // With @sla_at_risk, only open tickets with an unmet clock the scan flagged at risk or breached.
 func (q *Queries) ListBoardCards(ctx context.Context, arg ListBoardCardsParams) ([]ListBoardCardsRow, error) {

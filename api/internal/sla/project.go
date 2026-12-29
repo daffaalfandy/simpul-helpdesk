@@ -94,13 +94,13 @@ type ProjectSettings struct {
 	PauseOnUAT               bool          `json:"pauseOnUat"`
 	AtRiskPercent            AtRiskPercent `json:"atRiskPercent"`
 	NotifySupervisorOnBreach bool          `json:"notifySupervisorOnBreach"`
-	NotifyPicOnP1Breach      bool          `json:"notifyPicOnP1Breach"`
+	NotifyPicOnP0Breach      bool          `json:"notifyPicOnP0Breach"`
 }
 
 // ProjectSLA is everything a project says about service levels. Its JSON form is part of the
 // ticket SLA snapshot, so the tags are a storage format.
 type ProjectSLA struct {
-	Targets []ProjectTarget `json:"targets"` // ordered P1–P4
+	Targets []ProjectTarget `json:"targets"` // ordered P0–P4
 	ProjectSettings
 }
 
@@ -109,17 +109,18 @@ func DefaultProjectSLA() ProjectSLA {
 	d := func(v int, u Unit) Duration { return Duration{Value: v, Unit: u} }
 	return ProjectSLA{
 		Targets: []ProjectTarget{
-			{Priority: P1, FirstResponse: d(15, UnitMinutes), Resolve: d(4, UnitHours), Deliver: d(4, UnitHours), Calendar: CalendarAlways},
-			{Priority: P2, FirstResponse: d(30, UnitMinutes), Resolve: d(8, UnitHours), Deliver: d(1, UnitWorkingDays), Calendar: CalendarBusinessHours},
-			{Priority: P3, FirstResponse: d(2, UnitHours), Resolve: d(2, UnitWorkingDays), Deliver: d(2, UnitWorkingDays), Calendar: CalendarBusinessHours},
-			{Priority: P4, FirstResponse: d(4, UnitHours), Resolve: d(5, UnitWorkingDays), Deliver: d(5, UnitWorkingDays), Calendar: CalendarBusinessHours},
+			{Priority: P0, FirstResponse: d(15, UnitMinutes), Resolve: d(4, UnitHours), Deliver: d(4, UnitHours), Calendar: CalendarAlways},
+			{Priority: P1, FirstResponse: d(30, UnitMinutes), Resolve: d(8, UnitHours), Deliver: d(1, UnitWorkingDays), Calendar: CalendarBusinessHours},
+			{Priority: P2, FirstResponse: d(2, UnitHours), Resolve: d(2, UnitWorkingDays), Deliver: d(2, UnitWorkingDays), Calendar: CalendarBusinessHours},
+			{Priority: P3, FirstResponse: d(4, UnitHours), Resolve: d(5, UnitWorkingDays), Deliver: d(5, UnitWorkingDays), Calendar: CalendarBusinessHours},
+			{Priority: P4, FirstResponse: d(1, UnitWorkingDays), Resolve: d(10, UnitWorkingDays), Deliver: d(10, UnitWorkingDays), Calendar: CalendarBusinessHours},
 		},
 		ProjectSettings: ProjectSettings{
 			PauseOnWaitingClient:     true,
 			PauseOnUAT:               true,
 			AtRiskPercent:            AtRiskThreeQuarters,
 			NotifySupervisorOnBreach: true,
-			NotifyPicOnP1Breach:      false,
+			NotifyPicOnP0Breach:      false,
 		},
 	}
 }
@@ -134,7 +135,7 @@ func (s ProjectSLA) Target(p Priority) (ProjectTarget, bool) {
 }
 
 var (
-	ErrTargetsIncomplete  = errors.New("give exactly one target for each of P1, P2, P3 and P4")
+	ErrTargetsIncomplete  = errors.New("give exactly one target for each of P0, P1, P2, P3 and P4")
 	ErrUnknownCalendar    = errors.New("hours must be business_hours or always")
 	ErrDurationRange      = fmt.Errorf("each target must be at least 1 and at most %d minutes long", MaxTargetMinutes)
 	ErrUnknownUnit        = errors.New("units must be min, h, wd or d")
@@ -143,7 +144,7 @@ var (
 	errBadWorkingDay      = errors.New("the working day must be longer than zero")
 )
 
-// ValidateProjectSLA checks a full project SLA and returns it with targets ordered P1–P4.
+// ValidateProjectSLA checks a full project SLA and returns it with targets ordered P0–P4.
 // workingDay is the business-hours window used to compare working days with other units.
 func ValidateProjectSLA(s ProjectSLA, workingDay time.Duration) (ProjectSLA, error) {
 	if workingDay <= 0 {

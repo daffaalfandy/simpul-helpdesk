@@ -2,20 +2,25 @@ import type { TFunction } from 'i18next'
 
 import type { Priority, TicketActivity, TicketStatus, TicketType } from '../../api/client'
 import type { PriorityNames } from '../../api/queries'
-import { DATE_LOCALE } from '../../i18n/locale'
 import { codeEventText } from '../code/labels'
 import { itemsPhrase } from '../dod/labels'
 import type { Audience } from './MessageThread'
 
 /**
  * "Critical" (Settings › Priorities), or the report form's request wording, e.g. "Urgent" for a
- * P1 service request (NewTicket mock).
+ * P0 service request (NewTicket mock).
  */
 export function priorityName(t: TFunction, names: PriorityNames, priority: Priority, type: TicketType): string {
-  return type === 'request' ? t(`priority.request.${priority}.name`) : names[priority].name
+  return type === 'request' ? t(`priority.request.${priority}.name`) : names[priority].name ?? t(`priority.builtin.${priority}.name`)
 }
 
-/** "P1 · Critical" */
+/** What a requester reads under a priority: the organization's own words, or the built-in ones. */
+export function priorityDescription(t: TFunction, names: PriorityNames, priority: Priority, type: TicketType): string {
+  if (type === 'request') return t(`priority.request.${priority}.when`)
+  return names[priority].description ?? t(`priority.builtin.${priority}.description`)
+}
+
+/** "P0 · Critical" */
 export function priorityLong(t: TFunction, names: PriorityNames, priority: Priority, type: TicketType): string {
   return t('priority.long', { priority, name: priorityName(t, names, priority, type) })
 }
@@ -110,9 +115,9 @@ export function activityText(
     case 'sla_hold_ended':
       return t('ticket.activity.slaHoldEnded')
     case 'dod_items_done':
-      return t('ticket.activity.dodItemsDone', { items: itemsPhrase(t, entry.items, DATE_LOCALE) })
+      return t('ticket.activity.dodItemsDone', { items: itemsPhrase(t, entry.items) })
     case 'dod_items_cleared':
-      return t('ticket.activity.dodItemsCleared', { items: itemsPhrase(t, entry.items, DATE_LOCALE) })
+      return t('ticket.activity.dodItemsCleared', { items: itemsPhrase(t, entry.items) })
     case 'dod_changed':
       return entry.to === 'ticket'
         ? t('ticket.activity.dodChangedTicket', { actor, reason: entry.reason ?? '' })

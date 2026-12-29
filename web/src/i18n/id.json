@@ -1,0 +1,2068 @@
+{
+  "common": {
+    "loading": "Memuat…",
+    "signOut": "Keluar",
+    "backToSignIn": "Kembali ke halaman masuk",
+    "errorGeneric": "Terjadi kesalahan. Silakan coba lagi.",
+    "comingSoonTitle": "Segera hadir",
+    "comingSoon": "Halaman ini belum tersedia.",
+    "close": "Tutup",
+    "cancel": "Batal",
+    "save": "Simpan perubahan",
+    "discard": "Buang perubahan",
+    "unsavedChanges": "Ada perubahan yang belum disimpan",
+    "edit": "Ubah",
+    "delete": "Hapus",
+    "none": "Belum ada",
+    "range": "{{from}} – {{to}}",
+    "choose": "Pilih…",
+    "showMore": "Tampilkan lagi",
+    "completed": "Selesai",
+    "skipped": "Dilewati",
+    "retry": "Coba lagi",
+    "errorTitle": "Terjadi kesalahan",
+    "separator": " · ",
+    "clearSearch": "Kosongkan pencarian",
+    "newTab": "(terbuka di tab baru)",
+    "copy": "Salin",
+    "copied": "Tersalin",
+    "copyLabel": "Salin {{label}}"
+  },
+  "roles": {
+    "admin": "Administrator",
+    "supervisor": "Supervisor",
+    "agent": "Agen",
+    "requester": "Pelapor",
+    "none": "Belum masuk organisasi"
+  },
+  "language": {
+    "label": "Bahasa",
+    "names": {
+      "id": "Bahasa Indonesia",
+      "en": "English"
+    }
+  },
+  "login": {
+    "title": "Masuk ke {{org}}",
+    "email": "Email kerja",
+    "emailPlaceholder": "nama@instansi.go.id",
+    "password": "Kata sandi",
+    "forgot": "Lupa kata sandi?",
+    "submit": "Masuk",
+    "helper": "Tim Anda dan klien masuk lewat halaman yang sama. Agen langsung ke helpdesk, staf klien ke portal dukungan.",
+    "noAccount": "Anda klien dan belum punya akun? Gunakan tautan undangan dari tim dukungan Anda.",
+    "errors": {
+      "emailRequired": "Isi email kerja Anda.",
+      "emailInvalid": "Isi alamat email yang benar.",
+      "passwordRequired": "Isi kata sandi Anda.",
+      "invalidCredentials": "Email atau kata sandi salah.",
+      "rateLimited_other": "Terlalu banyak percobaan. Coba lagi dalam {{count}} menit."
+    }
+  },
+  "forgot": {
+    "title": "Atur ulang kata sandi",
+    "intro": "Isi email kerja Anda. Kami akan mengirim tautan untuk membuat kata sandi baru.",
+    "submit": "Kirim tautan",
+    "sentTitle": "Periksa email Anda",
+    "sent": "Jika {{email}} terdaftar, kami sudah mengirim tautan untuk mengatur ulang kata sandinya. Tautan itu hanya bisa dipakai sekali."
+  },
+  "reset": {
+    "title": "Buat kata sandi baru",
+    "password": "Kata sandi baru",
+    "confirm": "Ulangi kata sandi baru",
+    "hint": "Minimal {{min}} karakter.",
+    "submit": "Simpan kata sandi",
+    "doneTitle": "Kata sandi sudah diganti",
+    "done": "Anda sudah dikeluarkan dari semua perangkat. Silakan masuk dengan kata sandi baru.",
+    "errors": {
+      "tooShort": "Gunakan minimal {{min}} karakter.",
+      "mismatch": "Kedua kata sandi tidak sama.",
+      "invalidToken": "Tautan ini tidak berlaku atau sudah kedaluwarsa.",
+      "missingToken": "Buka halaman ini lewat tautan di email atur ulang kata sandi.",
+      "requestNew": "Minta tautan baru"
+    }
+  },
+  "invite": {
+    "title": "Buat kata sandi Anda",
+    "intro": "Anda diundang ke helpdesk ini. Buat kata sandi untuk mulai menggunakan akun Anda.",
+    "password": "Kata sandi",
+    "confirm": "Ulangi kata sandi",
+    "submit": "Simpan dan masuk",
+    "missingToken": "Buka halaman ini lewat tautan di email undangan Anda.",
+    "invalidToken": "Tautan undangan ini tidak berlaku, sudah dipakai, atau sudah kedaluwarsa. Minta administrator mengirim undangan baru."
+  },
+  "setup": {
+    "title": "Siapkan SimDesk",
+    "intro": "Buat akun administrator dulu, lalu organisasi tempat tim Anda bekerja. Halaman ini hanya bisa dipakai sekali; setelah itu semua orang masuk seperti biasa.",
+    "name": "Nama Anda",
+    "nameRequired": "Isi nama Anda.",
+    "submit": "Buat administrator dan lanjutkan",
+    "organizationStep": {
+      "title": "Buat organisasi pertama Anda",
+      "intro": "Perusahaan vendor tempat tim Anda bekerja. Namanya tampil bagi klien di portal dan email, dan awalan tiketnya dipakai di setiap nomor tiket. Organisasi lain bisa ditambahkan nanti.",
+      "submit": "Buat organisasi"
+    }
+  },
+  "organizations": {
+    "switchLabel": "Ganti organisasi, sekarang {{org}}",
+    "option": "{{org}}, {{role}}",
+    "current": "Organisasi saat ini",
+    "manage": "Kelola organisasi",
+    "pick": {
+      "title": "Pilih organisasi",
+      "intro": "Anda bekerja di {{count}} organisasi. Tab ini akan membuka organisasi yang Anda pilih; Anda bisa menggantinya kapan saja di bagian atas halaman.",
+      "label": "Organisasi Anda",
+      "signOut": "Masuk dengan akun lain"
+    },
+    "none": {
+      "title": "Anda belum masuk ke organisasi mana pun",
+      "intro": "Administrator perlu menambahkan Anda ke sebuah organisasi. Setelah itu, periksa lagi untuk mulai bekerja.",
+      "check": "Periksa lagi",
+      "still": "Belum ada organisasi. Minta administrator menambahkan Anda.",
+      "signOut": "Keluar"
+    },
+    "elsewhere": {
+      "title": "Tiket ini ada di {{org}}",
+      "body": "Anda sedang bekerja di {{current}}. Pindahkan tab ini ke {{org}} untuk membukanya.",
+      "switch": "Pindah ke {{org}}"
+    }
+  },
+  "nav": {
+    "main": "Utama",
+    "board": "Papan",
+    "projects": "Proyek",
+    "reports": "Laporan",
+    "settings": "Pengaturan",
+    "account": "Menu akun {{name}}",
+    "home": "Beranda {{org}}",
+    "notifications": "Notifikasi"
+  },
+  "agent": {
+    "greeting": {
+      "morning": "Selamat pagi, {{name}}",
+      "afternoon": "Selamat siang, {{name}}",
+      "lateAfternoon": "Selamat sore, {{name}}",
+      "evening": "Selamat malam, {{name}}"
+    },
+    "board": {
+      "logTicket": "Catat tiket",
+      "subtitle_other": "{{date}} · {{count}} klien dalam kontrak",
+      "view": {
+        "label": "Tampilkan tiket",
+        "all": "Semua tiket",
+        "mine": "Antrean saya",
+        "risk": "SLA hampir terlewati",
+        "unassigned": "Belum ditugaskan"
+      },
+      "created": "{{key}} dibuat. Pelapor menerima salinannya lewat email.",
+      "createdAssigned": "{{key}} dibuat dan ditugaskan kepada Anda. Pelapor menerima salinannya lewat email.",
+      "openTicket": "Buka {{key}}",
+      "columnNote": {
+        "in_uat": "Sedang diuji klien. Tiket selesai setelah klien menyetujuinya.",
+        "resolved": "Dilaporkan {{range}}"
+      },
+      "uatChip": "Diuji klien · hari ke-{{day}} dari {{days}}",
+      "uatChipNoLimit": "Diuji klien · hari ke-{{day}}",
+      "code": {
+        "commits_other": "{{count}} commit · {{sha}} di {{branch}}"
+      }
+    },
+    "logTicket": {
+      "title": "Catat tiket untuk klien",
+      "subtitle": "Untuk permintaan lewat telepon, email, WhatsApp, atau tatap muka. Pelapor menerima salinannya lewat email.",
+      "client": "Klien",
+      "noClients": "Anda belum ditugaskan ke klien mana pun.",
+      "requester": "Pelapor",
+      "requesterPlaceholder": "Nama atau email",
+      "chooseClientFirst": "Pilih klien dulu.",
+      "noRequesters": "Namanya tidak ada? Minta administrator mengundangnya di Pengaturan › Klien.",
+      "channel": "Diterima lewat",
+      "priority": "Prioritas",
+      "priorityOption": "Balasan {{response}} · perbaikan {{fix}}",
+      "priorityOptionRequest": "Balasan {{response}} · dipenuhi {{fix}}",
+      "type": "Jenis tiket",
+      "typeIncident": "Insiden: ada yang rusak atau terganggu",
+      "typeRequest": "Permintaan layanan: butuh sesuatu yang baru",
+      "subject": "Judul",
+      "subjectPlaceholder": "Ringkasan singkat masalah atau permintaan",
+      "details": "Rincian",
+      "detailsPlaceholder": "Apa yang disampaikan pelapor",
+      "assignToMe": "Tugaskan kepada saya",
+      "submit": "Buat tiket",
+      "errors": {
+        "client": "Pilih klien.",
+        "requester": "Pilih siapa yang melaporkannya.",
+        "system": "Pilih sistem.",
+        "item": "Pilih apa yang dibutuhkan.",
+        "subject": "Isi judul singkat.",
+        "details": "Jelaskan masalahnya.",
+        "noProject": "Klien ini belum punya proyek, jadi belum bisa menerima tiket. Supervisor dapat menambahkannya di halaman Proyek."
+      },
+      "loadingRequesters": "Memuat daftar pelapor klien ini…",
+      "clientNoProjects": "Belum ada proyek"
+    },
+    "ticket": {
+      "back": "Kembali ke papan"
+    }
+  },
+  "board": {
+    "label": "Papan tiket",
+    "columns": {
+      "new": "Baru",
+      "in_progress": "Dikerjakan",
+      "waiting_on_client": "Menunggu klien",
+      "in_uat": "Dalam UAT",
+      "resolved": "Selesai"
+    },
+    "columnCount_other": "{{count}} tiket",
+    "columnLabel_other": "{{column}}, {{count}} tiket",
+    "empty": "Tidak ada tiket",
+    "emptyFiltered": "Tidak ada tiket yang cocok dengan filter ini.",
+    "capped": "Menampilkan {{shown}} dari {{total}} tiket. Gunakan pencarian atau filter untuk mempersempitnya.",
+    "search": {
+      "label": "Cari tiket",
+      "placeholder": "Cari nomor tiket, klien, atau judul"
+    },
+    "stats": {
+      "openTickets": "Tiket terbuka",
+      "resolvedThisWeek": "Selesai minggu ini",
+      "avgFirstResponse": "Rata-rata respons pertama",
+      "withinSla": "Sesuai SLA (bulan ini)",
+      "noFirstReplies": "Belum ada balasan pertama",
+      "noResolved": "Belum ada tiket selesai",
+      "percent": "{{value}}%"
+    },
+    "hint": "Seret kartu ke kolom lain untuk mengubah statusnya. Setiap perpindahan tercatat di log aktivitas tiket.",
+    "moveCard": "Pindahkan {{key}}",
+    "cannotDrop": "Tidak bisa dipindahkan ke sini",
+    "moved": "{{key}} dipindahkan ke {{column}}.",
+    "moveTarget": {
+      "new": "Baru",
+      "in_progress": "Dikerjakan",
+      "waiting_on_client": "Menunggu klien",
+      "in_uat": "Dalam UAT",
+      "resolved": "Selesai"
+    },
+    "movedPaused": "{{key}} dipindahkan ke {{column}} · waktu SLA dijeda.",
+    "movedUat": "{{key}} dipindahkan ke Dalam UAT · klien diminta menguji",
+    "movedSkipped": "{{key}} dipindahkan ke Selesai · alasannya tercatat di log audit",
+    "earlier": {
+      "title": "Tiket selesai dan ditutup yang dilaporkan di tanggal lain",
+      "description": "Hasil pencarian Anda yang tidak tampil di papan.",
+      "loading": "Mencari tiket yang selesai dan ditutup…",
+      "resolvedOn": "Selesai {{when}}",
+      "ticket": "{{key}} · {{subject}}"
+    },
+    "projects": {
+      "all": "Semua proyek",
+      "some": "{{picked}} dari {{total}} proyek",
+      "title": "Proyek yang Anda lihat",
+      "hint": "Tersimpan untuk Anda di {{org}}: berlaku untuk papan, angka-angkanya, dan daftar tiket. Notifikasi dan laporan tetap mencakup semua proyek.",
+      "showAll": "Tampilkan semua proyek"
+    },
+    "dateRangeHint": "Tiket terbuka selalu tampil. Tiket yang selesai dan ditutup tampil jika dilaporkan pada tanggal ini."
+  },
+  "portal": {
+    "support": "Dukungan {{org}}",
+    "hello": "Halo, {{name}}",
+    "home": {
+      "report": "Laporkan masalah",
+      "intro": "Pantau tiket Anda di sini, atau laporkan masalah baru.",
+      "myTickets": "Tiket saya",
+      "filterLabel": "Filter tiket",
+      "dateRangeHint": "Menampilkan tiket yang dilaporkan pada tanggal ini.",
+      "filters": {
+        "open": "Terbuka",
+        "resolved": "Selesai",
+        "all": "Semua"
+      },
+      "viewDetails": "Lihat rincian",
+      "viewDetailsLabel": "Lihat rincian {{key}}",
+      "empty": {
+        "open": "Tidak ada tiket terbuka yang dilaporkan pada {{range}}.",
+        "resolved": "Tidak ada tiket selesai yang dilaporkan pada {{range}}.",
+        "all": "Tidak ada tiket yang dilaporkan pada {{range}}."
+      },
+      "emptyEarlier": "Pilih tanggal yang lebih awal untuk melihat tiket lama.",
+      "emptyLater": "Pilih tanggal yang lebih baru untuk melihat tiket terkini.",
+      "reportedBy": "Dilaporkan oleh {{name}}",
+      "updated": "Diperbarui {{when}}",
+      "resolvedOn": "Selesai {{when}}",
+      "waiting_other": "Ada {{count}} perbaikan yang menunggu Anda uji."
+    },
+    "new": {
+      "back": "Kembali ke tiket saya",
+      "noProject": {
+        "title": "Pelaporan belum siap",
+        "body": "Belum ada sistem yang bisa Anda laporkan. Silakan hubungi tim dukungan kami lewat telepon atau email."
+      },
+      "title": "Apa yang bisa kami bantu?",
+      "hours": "Tim kami bekerja {{days}}, {{hours}}.",
+      "hoursAlways": "Masalah {{priorities}} ditangani 24 jam setiap hari.",
+      "typeLegend": "Apa yang ingin Anda sampaikan?",
+      "incident": {
+        "title": "Ada yang bermasalah",
+        "description": "Aplikasi, jaringan, atau perangkat yang tadinya berfungsi kini terganggu"
+      },
+      "request": {
+        "title": "Saya butuh sesuatu yang baru",
+        "description": "Akun, akses, perangkat lunak, atau peralatan"
+      },
+      "subject": "Judul",
+      "subjectPlaceholder": "mis. Semua staf tidak bisa masuk ke e-Office",
+      "system": "Sistem mana yang bermasalah?",
+      "item": "Apa yang Anda butuhkan?",
+      "priority": "Prioritas",
+      "priorityHint": "Ragu? Pilih yang paling mendekati. Agen kami dapat menyesuaikannya dan akan menjelaskan alasannya.",
+      "priorityPickSystem": "Pilih sistemnya dulu untuk melihat seberapa cepat setiap prioritas ditangani.",
+      "firstReply": "Balasan pertama: {{duration}}",
+      "fixedWithin": "Diperbaiki dalam: {{duration}}",
+      "deliveredWithinCard": "Dipenuhi dalam: {{duration}}",
+      "handledAlways": "Ditangani 24 jam setiap hari",
+      "handledBusiness": "Jam kerja, {{hours}}",
+      "details": "Rincian",
+      "detailsPlaceholder": "Apa yang terjadi, sejak kapan, pesan kesalahan yang muncul…",
+      "summaryIncident": "Balasan pertama dalam {{response}} · target perbaikan {{fix}}",
+      "summaryRequest": "Balasan pertama dalam {{response}} · dipenuhi dalam {{fix}}",
+      "summaryChoose": "Pilih prioritas untuk melihat seberapa cepat kami merespons.",
+      "submit": "Kirim tiket",
+      "errors": {
+        "subject": "Isi judul singkat.",
+        "system": "Pilih sistem.",
+        "item": "Pilih apa yang Anda butuhkan.",
+        "priority": "Pilih prioritas.",
+        "details": "Ceritakan apa yang terjadi."
+      },
+      "success": {
+        "title": "Tiket {{key}} sudah kami terima",
+        "body": "Prioritasnya <b>{{priority}}</b>, jadi agen kami akan membalas dalam <b>{{response}}</b>. Perkembangannya bisa Anda pantau di <home>beranda portal</home>.",
+        "another": "Laporkan masalah lain",
+        "view": "Lihat tiket"
+      }
+    },
+    "ticket": {
+      "back": "Tiket saya",
+      "progress": "Perkembangan",
+      "steps": {
+        "received": "Diterima",
+        "assigned": "Ditugaskan",
+        "in_progress": "Dikerjakan",
+        "ready_for_test": "Siap Anda uji",
+        "resolved": "Selesai"
+      },
+      "waitingForYou": "Menunggu balasan Anda",
+      "assignedTo": "{{name}} · {{when}}",
+      "replyLabel": "Tulis balasan",
+      "replyPlaceholder": "Tulis pesan untuk tim dukungan…",
+      "send": "Kirim balasan",
+      "details": "Rincian",
+      "notAssigned": "Belum ditugaskan",
+      "peopleNotified": "Yang menerima notifikasi",
+      "you": "{{name}} (Anda)",
+      "addColleague": "Tambahkan rekan",
+      "addColleagueSubtitle": "Rekan Anda akan menerima notifikasi yang sama tentang tiket ini.",
+      "colleague": "Rekan",
+      "colleaguePlaceholder": "Cari nama",
+      "noColleagues": "Tidak ada rekan yang cocok, atau semuanya sudah ditambahkan.",
+      "add": "Tambahkan",
+      "chooseColleague": "Pilih rekan.",
+      "removeColleague": "Keluarkan {{name}}",
+      "watchersError": "Daftar penerima notifikasi gagal dimuat. Muat ulang halaman untuk mencoba lagi.",
+      "replyResolvedHint": "Membalas tidak membuka kembali tiket. Jika masalahnya muncul lagi, gunakan Buka kembali tiket."
+    },
+    "uat": {
+      "title": "Menunggu pengujian Anda (UAT)",
+      "emailed": "Setiap permintaan juga kami kirim lewat email, lengkap dengan tautan Setujui dan Masih bermasalah.",
+      "ticketProject": "{{key}} · {{project}}",
+      "autoApproves": "Disetujui otomatis {{date}}",
+      "noInstructions": "Perbaikannya sudah siap. Silakan periksa apakah sudah berfungsi.",
+      "approve": "Setujui, sudah berfungsi",
+      "reject": "Masih bermasalah",
+      "approved": "Terima kasih. {{key}} sekarang selesai.",
+      "rejected": "Sudah dikembalikan ke tim beserta catatan Anda.",
+      "reportedBy": "Dilaporkan oleh {{name}}",
+      "approveDialog": {
+        "title": "Setujui perbaikan {{key}}?",
+        "body": "“{{title}}” akan ditandai selesai dan SLA-nya berakhir. Anda masih bisa membukanya kembali dalam 3 hari kerja.",
+        "confirm": "Ya, setujui"
+      },
+      "rejectDialog": {
+        "title": "Kembalikan {{key}} ke tim?",
+        "body": "“{{title}}” akan dikembalikan ke tim dan mereka langsung diberi tahu. Ceritakan apa yang Anda temukan supaya lebih cepat diperbaiki.",
+        "reason": "Apa yang masih bermasalah? (wajib diisi)",
+        "placeholder": "mis. Tanggalnya masih mundur satu hari pada surat yang dibuat setelah pukul 16.00",
+        "confirm": "Kembalikan"
+      },
+      "banner": {
+        "eyebrow": "Kami menunggu hasil uji Anda",
+        "autoApprove": "Jika belum ada jawaban dari Anda, perbaikan ini otomatis disetujui pada {{date}}."
+      },
+      "trackerWaiting": "Menunggu Anda",
+      "gone": "Tiket ini tidak lagi menunggu pengujian Anda. Mungkin sudah ada yang menjawabnya."
+    },
+    "reopen": {
+      "banner": "Tiket selesai. Jika masalahnya muncul lagi, Anda bisa membukanya kembali sampai {{date}}.",
+      "bannerAfterTest": "Tiket selesai. Terima kasih sudah menguji. Jika masalahnya muncul lagi, Anda bisa membukanya kembali sampai {{date}}.",
+      "button": "Buka kembali tiket",
+      "dialog": {
+        "title": "Buka kembali {{key}}?",
+        "body": "Tiket kembali ditangani tim dukungan dengan prioritas yang sama.",
+        "confirm": "Buka kembali"
+      },
+      "reopened": "{{key}} kembali ditangani tim dukungan."
+    }
+  },
+  "footer": {
+    "tagline": "Helpdesk {{org}}.",
+    "portalTagline": "Layanan dukungan untuk klien {{org}}.",
+    "poweredBy": "Menggunakan SimDesk, perangkat lunak sumber terbuka",
+    "openSource": "SimDesk · Sumber terbuka dengan lisensi AGPL-3.0",
+    "linksLabel": "Tautan proyek SimDesk",
+    "docs": "Dokumentasi",
+    "source": "Kode sumber",
+    "bug": "Laporkan bug",
+    "productTagline": "Helpdesk sumber terbuka untuk vendor TI."
+  },
+  "notFound": {
+    "title": "Halaman tidak ditemukan",
+    "body": "Halaman yang Anda cari tidak ada atau sudah dipindahkan.",
+    "home": "Ke halaman awal"
+  },
+  "roleWithTitle": "{{role}} · {{title}}",
+  "settings": {
+    "title": "Pengaturan",
+    "nav": {
+      "label": "Bagian pengaturan",
+      "groups": {
+        "organisation": "Organisasi",
+        "serviceDesk": "Helpdesk",
+        "integrations": "Integrasi"
+      },
+      "collapseAll": "Ciutkan semua",
+      "expandAll": "Buka semua",
+      "collapseMenu": "Ciutkan menu pengaturan",
+      "expandMenu": "Buka menu pengaturan",
+      "collapseGroup": "Ciutkan {{group}}",
+      "expandGroup": "Buka {{group}}",
+      "itemCount_other": "{{count}} butir"
+    },
+    "sections": {
+      "general": {
+        "title": "Umum",
+        "description": "Nama organisasi, logo, URL aplikasi, zona waktu, bahasa bawaan, dan jam kerja."
+      },
+      "members": {
+        "title": "Anggota & peran",
+        "description": "Siapa saja yang bisa masuk dan apa yang bisa dilakukan setiap peran."
+      },
+      "organizations": {
+        "title": "Organisasi",
+        "description": "Organisasi vendor di instalasi ini. Masing-masing punya klien, proyek, tiket, dan pengaturan sendiri."
+      },
+      "priorities": {
+        "title": "Prioritas",
+        "description": "Nama prioritas yang dilihat pelapor dan panduan untuk agen. Target SLA diatur di setiap proyek."
+      },
+      "clients": {
+        "title": "Klien",
+        "description": "Organisasi yang Anda dukung, beserta kontrak dan proyeknya."
+      },
+      "integrations": {
+        "title": "GitHub / GitLab",
+        "description": "Menampilkan commit yang menyebut nomor tiket di tiket itu, beserta branch yang dicapainya. Hanya membaca: tidak pernah mengubah kode Anda atau memindahkan tiket."
+      },
+      "catalog": {
+        "title": "Katalog",
+        "description": "Apa saja yang bisa diminta klien saat membutuhkan sesuatu yang baru."
+      }
+    },
+    "hours": {
+      "title": "Jam kerja",
+      "helper": "Waktu SLA dihitung pada jam ini, kecuali untuk tiket 24 jam. Klien bisa punya jam kerja sendiri, diatur di Pengaturan › Klien.",
+      "timezone": "Waktu mengikuti zona {{timezone}}.",
+      "closed": "Tutup",
+      "holidays": "Hari libur",
+      "holidayCount_other": "{{count}} hari libur pada {{year}}",
+      "edit": "Ubah jam kerja",
+      "dialogTitle": "Ubah jam kerja",
+      "days": "Hari kerja",
+      "opens": "Buka",
+      "closes": "Tutup",
+      "endOfDay": "24.00 (akhir hari)",
+      "workingDayNote": "Target SLA disimpan sebagai waktu kerja, jadi panjang satu hari kerja ikut berubah dengan jam ini. Sekarang: {{length}}.",
+      "dayLength_other": "{{count}} jam",
+      "dayLengthMinutes": "{{hours}} jam {{minutes}} menit",
+      "saved": "Jam kerja disimpan.",
+      "noDays": "Pilih minimal satu hari kerja.",
+      "closesBeforeOpens": "Jam tutup harus setelah jam buka."
+    },
+    "holidays": {
+      "title": "Hari libur",
+      "helper": "Waktu SLA tidak dihitung pada hari-hari ini.",
+      "year": "Tahun",
+      "add": "Tambah hari libur",
+      "dialogTitle": "Tambah hari libur",
+      "date": "Tanggal",
+      "name": "Nama",
+      "dateRequired": "Pilih tanggal.",
+      "nameRequired": "Isi nama hari libur.",
+      "remove": "Hapus",
+      "removeLabel": "Hapus {{name}}",
+      "removeTitle": "Hapus hari libur ini?",
+      "removeBody": "{{name}} pada {{date}} akan dihitung sebagai hari biasa lagi.",
+      "empty": "Belum ada hari libur untuk {{year}}.",
+      "caption": "Hari libur {{year}}",
+      "colDate": "Tanggal",
+      "colName": "Nama",
+      "colActions": "Tindakan",
+      "preset_other": "Ada {{count}} tanggal di daftar resmi Indonesia tahun {{year}} yang belum Anda miliki (libur nasional dan cuti bersama).",
+      "loadPreset_other": "Tambahkan {{count}} tanggal",
+      "loaded_other": "{{count}} hari libur {{year}} ditambahkan.",
+      "added": "{{name}} ditambahkan.",
+      "removed": "{{name}} dihapus.",
+      "import": {
+        "open": "Impor CSV",
+        "title": "Impor hari libur dari berkas CSV",
+        "format": "Satu hari libur per baris: tanggal, lalu nama. Contoh tanggal: 2026-08-17 atau 17/08/2026. Jika tanggalnya sudah ada, namanya mengikuti berkas.",
+        "choose": "Pilih berkas CSV",
+        "chooseAnother": "Pilih berkas lain",
+        "orDrop": "atau letakkan di sini",
+        "dropLabel": "Letakkan berkas CSV untuk diimpor",
+        "dropHint": "Letakkan berkas CSV untuk melihat pratinjaunya",
+        "caption": "Baris di dalam berkas",
+        "colLine": "Baris",
+        "colResult": "Hasil",
+        "blank": "(kosong)",
+        "was": "Sebelumnya: {{name}}",
+        "summary": "{{added}} ditambahkan, {{renamed}} diganti namanya, {{unchanged}} sudah ada.",
+        "fixRows_other": "{{count}} baris tidak bisa diimpor. Perbaiki di berkasnya, lalu pilih lagi berkas itu.",
+        "submit_zero": "Tidak ada yang diimpor",
+        "submit_other": "Impor {{count}} hari libur",
+        "done": "Hari libur diimpor: {{added}} ditambahkan, {{renamed}} diganti namanya.",
+        "status": {
+          "new": "Baru",
+          "rename": "Ganti nama",
+          "same": "Sudah ada",
+          "invalid": "Tidak bisa diimpor"
+        },
+        "problem": {
+          "bad_date": "Tulis tanggal seperti 2026-08-17 atau 17/08/2026.",
+          "missing_name": "Tambahkan nama setelah tanggal.",
+          "name_too_long": "Nama harus kurang dari 200 karakter.",
+          "duplicate_date": "Tanggal ini sudah ada di baris sebelumnya.",
+          "extra_columns": "Cukup dua kolom: tanggal dan nama."
+        }
+      }
+    },
+    "clients": {
+      "cardTitle": "Klien dalam kontrak",
+      "add": "Tambah klien",
+      "caption": "Klien dalam kontrak",
+      "cols": {
+        "client": "Klien",
+        "contractNo": "No. kontrak",
+        "period": "Masa kontrak",
+        "projects": "Proyek",
+        "requesters": "Pelapor",
+        "pic": "PIC",
+        "actions": "Tindakan"
+      },
+      "editLabel": "Ubah {{name}}",
+      "requestersButton": "Pelapor",
+      "requestersLabel": "Pelapor dari {{name}}",
+      "from": "Mulai {{date}}",
+      "until": "Sampai {{date}}",
+      "emptyTitle": "Belum ada klien",
+      "empty": "Tambahkan organisasi yang Anda dukung beserta kontrak, PIC, dan agennya. Proyek dan SLA-nya diatur di halaman Proyek.",
+      "dialogNew": "Tambah klien",
+      "dialogEdit": "Ubah {{name}}",
+      "name": "Nama klien",
+      "contractNo": "Nomor kontrak",
+      "contractNoHint": "Opsional, mis. 027/SPK/2026. Nomor kontrak atau perjanjian Anda dengan klien ini, dicetak di laporan SLA mereka.",
+      "start": "Awal kontrak",
+      "periodHint": "Opsional. Tampil di daftar klien; laporan SLA mencantumkannya jika kedua tanggal diisi.",
+      "end": "Akhir kontrak",
+      "optional": "Opsional.",
+      "picName": "Nama PIC",
+      "picEmail": "Email PIC",
+      "agents": "Agen yang ditugaskan",
+      "agentsHelp": "Agen ini bisa melihat dan menangani tiket klien ini. Supervisor dan administrator melihat semua klien.",
+      "hours": {
+        "label": "Jam kerja",
+        "help": "Dipakai untuk SLA, batas waktu pengujian, dan masa buka kembali tiket klien ini. Waktu mengikuti zona {{timezone}}. Hari liburnya mengikuti organisasi.",
+        "organisation": "Sama dengan organisasi",
+        "when": "{{days}}, {{hours}}",
+        "own": "Jam sendiri",
+        "ownHint": "Pilih hari dan jam kerja klien ini",
+        "recalculates": "Batas waktu tiket terbuka klien ini dihitung ulang setelah disimpan. Target yang sudah terlewati tetap tercatat terlewati.",
+        "inTable": "Jam sendiri: {{days}}, {{hours}}"
+      },
+      "noActiveAgents": "Belum ada agen yang aktif.",
+      "nameRequired": "Isi nama klien.",
+      "periodInvalid": "Akhir kontrak tidak boleh sebelum awal kontrak.",
+      "delete": "Hapus klien",
+      "deleteTitle": "Hapus {{name}}?",
+      "deleteBody": "Klien, data kontrak, dan penugasan agennya akan dihapus. Tindakan ini tidak bisa dibatalkan.",
+      "created": "{{name}} ditambahkan.",
+      "saved": "{{name}} disimpan.",
+      "deleted": "{{name}} dihapus.",
+      "noProjects": "Belum ada proyek",
+      "requesters": {
+        "title": "Pelapor di {{name}}",
+        "subtitle": "Staf klien yang melaporkan dan memantau tiket di portal. Hanya administrator yang bisa mengundang mereka.",
+        "listLabel": "Pelapor di {{name}}",
+        "empty": "Belum ada pelapor. Undang yang pertama di bawah ini.",
+        "inviteTitle": "Undang pelapor",
+        "inviteHint": "Ia akan menerima email berisi tautan untuk membuat kata sandi. Tautannya hanya bisa dipakai sekali dan berlaku 7 hari.",
+        "jobTitleHint": "Opsional, mis. Staf TI.",
+        "suspendBody": "Ia langsung dikeluarkan dan tidak bisa masuk atau dicantumkan di tiket baru sampai diaktifkan lagi. Tiketnya tidak berubah.",
+        "projects": "Proyek",
+        "projectsHint": "Ia bisa melaporkan masalah pada proyek ini dan melihat semua tiketnya, juga tiket lain yang ia laporkan sendiri.",
+        "projectsRequired": "Pilih minimal satu proyek.",
+        "noClientProjects": "Klien ini belum punya proyek. Proyek pertamanya nanti otomatis mencakup semua pelapor.",
+        "reportsOn": "Melapor untuk {{projects}}",
+        "noProjects": "Tanpa proyek",
+        "ownOnly": "Hanya melihat tiket yang ia laporkan",
+        "projectsButton": "Proyek",
+        "projectsLabel": "Proyek {{name}}",
+        "projectsTitle": "Proyek untuk {{name}}",
+        "projectsSubtitle": "{{name}} bisa melaporkan masalah pada proyek ini dan melihat semua tiketnya. Tiket yang ia laporkan sendiri selalu terlihat.",
+        "projectsSave": "Simpan proyek",
+        "projectsSaved": "Proyek untuk {{name}} disimpan.",
+        "removeAllTitle": "Lepas {{name}} dari semua proyek?",
+        "removeAllBody": "Ia tidak akan bisa melaporkan masalah baru, dan hanya melihat tiket yang sudah ia laporkan.",
+        "removeAllConfirm": "Lepas semua proyek"
+      }
+    },
+    "catalog": {
+      "items": {
+        "title": "Katalog layanan",
+        "description": "Apa saja yang bisa diminta klien. Waktu pemenuhannya mengikuti SLA setiap proyek.",
+        "add": "Tambah layanan",
+        "caption": "Daftar layanan",
+        "empty": "Katalog masih kosong. Pertanyaan ini tidak muncul di formulir laporan sampai Anda menambahkan layanan.",
+        "dialogNew": "Tambah layanan ke katalog",
+        "dialogEdit": "Ubah {{name}}"
+      },
+      "cols": {
+        "name": "Nama",
+        "description": "Keterangan",
+        "shown": "Di formulir",
+        "tickets": "Tiket",
+        "actions": "Tindakan"
+      },
+      "name": "Nama",
+      "nameRequired": "Isi nama layanan.",
+      "description": "Keterangan",
+      "order": "Urutan",
+      "orderHelp": "Angka yang lebih kecil tampil lebih dulu.",
+      "shown": "Tampilkan di formulir laporan",
+      "shownYes": "Tampil",
+      "shownNo": "Tersembunyi",
+      "inUse": "Layanan ini dipakai di beberapa tiket, jadi tidak bisa dihapus. Sembunyikan saja.",
+      "editLabel": "Ubah {{name}}",
+      "delete": "Hapus",
+      "deleteTitle": "Hapus {{name}}?",
+      "deleteBody": "Layanan ini tidak akan muncul lagi di formulir laporan.",
+      "created": "{{name}} ditambahkan.",
+      "saved": "{{name}} disimpan.",
+      "deleted": "{{name}} dihapus."
+    },
+    "priorities": {
+      "banner": "Target SLA diatur di setiap proyek. Tiket mengikuti SLA proyeknya.",
+      "setSla": "Atur SLA di Proyek",
+      "namesTitle": "Nama prioritas",
+      "namesHelper": "Dilihat pelapor saat memilih prioritas dan tampil di setiap tiket. Berlaku untuk semua proyek.",
+      "builtinHint": "Biarkan kosong untuk memakai teks bawaan, yang tampil dalam bahasa masing-masing pembaca. Teks yang Anda tulis di sini tampil apa adanya.",
+      "name": "Nama",
+      "description": "Keterangan untuk pelapor",
+      "forPriority": "untuk {{priority}}",
+      "unsaved": "Perubahan nama prioritas belum disimpan.",
+      "saved": "Nama prioritas disimpan.",
+      "matrix": {
+        "title": "Matriks prioritas",
+        "helper": "Panduan bagi agen saat menentukan atau mengubah prioritas tiket. Pelapor memilih prioritasnya sendiri berdasarkan nama dan keterangan di atas.",
+        "caption": "Prioritas menurut dampak dan urgensi",
+        "impact": "Dampak",
+        "impacts": {
+          "office": "Seluruh kantor",
+          "team": "Satu tim",
+          "user": "Satu orang"
+        },
+        "urgencies": {
+          "canWait": "Bisa menunggu",
+          "slowed": "Terhambat",
+          "stopped": "Terhenti"
+        }
+      }
+    },
+    "integrations": {
+      "how": {
+        "github": "Webhook repositori dengan secret. Event: push.",
+        "gitlab": "Webhook proyek dengan secret token. Event: push."
+      },
+      "providerStatus": {
+        "notSetUp": "Belum disiapkan",
+        "connected": "Terhubung",
+        "waiting": "Menunggu event pertama",
+        "failing": "Perlu diperiksa"
+      },
+      "noRepos": "Belum ada repositori {{provider}}. Tambahkan satu untuk mulai membaca commit-nya.",
+      "noProjects": "Belum ada proyek yang membaca kode dari sini.",
+      "projectsLabel": "Proyek",
+      "projectClient": "({{client}})",
+      "lastEvent": "Event terakhir {{time}}",
+      "waiting": "Belum ada event. Pasang webhook-nya untuk memulai.",
+      "refused": "Ditolak {{time}}: {{reason}}",
+      "errors": {
+        "bad_signature": "secret tidak cocok",
+        "repository_mismatch": "webhook ini milik repositori lain",
+        "malformed": "kiriman tidak bisa dibaca",
+        "too_large": "kiriman terlalu besar"
+      },
+      "add": "Tambah repositori",
+      "addFor": "Tambah repositori {{provider}}",
+      "addTitle": "Tambah repositori {{provider}}",
+      "addSubtitle": "Setelah ini Anda mendapat alamat webhook dan secret untuk ditempel di pengaturannya.",
+      "url": "Alamat repositori",
+      "urlHint": {
+        "github": "Alamat yang Anda pakai untuk membuka repositori.",
+        "gitlab": "Alamat yang Anda pakai untuk membuka proyek, di gitlab.com atau GitLab Anda sendiri."
+      },
+      "urlPlaceholder": {
+        "github": "https://github.com/pemilik/repositori",
+        "gitlab": "https://gitlab.contoh.com/grup/proyek"
+      },
+      "urlRequired": "Isi alamat repositori.",
+      "pickerHint": "Commit yang menyebut nomor tiket tampil di tiket itu. Satu proyek membaca satu repositori.",
+      "pickerEmpty": "Belum ada proyek. Tambahkan dulu di halaman Proyek.",
+      "pickerMoves": "{{client}}. Sekarang membaca {{repo}}; akan dipindahkan ke sini.",
+      "editProjects": "Ubah proyek",
+      "editProjectsLabel": "Ubah proyek untuk {{name}}",
+      "projectsTitle": "Proyek yang membaca {{name}}",
+      "projectsSaved": "Proyek untuk {{name}} disimpan.",
+      "newSecret": "Secret baru",
+      "newSecretLabel": "Buat secret baru untuk {{name}}",
+      "rotateTitle": "Buat secret baru untuk {{name}}?",
+      "rotateBody": "Secret lama langsung tidak berlaku. Kiriman akan ditolak sampai Anda menempelkan secret baru di pengaturan webhook.",
+      "rotateConfirm": "Buat secret baru",
+      "remove": "Putuskan",
+      "removeLabel": "Putuskan {{name}}",
+      "removeTitle": "Putuskan {{name}}?",
+      "removeBody": "Mulai sekarang webhook-nya ditolak dan proyeknya berhenti membaca kode. Aktivitas kode yang sudah ada di tiket tetap tersimpan.",
+      "removed": "{{name}} diputuskan.",
+      "added": "{{name}} ditambahkan. Statusnya menjadi terhubung setelah kiriman pertama masuk.",
+      "secretSaved": "Secret baru untuk {{name}} sudah dibuat.",
+      "setupTitle": "Pasang webhook di {{name}}",
+      "setupSecretTitle": "Secret baru untuk {{name}}",
+      "setupWhere": {
+        "github": "Di GitHub, buka Settings › Webhooks › Add webhook pada repositori itu, lalu isi:",
+        "gitlab": "Di GitLab, buka Settings › Webhooks › Add new webhook pada proyek itu, lalu isi:"
+      },
+      "setupUrl": {
+        "github": "Payload URL",
+        "gitlab": "URL"
+      },
+      "setupContentType": "Content type",
+      "contentTypeJson": "application/json",
+      "setupSecret": {
+        "github": "Secret",
+        "gitlab": "Secret token"
+      },
+      "secretOnce": "Hanya ditampilkan sekali. Salin sebelum Anda menutup jendela ini; secret baru bisa dibuat kapan saja.",
+      "setupEventsLabel": {
+        "github": "Event yang dipilih",
+        "gitlab": "Trigger"
+      },
+      "setupEvents": {
+        "github": "Let me select individual events: Pushes.",
+        "gitlab": "Push events (all branches)."
+      },
+      "setupDone": "Selesai",
+      "rules": {
+        "title": "Aturan pesan commit",
+        "description": "Hanya commit yang dibaca. Nomor tiket di pesan commit menautkannya ke tiket; isi commit tidak pernah memindahkan tiket.",
+        "cols": {
+          "contains": "Commit",
+          "example": "Contoh",
+          "effect": "Yang terjadi"
+        },
+        "link": {
+          "contains": "Ada nomor tiket di pesannya",
+          "example": "refs {{prefix}}-24871 add logging",
+          "effect": "Ditautkan ke tiket: tampil di Aktivitas kode, dan penanggung jawabnya diberi tahu."
+        },
+        "branch": {
+          "contains": "Commit yang sama di-push ke branch lain",
+          "example": "saat digabungkan ke main",
+          "effect": "Tiket menampilkan branch baru di samping commit, mis. branch perbaikan → main. Jika itu branch yang disebut di kriteria selesai proyek, butir \"Kode sudah masuk ke branch\" tercentang."
+        },
+        "words": {
+          "contains": "Ada kata seperti fix, close, atau reopen",
+          "example": "Fixes {{prefix}}-24871: revert TTL",
+          "effect": "Hanya ditautkan. Tim memindahkan tiket sendiri; commit tidak pernah mengubah status."
+        }
+      },
+      "tester": {
+        "title": "Coba pesan commit",
+        "label": "Pesan",
+        "initial": "Fixes {{prefix}}-24871: revert SSO token TTL to 8h",
+        "reading": "Membaca pesan…",
+        "emptyTitle": "Belum ada yang dibaca",
+        "empty": "Ketik pesan commit untuk melihat tiket mana yang disebut.",
+        "noneTitle": "Tidak ada tiket yang disebut",
+        "none": "Tidak ada nomor {{prefix}} di pesan ini, jadi commit-nya diabaikan.",
+        "keySeparator": ", ",
+        "link": {
+          "title": "Ditautkan · {{keys}}",
+          "text": "Commit ini masuk ke aktivitas kode tiket. Status tiket tidak berubah."
+        },
+        "missing_other": "Belum ada tiket {{keys}}, jadi commit ini hanya dicatat lalu diabaikan.",
+        "samples": {
+          "link": "refs {{prefix}}-24859 add retry",
+          "words": "Closes {{prefix}}-24830",
+          "none": "update readme"
+        }
+      },
+      "log": {
+        "title": "Event terbaru",
+        "description": "Commit terakhir yang menyebut tiket, dimulai dari yang terbaru.",
+        "loading": "Memuat event terbaru…",
+        "empty": "Belum ada commit. Commit akan muncul di sini setelah repositori yang terhubung mengirim commit yang menyebut tiket.",
+        "cut": "{{text}}…",
+        "outcome": {
+          "linked": "{{what}} → ditautkan ke <key>{{key}}</key>",
+          "unknown_ticket": "{{what}} menyebut <key>{{key}}</key>: tiketnya tidak ada, diabaikan",
+          "other_repository": "{{what}} menyebut <key>{{key}}</key>: proyeknya membaca repositori lain, diabaikan",
+          "ticket_closed": "{{what}} menyebut <key>{{key}}</key>: tiketnya sudah ditutup, diabaikan"
+        },
+        "commit": "Push {{ref}} “{{title}}” di {{branch}}"
+      },
+      "setupReachable": {
+        "github": "GitHub harus bisa menjangkau alamat ini, jadi instalasi Anda perlu bisa diakses dari internet.",
+        "gitlab": "GitLab Anda harus bisa menjangkau alamat ini."
+      }
+    },
+    "general": {
+      "title": "Organisasi",
+      "name": "Nama organisasi",
+      "nameRequired": "Isi nama organisasi.",
+      "appUrl": "URL aplikasi",
+      "appUrlHint": "Awal semua tautan di email. Diatur lewat APP_URL di server.",
+      "prefix": "Awalan nomor tiket",
+      "prefixHint": "Dipakai untuk tiket baru, mis. HD-24871. Nomor tiket yang sudah ada tidak berubah.",
+      "prefixInvalid": "Awali dengan huruf, lalu maksimal 9 huruf atau angka.",
+      "timezone": "Zona waktu",
+      "timezoneHint": "Semua waktu dan jam kerja mengikuti zona ini.",
+      "noZone": "Tidak ada zona waktu yang cocok.",
+      "language": "Bahasa bawaan",
+      "languageHint": "Dipakai sampai seseorang memilih bahasanya sendiri, juga untuk undangan dan email ke PIC klien.",
+      "zones": {
+        "wib": "Asia/Jakarta (WIB, UTC+7)",
+        "wita": "Asia/Makassar (WITA, UTC+8)",
+        "wit": "Asia/Jayapura (WIT, UTC+9)"
+      },
+      "unsaved": "Perubahan organisasi belum disimpan",
+      "saved": "Organisasi disimpan.",
+      "noLogo": "Logo Anda",
+      "logoAlt": "Logo {{name}}",
+      "uploadLogo": "Unggah logo",
+      "replaceLogo": "Ganti logo",
+      "removeLogo": "Hapus",
+      "logoHint": "Tampil di halaman masuk, portal klien, dan email. PNG, JPEG, atau WebP, maksimal {{size}}.",
+      "logoSaved": "Logo disimpan.",
+      "logoRemoved": "Logo dihapus. Inisial organisasi Anda ditampilkan sebagai gantinya."
+    },
+    "members": {
+      "invite": "Undang anggota",
+      "summary": "Ada {{team}} anggota tim dan {{requesters}} pelapor klien di organisasi ini. Administrator bekerja di semua organisasi; pelapor diundang dari halaman masing-masing klien.",
+      "count_other": "{{count}} pengguna",
+      "roles": {
+        "requester": {
+          "who": "Staf di organisasi klien",
+          "can": {
+            "report": "Mengirim tiket lewat portal",
+            "reply": "Melihat dan membalas tiket organisasinya",
+            "reopen": "Membuka kembali tiket dalam 3 hari kerja setelah selesai"
+          }
+        },
+        "agent": {
+          "who": "Staf dukungan vendor (L1 / L2) dan pengembang",
+          "can": {
+            "work": "Menangani tiket kliennya dan tiket yang ditugaskan kepadanya",
+            "reply": "Membalas, menambah catatan internal, mengubah status",
+            "override": "Mengubah prioritas atau kriteria selesai dengan alasan"
+          }
+        },
+        "supervisor": {
+          "who": "Ketua tim vendor",
+          "can": {
+            "agent": "Semua yang bisa dilakukan agen, untuk semua klien",
+            "reassign": "Mengalihkan dan mengeskalasi tiket",
+            "reports": "Melihat dan mengekspor laporan SLA"
+          }
+        },
+        "admin": {
+          "who": "Administrator instalasi ini",
+          "can": {
+            "members": "Mengelola anggota dan pengaturan organisasi",
+            "settings": "Mengelola klien, aturan SLA, dan integrasi"
+          }
+        }
+      },
+      "teamTitle": "Tim",
+      "cols": {
+        "name": "Nama",
+        "role": "Peran",
+        "status": "Status",
+        "lastSeen": "Terakhir masuk",
+        "actions": "Tindakan"
+      },
+      "you": " (Anda)",
+      "roleFor": "Peran {{name}}",
+      "status": {
+        "active": "Aktif",
+        "invited": "Diundang",
+        "suspended": "Dinonaktifkan"
+      },
+      "inviteSent": "Undangan dikirim {{date}}",
+      "never": "Belum pernah",
+      "actionsFor": "Tindakan untuk {{name}}",
+      "actions": {
+        "invite": "Kirim ulang undangan",
+        "suspend": "Nonaktifkan akun",
+        "reactivate": "Aktifkan lagi",
+        "remove": "Keluarkan dari organisasi"
+      },
+      "done": {
+        "role": "Peran {{name}} diubah.",
+        "invite": "Undangan baru sedang dikirim ke {{name}}. Tautan sebelumnya tidak berlaku lagi.",
+        "suspend": "{{name}} dinonaktifkan dan dikeluarkan dari semua organisasi.",
+        "reactivate": "{{name}} bisa masuk lagi.",
+        "remove": "{{name}} tidak lagi bekerja di organisasi ini."
+      },
+      "inviteTitle": "Undang anggota tim",
+      "inviteSubtitle": "Ia akan menerima email berisi tautan untuk membuat kata sandi. Tautannya hanya bisa dipakai sekali dan berlaku 7 hari.",
+      "inviteSubmit": "Kirim undangan",
+      "name": "Nama",
+      "nameRequired": "Isi namanya.",
+      "email": "Email kerja",
+      "emailRequired": "Isi email kerjanya.",
+      "role": "Peran",
+      "jobTitle": "Jabatan",
+      "jobTitleHint": "Opsional, mis. Dukungan L2. Tampil di samping namanya.",
+      "invited": "Undangan dikirim ke {{email}}.",
+      "confirm": {
+        "suspend": {
+          "title": "Nonaktifkan {{name}}?",
+          "body": "Ia langsung dikeluarkan dan tidak bisa masuk ke organisasi mana pun sampai diaktifkan lagi. Tiketnya tetap menjadi tanggung jawabnya, tetapi penugasannya ke klien dilepas."
+        },
+        "remove": {
+          "title": "Keluarkan {{name}} dari organisasi ini?",
+          "body": "Akunnya tetap ada, termasuk di organisasi lain tempat ia bekerja. Alihkan dulu tiket terbukanya di sini; penugasannya ke klien di organisasi ini akan dilepas."
+        }
+      }
+    },
+    "organizations": {
+      "add": "Tambah organisasi",
+      "cardTitle": "Organisasi di instalasi ini",
+      "cols": {
+        "name": "Organisasi",
+        "prefix": "Awalan tiket",
+        "timezone": "Zona waktu",
+        "members": "Anggota",
+        "clients": "Klien"
+      },
+      "dialogTitle": "Tambah organisasi",
+      "dialogSubtitle": "Prioritas dan jam kerjanya (Sen–Jum 08.00–17.00) sudah terisi. Setelah itu, tambahkan anggota, klien, dan proyeknya.",
+      "prefixHint": "Dipakai di nomor tiketnya, mis. MD-24871. Harus berbeda dari organisasi lain.",
+      "created": "{{name}} ditambahkan. Pindah ke sana lewat bagian atas halaman untuk menyiapkannya."
+    }
+  },
+  "priority": {
+    "long": "{{priority}} · {{name}}",
+    "builtin": {
+      "P0": {
+        "name": "Kritis",
+        "description": "Layanan publik atau seluruh kantor terhenti"
+      },
+      "P1": {
+        "name": "Tinggi",
+        "description": "Satu tim atau bagian tidak bisa bekerja"
+      },
+      "P2": {
+        "name": "Standar",
+        "description": "Pekerjaan satu orang terhambat, tetapi masih ada cara lain"
+      },
+      "P3": {
+        "name": "Rendah",
+        "description": "Masalah kecil atau pertanyaan yang tidak mendesak"
+      },
+      "P4": {
+        "name": "Sangat rendah",
+        "description": "Masalah tampilan, tidak mengganggu pekerjaan"
+      }
+    },
+    "request": {
+      "P0": {
+        "name": "Mendesak",
+        "when": "Dibutuhkan hari ini agar layanan publik tetap berjalan"
+      },
+      "P1": {
+        "name": "Tinggi",
+        "when": "Satu tim tidak bisa bekerja sebelum ini dipenuhi"
+      },
+      "P2": {
+        "name": "Standar",
+        "when": "Permintaan biasa, mis. akun atau akses baru"
+      },
+      "P3": {
+        "name": "Rendah",
+        "when": "Kapan saja sempat, tanpa tenggat"
+      },
+      "P4": {
+        "name": "Sangat rendah",
+        "when": "Sekadar pelengkap, dikerjakan jika ada waktu luang"
+      }
+    }
+  },
+  "duration": {
+    "minutes_other": "{{count}} menit",
+    "hours_other": "{{count}} jam",
+    "workingDays_other": "{{count}} hari kerja",
+    "days_other": "{{count}} hari"
+  },
+  "weekday": {
+    "short": {
+      "mon": "Sen",
+      "tue": "Sel",
+      "wed": "Rab",
+      "thu": "Kam",
+      "fri": "Jum",
+      "sat": "Sab",
+      "sun": "Min"
+    },
+    "long": {
+      "mon": "Senin",
+      "tue": "Selasa",
+      "wed": "Rabu",
+      "thu": "Kamis",
+      "fri": "Jumat",
+      "sat": "Sabtu",
+      "sun": "Minggu"
+    }
+  },
+  "workingHours": {
+    "hours": "{{range}} {{zone}}"
+  },
+  "errors": {
+    "forbidden": "Anda tidak punya akses ke sini.",
+    "not_found": "Data ini sudah tidak ada. Muat ulang halaman.",
+    "invalid_request": "Ada isian yang belum benar. Periksa lalu coba lagi.",
+    "invalid_name": "Isi nama.",
+    "invalid_email": "Isi alamat email yang benar.",
+    "invalid_contract_period": "Akhir kontrak tidak boleh sebelum awal kontrak.",
+    "invalid_agent": "Hanya agen aktif yang bisa ditugaskan ke klien.",
+    "invalid_sla_targets": "Target respons pertama harus lebih singkat dari target perbaikan dan pemenuhan.",
+    "invalid_business_hours": "Jam buka harus sebelum jam tutup.",
+    "client_name_taken": "Sudah ada klien dengan nama ini.",
+    "client_in_use": "Klien ini masih punya pelapor atau tiket, jadi tidak bisa dihapus.",
+    "holiday_date_taken": "Tanggal itu sudah terdaftar sebagai hari libur.",
+    "holiday_csv_empty": "Tidak ada hari libur di dalam berkas ini.",
+    "holiday_csv_too_large": "Berkasnya terlalu besar. Impor maksimal 500 hari libur sekaligus.",
+    "holiday_csv_unreadable": "Berkas ini tidak bisa dibaca sebagai CSV. Simpan sebagai CSV dari aplikasi spreadsheet Anda, lalu coba lagi.",
+    "holiday_import_invalid": "Ada baris yang tidak bisa diimpor. Pilih lagi berkasnya untuk melihat baris mana.",
+    "client_required": "Pilih klien.",
+    "client_not_found": "Pilih salah satu klien Anda.",
+    "request_too_large": "Data yang dikirim sekaligus terlalu besar.",
+    "attachment_too_large": "Berkas ini melebihi batas ukuran unggahan.",
+    "attachment_type_not_allowed": "Jenis berkas ini tidak diizinkan.",
+    "attachment_empty": "Berkas ini kosong.",
+    "too_many_attachments": "Terlalu banyak berkas untuk satu pesan.",
+    "too_many_pending_attachments": "Terlalu banyak berkas yang belum dikirim. Kirim atau hapus sebagian dulu.",
+    "invalid_attachment": "Salah satu berkas sudah tidak tersedia. Unggah lagi.",
+    "invalid_subject": "Isi judul singkat.",
+    "invalid_description": "Jelaskan masalahnya.",
+    "invalid_message": "Tulis pesan dulu.",
+    "text_too_complex": "Teks ini punya terlalu banyak sel tabel atau tingkatan. Sederhanakan formatnya lalu kirim lagi.",
+    "invalid_catalog_item": "Pilih layanan dari katalog.",
+    "invalid_requester": "Pilih pelapor dari klien ini.",
+    "invalid_channel": "Pilih lewat mana permintaan ini diterima.",
+    "invalid_assignee": "Orang ini tidak bisa menangani tiket klien ini.",
+    "assignee_not_allowed": "Anda bisa mengambil tiket yang belum ditugaskan atau melepas tiket Anda sendiri. Untuk menugaskan orang lain, minta bantuan supervisor.",
+    "reason_required": "Tulis alasannya.",
+    "invalid_status_change": "Status tidak bisa diubah seperti ini.",
+    "ticket_closed": "Tiket ini sudah ditutup dan tidak bisa diubah.",
+    "status_changed": "Status tiket ini baru saja diubah orang lain. Yang tampil sekarang adalah yang terbaru.",
+    "email_taken": "Alamat email ini sudah dipakai.",
+    "catalog_item_name_taken": "Sudah ada layanan dengan nama ini di katalog.",
+    "catalog_item_in_use": "Layanan ini dipakai di beberapa tiket. Sembunyikan saja.",
+    "project_name_taken": "Klien ini sudah punya proyek dengan nama ini.",
+    "project_is_default": "Ini proyek utama klien. Jadikan proyek lain sebagai proyek utama dulu.",
+    "invalid_priority_levels": "Nama maksimal 40 karakter dan keterangan maksimal 200 karakter.",
+    "invalid_project": "Pilih salah satu sistem klien ini.",
+    "client_has_no_project": "Klien ini belum punya proyek, jadi belum bisa menerima tiket.",
+    "project_in_use": "Proyek ini punya tiket, jadi tidak bisa dihapus. Sembunyikan saja dari formulir laporan.",
+    "notification_locked": "Notifikasi ini selalu aktif.",
+    "notification_event_unknown": "Notifikasi ini tidak ada di pengaturan Anda.",
+    "invalid_email_frequency": "Pilih kapan email dikirim.",
+    "invalid_watcher": "Pilih rekan dari organisasi Anda.",
+    "dod_unmet": "Tiket ini belum memenuhi kriteria selesai. Tulis alasannya jika tetap ingin menyelesaikannya.",
+    "invalid_dod": "Periksa kriteria selesainya.",
+    "invalid_branch": "Isi nama branch yang benar, seperti main atau release/2026.11. Spasi dan karakter seperti ~ ^ : ? * [ tidak diizinkan.",
+    "dod_override_not_allowed": "Proyek ini tidak mengizinkan agen mengubah kriteria selesai tiket.",
+    "uat_not_waiting": "Tiket ini tidak lagi menunggu pengujian Anda. Mungkin sudah ada yang menjawabnya.",
+    "reopen_not_allowed": "Tiket ini tidak bisa dibuka kembali. Silakan laporkan masalah baru.",
+    "sla_already_on_hold": "SLA tiket ini sudah ditangguhkan.",
+    "sla_not_on_hold": "SLA tiket ini tidak sedang ditangguhkan. Mungkin sudah ada yang melanjutkannya.",
+    "sla_hold_not_allowed": "Hanya SLA tiket terbuka yang bisa ditangguhkan.",
+    "date_in_future": "Tanggal ini belum tiba. Pilih tanggal yang lebih awal.",
+    "date_out_of_range": "Tanggal ini terlalu lama untuk laporan.",
+    "invalid_date_range": "Tanggal akhir lebih awal dari tanggal mulai. Pilih lagi tanggalnya.",
+    "invalid_organization": "Ada pengaturan yang belum benar. Periksa isiannya lalu coba lagi.",
+    "logo_type_not_allowed": "Pilih gambar PNG, JPEG, atau WebP.",
+    "logo_too_large": "Logonya terlalu besar. Pilih gambar maksimal 512 KB.",
+    "invalid_role": "Pilih administrator, supervisor, atau agen.",
+    "last_admin": "Harus ada minimal satu administrator aktif.",
+    "cannot_change_self": "Anda tidak bisa mengubah peran atau menonaktifkan akun Anda sendiri. Minta bantuan administrator lain.",
+    "not_invited": "Orang ini sudah membuat kata sandi, jadi tidak ada undangan yang perlu dikirim ulang.",
+    "setup_closed": "Instalasi ini sudah disiapkan. Silakan masuk.",
+    "invalid_password": "Kata sandi salah.",
+    "rate_limited": "Terlalu banyak permintaan dalam waktu singkat. Tunggu beberapa menit lalu coba lagi.",
+    "weak_password": "Buat kata sandi minimal 10 karakter yang bukan kata sandi umum atau alamat email Anda.",
+    "member_has_open_tickets": "Alihkan dulu tiket terbukanya di organisasi ini.",
+    "ticket_prefix_taken": "Awalan tiket ini sudah dipakai organisasi lain.",
+    "organization_required": "Pilih organisasi dulu.",
+    "token_limit": "Anda sudah punya 20 token. Cabut yang tidak dipakai, lalu buat yang baru."
+  },
+  "time": {
+    "justNow": "Baru saja",
+    "dayTime": "{{date}}, {{time}}",
+    "minutesAgo": "{{count}} menit lalu",
+    "hoursAgo": "{{count}} jam lalu",
+    "yesterday": "Kemarin",
+    "today": "Hari ini, {{time}}"
+  },
+  "datePicker": {
+    "open": "Buka kalender",
+    "previousMonth": "Bulan sebelumnya",
+    "nextMonth": "Bulan berikutnya",
+    "month": "Bulan",
+    "year": "Tahun"
+  },
+  "dateRange": {
+    "trigger": "Dilaporkan {{range}}",
+    "title": "Dilaporkan antara",
+    "thisMonth": "Bulan ini",
+    "lastMonth": "Bulan lalu"
+  },
+  "attach": {
+    "button": "Lampirkan berkas",
+    "buttonLong": "Lampirkan tangkapan layar atau berkas",
+    "hint": "Letakkan berkas atau tempel tangkapan layar · Maks. {{max}} MB · jangan melampirkan KTP atau data warga",
+    "uploading": "Mengunggah…",
+    "tooLarge": "Lebih besar dari {{max}} MB",
+    "typeNotAllowed": "Jenis berkas ini tidak diizinkan",
+    "tooMany": "Maksimal {{max}} berkas per pesan",
+    "removeLabel": "Hapus {{name}}",
+    "retryLabel": "Unggah lagi {{name}}",
+    "waitForUploads": "Tunggu sampai semua berkas selesai diunggah, atau hapus yang gagal.",
+    "dropLabel": "Letakkan berkas untuk dilampirkan",
+    "dropHint": "Letakkan untuk melampirkan. Gambar tampil di dalam teks.",
+    "imageLoading": "Memuat {{name}}",
+    "imageUnavailable": "{{name}} tidak bisa ditampilkan",
+    "openImage": "Buka {{name}} dalam ukuran penuh"
+  },
+  "editor": {
+    "toolbar": "Format teks",
+    "tools": {
+      "bold": "Tebal",
+      "italic": "Miring",
+      "code": "Kode",
+      "link": "Tautan",
+      "bulletList": "Daftar poin",
+      "orderedList": "Daftar bernomor",
+      "blockquote": "Kutipan",
+      "codeBlock": "Blok kode"
+    },
+    "withShortcut": "{{name}} ({{keys}})",
+    "keys": {
+      "mac": {
+        "mod": "⌘",
+        "shift": "⇧",
+        "alt": "⌥"
+      },
+      "other": {
+        "mod": "Ctrl",
+        "shift": "Shift",
+        "alt": "Alt"
+      }
+    },
+    "link": {
+      "title": "Tautan",
+      "address": "Alamat tautan",
+      "placeholder": "contoh.com/halaman",
+      "invalid": "Isi alamat web atau email ({{protocols}})",
+      "save": "Simpan tautan",
+      "remove": "Hapus tautan"
+    },
+    "tooLong": "Maksimal {{max}} karakter"
+  },
+  "ticket": {
+    "type": {
+      "incident": "Insiden",
+      "request": "Permintaan"
+    },
+    "channel": {
+      "portal": "portal klien",
+      "phone": "telepon",
+      "email": "email",
+      "whatsapp": "WhatsApp",
+      "in_person": "tatap muka"
+    },
+    "channelOption": {
+      "portal": "Portal klien",
+      "phone": "Telepon",
+      "email": "Email",
+      "whatsapp": "WhatsApp",
+      "in_person": "Tatap muka"
+    },
+    "status": {
+      "agent": {
+        "new": "Baru",
+        "assigned": "Ditugaskan",
+        "in_progress": "Dikerjakan",
+        "waiting_on_client": "Menunggu klien",
+        "in_uat": "Dalam UAT",
+        "resolved": "Selesai",
+        "closed": "Ditutup"
+      },
+      "agentHint": {
+        "waiting_on_client": "Waktu SLA dijeda",
+        "in_uat": "Klien sedang menguji perbaikan",
+        "resolved": "Klien bisa membukanya kembali dalam 3 hari kerja"
+      },
+      "requester": {
+        "new": "Diterima",
+        "assigned": "Ditugaskan",
+        "in_progress": "Dikerjakan",
+        "waiting_on_client": "Menunggu Anda",
+        "in_uat": "Siap Anda uji",
+        "resolved": "Selesai",
+        "closed": "Ditutup"
+      }
+    },
+    "keyType": "{{key}} · {{type}}",
+    "keyTypePriority": "{{key}} · {{type}} · {{priority}}",
+    "openedVia": "Dibuka {{when}} lewat {{channel}}",
+    "loggedBy": "dicatat oleh {{name}}",
+    "reported": "Dilaporkan {{when}}",
+    "unassigned": "Belum ditugaskan",
+    "assignToMe": "Tugaskan kepada saya",
+    "assigneeSupervisorOnly": "Tiket ini sedang ditangani rekan Anda. Hanya supervisor atau administrator yang bisa mengalihkannya.",
+    "assigneeLabel": "Penanggung jawab: {{name}}",
+    "properties": "Properti",
+    "details": "Rincian",
+    "fields": {
+      "client": "Klien",
+      "requester": "Pelapor",
+      "system": "Sistem",
+      "catalogItem": "Permintaan",
+      "channel": "Diterima lewat",
+      "type": "Jenis",
+      "priority": "Prioritas",
+      "status": "Status",
+      "assignee": "Penanggung jawab",
+      "reportedBy": "Dilaporkan oleh",
+      "handledBy": "Ditangani oleh",
+      "project": "Proyek"
+    },
+    "sla": {
+      "agentTitle": "SLA · {{priority}} · proyek {{project}}",
+      "requesterTitle": "Tingkat layanan ({{priority}})",
+      "firstResponse": "Respons pertama",
+      "resolve": "Penyelesaian",
+      "deliver": "Pemenuhan",
+      "firstReplyWithin": "Balasan pertama dalam {{duration}}",
+      "fixWithin": "Diperbaiki dalam {{duration}}",
+      "deliveredWithin": "Dipenuhi dalam {{duration}}",
+      "always": "Berjalan 24 jam setiap hari",
+      "business": "Jam kerja, {{days}}, {{hours}}",
+      "chosen": "{{hours}}, dipilih saat tiket dibuat",
+      "row": "{{label}} · {{target}}",
+      "sentAt": "Dikirim {{when}}",
+      "replied": "Sudah dibalas",
+      "pausedBoth": "Waktu menunggu balasan atau pengujian klien tidak dihitung.",
+      "pausedWaiting": "Waktu menunggu balasan klien tidak dihitung.",
+      "pausedUat": "Waktu menunggu pengujian klien tidak dihitung.",
+      "metIn": "Terpenuhi dalam {{span}}",
+      "metAfter": "Terpenuhi · {{span}}",
+      "atRisk": "Hampir terlewati · sisa {{span}}",
+      "repliedLate": "Terlambat dibalas",
+      "resolvedLate": "Terlambat diselesaikan",
+      "stopped": "Berhenti saat tiket selesai",
+      "resolved": "Selesai",
+      "inProgress": "Berjalan",
+      "pausedState": "Dijeda",
+      "onHoldState": "Ditangguhkan",
+      "hold": {
+        "put": "Tangguhkan SLA",
+        "resume": "Lanjutkan SLA",
+        "since": "Ditangguhkan sejak {{when}} oleh {{name}}",
+        "sinceUnknown": "Ditangguhkan sejak {{when}}",
+        "reason": "Alasan: {{reason}}",
+        "stopped": "Waktu SLA tidak dihitung sampai ada yang melanjutkannya.",
+        "missed": "Target yang terlewati sebelum ditangguhkan tetap tercatat terlewati.",
+        "resumed": "SLA dilanjutkan.",
+        "resumedPaused": {
+          "agent": {
+            "reply": "SLA dilanjutkan. Waktu penyelesaian masih dijeda selama tiket menunggu balasan klien.",
+            "test": "SLA dilanjutkan. Waktu penyelesaian masih dijeda selama tiket menunggu pengujian klien."
+          },
+          "requester": {
+            "reply": "SLA dilanjutkan. Waktu penyelesaian masih dijeda selama tiket menunggu balasan Anda.",
+            "test": "SLA dilanjutkan. Waktu penyelesaian masih dijeda selama tiket menunggu pengujian Anda."
+          }
+        },
+        "tipLabel": "Kapan SLA perlu ditangguhkan",
+        "tip": "Tangguhkan SLA jika pekerjaan harus menunggu, misalnya menunggu akses atau keputusan. Klien dan tim dukungan sama-sama bisa menangguhkan dan melanjutkannya.",
+        "dialog": {
+          "title": "Tangguhkan SLA tiket ini?",
+          "body": "Waktu respons pertama dan waktu penyelesaian sama-sama berhenti. Keduanya baru berjalan lagi setelah seseorang menekan Lanjutkan SLA; balasan dan perubahan status tidak menjalankannya. Penangguhan ini tercatat di log aktivitas tiket.",
+          "deadline": "Batas waktu pengujian {{date}} tidak berubah.",
+          "reason": "Alasan (terlihat oleh klien)",
+          "confirm": "Tangguhkan"
+        }
+      }
+    },
+    "message": {
+      "conversation": "Percakapan",
+      "fromClient": "<b>{{name}}</b> · {{client}}",
+      "fromClientTitled": "<b>{{name}}</b> · {{title}}, {{client}}",
+      "replied": "<b>{{name}}</b> · membalas klien",
+      "internal": "Catatan internal · <b>{{name}}</b> (tidak terlihat oleh klien)",
+      "you": "<b>{{name}}</b> · Anda",
+      "colleague": "<b>{{name}}</b> · {{title}}",
+      "nameOnly": "<b>{{name}}</b>",
+      "support": "<b>{{name}}</b> · Tim dukungan",
+      "description": "Laporan awal"
+    },
+    "composer": {
+      "tabs": "Jenis pesan",
+      "reply": "Balas klien",
+      "note": "Catatan internal",
+      "replyLabel": "Pesan untuk {{name}}",
+      "noteLabel": "Catatan khusus tim dukungan",
+      "replyPlaceholder": "Tulis kabar terbaru untuk klien…",
+      "notePlaceholder": "Hanya agen dan supervisor yang bisa melihat ini…",
+      "sendReply": "Kirim balasan",
+      "saveNote": "Simpan catatan",
+      "bodyRequired": "Tulis pesan dulu."
+    },
+    "priorityChange": {
+      "title": "Ubah prioritas menjadi {{priority}}?",
+      "body": "Target tiket ikut berubah. Jelaskan alasannya kepada klien di balasan Anda berikutnya.",
+      "hoursStay": {
+        "business_hours": "Tiket ini tetap memakai jam kerja, sesuai pilihan saat dibuat.",
+        "always": "Tiket ini tetap memakai 24 jam, sesuai pilihan saat dibuat."
+      },
+      "reason": "Alasan perubahan (tercatat di log aktivitas)",
+      "confirm": "Ubah prioritas"
+    },
+    "activity": {
+      "title": "Log aktivitas",
+      "footer": {
+        "agent": "Setiap perubahan tercatat dan tidak bisa diubah, sesuai kebutuhan audit.",
+        "requester": "Catatan ini tidak bisa diubah atau dihapus. Pekerjaan internal tim dukungan tidak ditampilkan di sini."
+      },
+      "system": "Sistem",
+      "created": "Dibuat oleh {{actor}} lewat {{channel}}",
+      "statusChanged": "Status diubah dari {{from}} ke {{to}} oleh {{actor}}",
+      "statusByAssignment": "Status berubah dari {{from}} ke {{to}} karena penanggung jawabnya berganti",
+      "statusByReply": "Status berubah dari {{from}} ke {{to}} setelah klien membalas",
+      "statusByUatApproved": "Status berubah dari {{from}} ke {{to}}: {{actor}} menyetujui hasil perbaikan",
+      "statusByUatRejected": "Status berubah dari {{from}} ke {{to}}: {{actor}} mengembalikan perbaikan",
+      "statusByUatAutoApproved": "Status berubah dari {{from}} ke {{to}}: perbaikan disetujui otomatis",
+      "statusByReopen": "Status berubah dari {{from}} ke {{to}}: {{actor}} membuka kembali tiket",
+      "statusByAutoClose": "Status berubah dari {{from}} ke {{to}} setelah masa buka kembali berakhir",
+      "statusByDoDSkipped": "Diselesaikan oleh {{actor}} tanpa memenuhi kriteria selesai: {{reason}}",
+      "assigned": "Ditugaskan kepada {{to}} oleh {{actor}}",
+      "reassigned": "Dialihkan dari {{from}} ke {{to}} oleh {{actor}}",
+      "unassigned": "Penugasan {{from}} dilepas oleh {{actor}}",
+      "priorityChanged": "Prioritas diubah dari {{from}} ke {{to}} oleh {{actor}}: {{reason}}",
+      "dodChangedTicket": "{{actor}} menetapkan kriteria selesai khusus untuk tiket ini: {{reason}}",
+      "dodChangedProject": "{{actor}} mengembalikan tiket ke kriteria selesai proyek",
+      "replyAdded": "{{actor}} mengirim balasan",
+      "noteAdded": "{{actor}} menambahkan catatan internal",
+      "firstResponded": "Respons pertama terkirim",
+      "slaAtRisk": "SLA {{clock}} hampir terlewati",
+      "slaBreached": "SLA {{clock}} terlewati",
+      "slaClock": {
+        "first_response": "respons pertama",
+        "resolution": "penyelesaian"
+      },
+      "loading": "Memuat log aktivitas…",
+      "statusByCodeActivity": "Status berubah dari {{from}} ke {{to}}: {{actor}} mulai mengerjakan kodenya",
+      "statusByCodeDone": "Status berubah dari {{from}} ke {{to}}: syarat kode pada kriteria selesai sudah terpenuhi",
+      "statusByCodeReopened": "Status berubah dari {{from}} ke {{to}}: commit dari {{actor}} membuka kembali tiket",
+      "codeLinked": "{{provider}}: {{event}}",
+      "withDetail": "{{line}}, {{detail}}",
+      "files_other": "dengan {{count}} berkas",
+      "slaHours": {
+        "business_hours": "SLA dihitung pada jam kerja",
+        "always": "SLA dihitung 24 jam"
+      },
+      "someone": "seorang rekan",
+      "followerAdded": "{{actor}} menambahkan {{name}} sebagai pengikut",
+      "followerRemoved": "{{actor}} mengeluarkan {{name}} dari pengikut",
+      "slaHeld": "SLA ditangguhkan oleh {{actor}}",
+      "slaHeldReason": "SLA ditangguhkan oleh {{actor}}: {{reason}}",
+      "slaResumed": "SLA dilanjutkan oleh {{actor}}",
+      "slaHoldEnded": "Penangguhan SLA berakhir karena tiket selesai",
+      "dodItemsDone": "Kriteria selesai tercentang: {{items}}",
+      "dodItemsCleared": "Centang kriteria selesai dihapus: {{items}}"
+    },
+    "notFound": {
+      "title": "Tiket tidak ditemukan",
+      "body": "Tiket ini tidak ada, atau Anda tidak punya akses ke sana.",
+      "backBoard": "Kembali ke papan",
+      "backPortal": "Kembali ke tiket saya"
+    },
+    "openTickets_other": "{{count}} tiket terbuka",
+    "assigneeOption": "{{title}} · {{open}}",
+    "dod": {
+      "title": "Kriteria selesai",
+      "progress": "{{done}} dari {{total}} terpenuhi",
+      "which": "Kriteria selesai yang dipakai",
+      "project": "Bawaan proyek",
+      "custom": "Khusus tiket ini",
+      "customNew": "Tetapkan yang lain, dengan alasan",
+      "reason": "Alasan: {{reason}}",
+      "change": "Ubah",
+      "checklist": "Daftar periksa",
+      "done": "Terpenuhi",
+      "notDone": "Belum terpenuhi",
+      "nothing": "Tidak ada syarat otomatis: agen menyelesaikan tiket ini secara manual.",
+      "how": {
+        "approvedBy": "Disetujui {{name}} · {{time}}",
+        "approvedAuto": "Disetujui otomatis · {{time}}",
+        "asked": "{{name}} diminta menguji",
+        "askedAuto": "{{name}} diminta menguji · disetujui otomatis {{date}}",
+        "later": "{{name}} akan diminta menguji saat tiket masuk ke Dalam UAT",
+        "reached": "masuk ke {{branch}} · {{time}}",
+        "waitingCode": "Tercentang saat commit yang menyebut {{key}} masuk ke {{branch}}",
+        "codeMissed": "Tidak ada commit tertaut yang masuk ke {{branch}}"
+      },
+      "codePaused": "Syarat kode di {{branch}} tidak berlaku: proyek ini tidak punya repositori.",
+      "foot": {
+        "met": "Semua syarat sudah terpenuhi.",
+        "waiting": "Tiket selesai setelah klien menyetujuinya.",
+        "waitingAuto": "Tiket selesai setelah klien menyetujuinya, atau dengan sendirinya pada {{date}}.",
+        "askClient": "Pindahkan tiket ke Dalam UAT setelah perbaikan siap; klien akan diminta menguji.",
+        "code": "Selesaikan secara manual setelah commit yang menyebut tiket ini masuk ke {{branch}}.",
+        "guidance": "Hanya panduan: siapa pun bisa menyelesaikan tiket ini tanpa memenuhinya."
+      },
+      "dialog": {
+        "title": "Kriteria selesai untuk {{key}}",
+        "subtitle": "Menggantikan kriteria proyek khusus untuk tiket ini, mis. perbaikan darurat P0 tanpa UAT.",
+        "conditions": "Syarat",
+        "reason": "Alasan (wajib diisi, tercatat di log audit)",
+        "reasonPlaceholder": "mis. Gangguan P0, perbaikan darurat sudah disetujui PIC klien lewat telepon",
+        "save": "Pakai untuk tiket ini"
+      },
+      "reset": {
+        "title": "Pakai lagi kriteria selesai proyek?",
+        "body": "Mulai sekarang {{key}} mengikuti kriteria selesai {{project}}.",
+        "confirm": "Pakai milik proyek"
+      }
+    },
+    "resolveGuard": {
+      "button": "Selesaikan tanpa memenuhi kriteria…",
+      "title": "Selesaikan {{key}} tanpa memenuhi kriteria selesai?",
+      "body": "Proyek tiket ini mensyaratkan {{items}} sebelum tiket selesai. Jika dipindahkan sekarang, syarat itu dilewati dan supervisor diberi tahu.",
+      "bodyCustom": "Kriteria selesai tiket ini mensyaratkan {{items}} sebelum tiket selesai. Jika dipindahkan sekarang, syarat itu dilewati dan supervisor diberi tahu.",
+      "bodyUnknown": "Tiket ini belum memenuhi kriteria selesai. Jika dipindahkan sekarang, sisanya dilewati dan supervisor diberi tahu.",
+      "reason": "Alasan (wajib diisi, tercatat di log audit)",
+      "placeholder": "mis. Klien sudah mengonfirmasi lewat telepon; UAT dilakukan di pihak mereka",
+      "keep": "Jangan pindahkan",
+      "confirm": "Tetap selesaikan"
+    },
+    "code": {
+      "title": "Aktivitas kode",
+      "repository": "{{provider}} · {{name}}",
+      "loading": "Memuat aktivitas kode…",
+      "empty": "Belum ada commit yang menyebut tiket ini. Tulis {{key}} di pesan commit untuk menautkannya.",
+      "commits": "Commit",
+      "commitMeta": "{{author}} · {{time}}",
+      "branches": "Branch yang sudah dicapai"
+    }
+  },
+  "projects": {
+    "title": "Proyek",
+    "subtitle": "Setiap proyek menghubungkan klien dengan repositori dan menentukan kapan sebuah tiket dianggap selesai.",
+    "listLabel": "Proyek",
+    "newProject": "Proyek baru",
+    "editProject": "Ubah proyek",
+    "empty": {
+      "title": "Belum ada proyek",
+      "body": "Tambahkan proyek untuk setiap sistem yang masalahnya dilaporkan klien. SLA proyek menentukan seberapa cepat tiketnya ditangani.",
+      "bodyReadOnly": "Supervisor yang menambahkan proyek untuk klien Anda."
+    },
+    "chips": {
+      "default": "Utama",
+      "hidden": "Tersembunyi",
+      "noRepo": "Tanpa repositori"
+    },
+    "header": {
+      "default": "Permintaan layanan dari klien ini masuk ke sini.",
+      "hidden": "Tidak tampil di formulir laporan.",
+      "repository": "Repositori",
+      "repositoryName": "{{provider}} · {{name}}",
+      "noRepository": "Tanpa repositori",
+      "manageConnection": "Kelola koneksi"
+    },
+    "dialog": {
+      "createTitle": "Proyek baru",
+      "editTitle": "Ubah {{name}}",
+      "client": "Klien",
+      "name": "Nama",
+      "description": "Keterangan",
+      "descriptionHint": "Tampil di bawah nama saat pelapor memilih sistem.",
+      "isDefault": "Pakai untuk permintaan layanan",
+      "isDefaultHint": "Permintaan layanan dari klien ini masuk ke proyek ini.",
+      "isDefaultLocked": "Ini proyek utama klien. Untuk menggantinya, jadikan proyek lain sebagai proyek utama.",
+      "active": "Tampilkan di formulir laporan",
+      "activeHint": "Tiket proyek yang disembunyikan tetap tersimpan.",
+      "create": "Tambah proyek",
+      "save": "Simpan proyek",
+      "delete": "Hapus proyek",
+      "deleteTitle": "Hapus {{name}}?",
+      "deleteBody": "Proyek ini dan pengaturan SLA-nya akan dihapus.",
+      "errors": {
+        "client": "Pilih klien.",
+        "name": "Isi nama proyek."
+      }
+    },
+    "sla": {
+      "title": "Tingkat layanan (SLA) · {{project}}",
+      "description": "Semua tiket di proyek ini memakai target berikut. Respons pertama adalah balasan publik pertama dari tim Anda; target perbaikan berlaku untuk insiden, target pemenuhan untuk permintaan layanan.",
+      "edit": "Ubah SLA",
+      "save": "Simpan SLA",
+      "saved": "SLA disimpan. Target baru berlaku untuk tiket yang dibuat mulai sekarang; tiket terbuka tetap memakai target awalnya.",
+      "caption": "Target SLA per prioritas",
+      "cols": {
+        "priority": "Prioritas",
+        "firstResponse": "Respons pertama",
+        "resolve": "Perbaikan (insiden)",
+        "deliver": "Pemenuhan (permintaan)",
+        "clock": "Waktu dihitung"
+      },
+      "clock": {
+        "business_hours": "Jam kerja",
+        "always": "24 jam"
+      },
+      "clockHint": {
+        "business_hours": "Hanya pada jam kerja, tanpa hari libur",
+        "always": "Setiap jam, setiap hari"
+      },
+      "clockNote": "“Waktu dihitung” adalah pilihan bawaan tiap prioritas. Pembuat tiket bisa memilih yang lain.",
+      "pausesWhile": "Waktu dijeda saat",
+      "pauses": {
+        "waiting": "Menunggu klien",
+        "uat": "Dalam UAT",
+        "never": "Tidak pernah"
+      },
+      "atRiskAt": "Ditandai hampir terlewati",
+      "atRiskValue": "setelah {{percent}}% waktu terpakai",
+      "breachAlerts": "Peringatan SLA terlewati",
+      "alerts": {
+        "supervisor": "Supervisor",
+        "pic": "PIC klien (P0)",
+        "none": "Tidak ada"
+      },
+      "fields": {
+        "firstResponse": "Respons pertama dalam",
+        "resolve": "Diperbaiki dalam (insiden)",
+        "deliver": "Dipenuhi dalam (permintaan)",
+        "clock": "Waktu dihitung",
+        "value": "Jumlah",
+        "unit": "Satuan"
+      },
+      "units": {
+        "min": "menit",
+        "h": "jam",
+        "wd": "hari kerja",
+        "d": "hari"
+      },
+      "errors": {
+        "resolve": "Target respons pertama harus lebih singkat dari target perbaikan.",
+        "deliver": "Target respons pertama harus lebih singkat dari target pemenuhan."
+      },
+      "pauseTitle": "Jeda waktu SLA saat",
+      "pauseWaitingHint": "Tim menunggu balasan klien",
+      "pauseUatHint": "Klien sedang menguji perbaikan",
+      "hoursNote": "Jam kerja mengikuti jam milik klien jika ada; jika tidak, mengikuti <link>Pengaturan › Umum</link>. Hari libur selalu mengikuti pengaturan itu.",
+      "hoursNotePlain": "Jam kerja mengikuti jam milik klien jika ada; jika tidak, mengikuti Pengaturan › Umum. Hari libur selalu mengikuti pengaturan itu.",
+      "alertsTitle": "Peringatan",
+      "atRiskLabel": "Tandai “hampir terlewati” setelah waktu terpakai sebanyak",
+      "notifySupervisor": "Beri tahu supervisor saat SLA terlewati",
+      "notifySupervisorHint": "Lewat email dan penanda di papan",
+      "notifyPic": "Beri tahu PIC klien saat SLA tiket P0 terlewati",
+      "notifyPicHint": "Lewat email ke PIC yang tercatat pada data klien"
+    },
+    "dod": {
+      "title": "Kriteria selesai",
+      "description": "Semua syarat yang dicentang harus terpenuhi sebelum tiket selesai dengan sendirinya. Berlaku untuk tiket baru dan tiket terbuka di proyek ini.",
+      "edit": "Ubah kriteria",
+      "save": "Simpan kriteria",
+      "saved": "Kriteria selesai disimpan dan langsung berlaku untuk tiket terbuka di proyek ini, kecuali tiket yang punya kriteria sendiri.",
+      "conditionsLabel": "Syarat",
+      "codePaused": "Syarat kode di {{branch}} baru berlaku setelah proyek ini terhubung ke repositori.",
+      "mandatory": {
+        "label": "Wajib sebelum tiket diselesaikan",
+        "hint": "Menyelesaikan tiket yang belum memenuhinya memerlukan alasan, yang tercatat di log audit dan dikirim ke supervisor. Jika dimatikan, kriteria ini hanya panduan."
+      },
+      "mandatoryOn": "Wajib sebelum tiket diselesaikan: melewatinya memerlukan alasan, dan supervisor diberi tahu.",
+      "mandatoryOff": "Hanya panduan: siapa pun bisa menyelesaikan tiket tanpa memenuhinya.",
+      "allowOverride": {
+        "label": "Izinkan agen menetapkan kriteria lain untuk satu tiket",
+        "hint": "Misalnya perbaikan darurat P0 tanpa UAT. Agen wajib menulis alasannya; alasan itu tercatat di log audit."
+      },
+      "overrideOn": "Agen boleh menetapkan kriteria selesai lain untuk satu tiket, dengan alasan.",
+      "overrideOff": "Hanya supervisor dan administrator yang boleh menetapkan kriteria selesai lain untuk sebuah tiket."
+    }
+  },
+  "durationCompact": {
+    "min": "{{count}} mnt",
+    "h": "{{count}} jam",
+    "wd": "{{count}} hari kerja",
+    "d": "{{count}} hr"
+  },
+  "notifications": {
+    "bell": {
+      "label": "Notifikasi",
+      "labelUnread": "Notifikasi, {{count}} belum dibaca",
+      "markAllRead": "Tandai semua sudah dibaca",
+      "show": "Tampilkan",
+      "all": "Semua",
+      "unread": "Belum dibaca ({{count}})",
+      "empty": "Tidak ada notifikasi baru.",
+      "seeAll": "Lihat semua",
+      "settings": "Pengaturan notifikasi",
+      "loading": "Memuat notifikasi",
+      "error": "Notifikasi gagal dimuat. Tutup lalu buka lagi panel ini."
+    },
+    "page": {
+      "title": "Notifikasi",
+      "intro": {
+        "team": "Kabar tentang tiket yang ditugaskan kepada Anda dan hal lain yang perlu Anda tindak lanjuti.",
+        "portal": "Kabar tentang tiket yang Anda laporkan atau yang Anda ikuti."
+      },
+      "inbox": "Kotak masuk",
+      "filterLabel": "Filter notifikasi",
+      "filters": {
+        "all": "Semua",
+        "unread": "Belum dibaca ({{count}})",
+        "comments": "Komentar",
+        "status": "Status",
+        "assigned": "Penugasan",
+        "sla": "SLA",
+        "replies": "Balasan",
+        "code": "Kode"
+      },
+      "empty": "Belum ada notifikasi.",
+      "emptyFiltered": "Tidak ada notifikasi yang cocok dengan filter ini.",
+      "showOlder": "Tampilkan yang lebih lama",
+      "markRead": "Tandai sudah dibaca",
+      "markUnread": "Tandai belum dibaca",
+      "unread": "Belum dibaca",
+      "itemLabel": "{{ticket}}: {{text}}",
+      "itemLabelUnread": "Belum dibaca: {{ticket}}: {{text}}",
+      "ticketLine": "{{key}} · {{subject}}",
+      "meta": "{{time}} · {{channels}}",
+      "channels": {
+        "web": "Web",
+        "webEmail": "Web + email"
+      },
+      "loading": "Memuat kotak masuk Anda",
+      "loadError": "Kotak masuk gagal dimuat. Muat ulang halaman untuk mencoba lagi."
+    },
+    "settings": {
+      "title": "Pengaturan",
+      "who": {
+        "team": "Anda menerima notifikasi untuk tiket yang ditugaskan kepada Anda; supervisor juga menerimanya untuk tiket yang belum ditugaskan. Pelapor ikut diberi tahu. Perubahan yang Anda buat sendiri tidak dikirim kepada Anda.",
+        "portal": "Anda menerima notifikasi untuk tiket yang Anda laporkan dan tiket yang diikutkan rekan Anda. Perubahan yang Anda buat sendiri tidak dikirim kepada Anda."
+      },
+      "saved": "Disimpan.",
+      "caption": "Ke mana setiap notifikasi dikirim",
+      "when": "Kejadian",
+      "web": "Web",
+      "email": "Email",
+      "webFor": "Notifikasi web untuk {{event}}",
+      "emailFor": "Email untuk {{event}}",
+      "lockedNote": {
+        "team": "Penugasan dan peringatan SLA selalu aktif supaya tidak ada tenggat yang terlewat.",
+        "portal": "Permintaan UAT dan “Menunggu balasan Anda” selalu aktif karena tiketnya menunggu jawaban Anda."
+      },
+      "sendEmails": "Kirim email",
+      "frequency": {
+        "instant": "Langsung",
+        "hourly": "Ringkasan per jam",
+        "daily": "Ringkasan harian pukul 08.00"
+      },
+      "frequencyHint": {
+        "instant": "Satu email per perubahan",
+        "hourly": "Hal mendesak (P0, SLA, UAT) tetap langsung dikirim",
+        "daily": "Hal mendesak tetap langsung dikirim"
+      },
+      "ownChanges": "Jangan beri tahu saya tentang perubahan saya sendiri",
+      "alwaysOn": "Selalu aktif.",
+      "loadError": "Pengaturan Anda gagal dimuat. Muat ulang halaman untuk mencoba lagi.",
+      "events": {
+        "team": {
+          "comment": {
+            "label": "Komentar dan balasan",
+            "hint": "Balasan klien dan balasan publik dari rekan tim"
+          },
+          "internal_note": {
+            "label": "Catatan internal",
+            "hint": "Catatan rekan tim di tiket Anda"
+          },
+          "status": {
+            "label": "Perubahan tiket",
+            "hint": "Perubahan status, termasuk pemindahan di papan"
+          },
+          "assignment": {
+            "label": "Ditugaskan kepada saya atau dilepas",
+            "hint": "Selalu aktif"
+          },
+          "new_ticket": {
+            "label": "Tiket baru",
+            "hint": "Tiket yang belum ditugaskan"
+          },
+          "priority": {
+            "label": "Perubahan prioritas",
+            "hint": "Siapa yang mengubah dan alasannya"
+          },
+          "sla": {
+            "label": "SLA hampir terlewati dan terlewati",
+            "hint": "Selalu aktif"
+          },
+          "uat_result": {
+            "label": "Klien menyetujui atau menolak UAT",
+            "hint": "Penolakan disertai alasan klien"
+          },
+          "code": {
+            "label": "Aktivitas kode",
+            "hint": "Commit, pull/merge request, rilis"
+          }
+        },
+        "portal": {
+          "reply": {
+            "label": "Balasan dari tim dukungan",
+            "hint": "Pesan publik baru di tiket Anda"
+          },
+          "status": {
+            "label": "Perubahan status",
+            "hint": "mis. Dikerjakan, Menunggu Anda, Selesai"
+          },
+          "uat_requested": {
+            "label": "Siap Anda uji (UAT)",
+            "hint": "Perbaikan sudah siap dan perlu persetujuan Anda"
+          },
+          "question": {
+            "label": "Menunggu balasan Anda",
+            "hint": "Tim memerlukan balasan atau konfirmasi Anda untuk melanjutkan"
+          },
+          "resolved": {
+            "label": "Selesai dan ditutup",
+            "hint": "Termasuk masa buka kembali selama 3 hari kerja"
+          },
+          "colleague": {
+            "label": "Perubahan oleh rekan",
+            "hint": "Di tiket yang Anda ikuti"
+          }
+        }
+      }
+    },
+    "text": {
+      "comment": "{{actor}} mengirim balasan",
+      "internal_note": "{{actor}} menambahkan catatan internal",
+      "reply": "{{actor}} mengirim balasan",
+      "question": "{{actor}} menunggu balasan Anda",
+      "new_ticket": "{{actor}} membuat tiket ini, dan belum ada penanggung jawabnya",
+      "status": "Status berubah: {{from}} → {{to}}",
+      "uatRequested": "Status berubah: {{from}} → {{to}}. Jika belum ada jawaban dari Anda, perbaikan disetujui otomatis pada {{date}}.",
+      "resolvedReopen": "Status berubah: {{from}} → {{to}}. Anda bisa membukanya kembali sampai {{date}}.",
+      "uatApproved": "{{actor}} menyetujui UAT: {{from}} → {{to}}",
+      "uatRejected": "{{actor}} menolak UAT: {{from}} → {{to}}",
+      "uatAutoApproved": "UAT disetujui otomatis karena tidak dijawab sampai batas waktunya: {{from}} → {{to}}",
+      "dodSkipped": "{{actor}} menyelesaikan tiket ini tanpa memenuhi kriteria selesainya",
+      "dodOverride": "{{actor}} menetapkan kriteria selesai khusus untuk tiket ini",
+      "assigned": "{{actor}} menugaskan tiket ini kepada Anda",
+      "unassigned": "{{actor}} melepas Anda dari tiket ini",
+      "priority": "{{actor}} mengubah prioritas: {{from}} → {{to}}",
+      "colleagueReply": "{{actor}} mengirim balasan",
+      "colleagueStatus": "{{actor}} mengubah status: {{from}} → {{to}}",
+      "colleagueAdded": "{{actor}} menambahkan Anda ke tiket ini",
+      "ticketLogged": "{{actor}} mencatat permintaan ini untuk Anda",
+      "slaAtRisk": "SLA hampir terlewati: sisa waktu {{clock}} {{minutes}} menit",
+      "slaBreached": "SLA terlewati: batas waktu {{clock}} adalah {{time}}",
+      "slaClock": {
+        "first_response": "respons pertama",
+        "resolution": "penyelesaian"
+      },
+      "system": "Tim helpdesk",
+      "quote": "“{{text}}”",
+      "statusByCode": "{{event}}, dipindahkan: {{from}} → {{to}}",
+      "code": "{{provider}}: {{event}}",
+      "codeUnknown": "Aktivitas kode di tiket ini",
+      "slaOnHold": "{{actor}} menangguhkan SLA tiket ini. Waktu SLA tidak dihitung sampai ada yang melanjutkannya",
+      "slaResumed": "{{actor}} melanjutkan SLA tiket ini"
+    }
+  },
+  "sla": {
+    "respondIn": "Balas dalam {{span}}",
+    "left": "Sisa {{span}}",
+    "breached": "Terlewati {{span}}",
+    "paused": "Dijeda · sisa {{span}}",
+    "onHold": "Ditangguhkan · sisa {{span}}",
+    "met": "Sesuai SLA",
+    "missed": "Melewati SLA",
+    "banner": {
+      "label": "Peringatan SLA",
+      "title_other": "tiket sudah atau hampir melewati SLA",
+      "detail": "{{breached}} terlewati · {{atRisk}} hampir terlewati.",
+      "oldest": "Yang paling lama {{key}}, {{client}}.",
+      "show": "Lihat tiketnya"
+    }
+  },
+  "slaHours": {
+    "label": "Jam mana yang dihitung dalam SLA?",
+    "option": {
+      "business_hours": "Jam kerja",
+      "always": "24 jam"
+    },
+    "optionUsual": "{{option}} (biasa untuk {{priority}})",
+    "usual": "Biasa untuk {{priority}}",
+    "rule": {
+      "business_hours": "Waktu dihitung {{days}}, {{hours}}. Malam, hari tutup, dan hari libur tidak dihitung.",
+      "always": "Waktu dihitung terus-menerus, termasuk malam, akhir pekan, dan hari libur."
+    },
+    "fixed": "Pilihan ini tidak bisa diubah setelah tiket dibuat.",
+    "otherDays": {
+      "wd": "Target {{target}} hanya menghitung hari kerja.",
+      "d": "Target {{target}} menghitung setiap hari, termasuk malam."
+    },
+    "tip": {
+      "label": "Cara menghitung jam SLA",
+      "example": "Contoh dengan jam kerja 08.00 – 17.00, Senin sampai Jumat: tiket yang dibuat Jumat pukul 15.00 dengan target 2 hari kerja jatuh tempo Selasa pukul 15.00. Dengan 24 jam, 2 hari kerja menjadi 2 hari penuh, jadi jatuh temponya Minggu pukul 15.00.",
+      "priority": "Jika prioritasnya berubah, tiket memakai jam bawaan prioritas yang baru, kecuali Anda memilih opsi lain di sini. Pilihan Anda akan tetap dipakai."
+    }
+  },
+  "dod": {
+    "items": {
+      "code_on_branch": {
+        "label": "Kode sudah masuk ke branch",
+        "hint": "Tercentang saat commit yang menyebut tiket masuk ke branch ini, mis. setelah perbaikan digabungkan. Tiketnya tidak ikut berpindah.",
+        "noRepository": "Hubungkan dulu repositori ke proyek ini di Pengaturan › GitHub / GitLab."
+      },
+      "uat_approved": {
+        "label": "UAT disetujui klien",
+        "hint": "Tiket masuk ke Dalam UAT; klien menyetujui atau menolaknya di portal"
+      },
+      "requester_confirmed": {
+        "label": "Pelapor memastikan masalahnya teratasi",
+        "hint": "Untuk pekerjaan dukungan tanpa kode. Dikonfirmasi otomatis setelah 3 hari kerja."
+      }
+    },
+    "branchLabel": "Branch",
+    "branchPlaceholder": "mis. main",
+    "short": {
+      "code_on_branch": "perbaikan yang sudah masuk ke branch-nya",
+      "uat_approved": "persetujuan UAT dari klien",
+      "requester_confirmed": "konfirmasi dari pelapor"
+    },
+    "autoApproveLabel": "Setujui otomatis jika tidak dijawab",
+    "autoApprove": {
+      "never": {
+        "label": "Tidak pernah",
+        "hint": "Tunggu sampai klien menjawab"
+      },
+      "after_other": "Setelah {{count}} hari kerja"
+    },
+    "doneMeans": "Dianggap selesai jika:",
+    "sentence": "{{conditions}}.",
+    "nothing": "agen menyelesaikannya secara manual. Tidak ada syarat otomatis.",
+    "conditions": {
+      "code": "commit yang menyebut tiket sudah masuk ke {{branch}}",
+      "uat": "klien menyetujui UAT",
+      "uatAuto_other": "klien menyetujui UAT (disetujui otomatis setelah {{count}} hari kerja)",
+      "confirm": "pelapor memastikan masalahnya teratasi"
+    },
+    "flowLabel": "Alur status",
+    "flow": {
+      "in_progress": "Dikerjakan",
+      "in_uat": "Dalam UAT",
+      "confirm": "Menunggu konfirmasi",
+      "resolved": "Selesai"
+    },
+    "summary": {
+      "code": "Kode di {{branch}}",
+      "uat": "UAT",
+      "confirm": "Konfirmasi pelapor",
+      "none": "Diselesaikan manual",
+      "separator": " + "
+    },
+    "check": {
+      "code_on_branch": "Kode masuk ke {{branch}}",
+      "uat_approved": "UAT disetujui klien",
+      "requester_confirmed": "Pelapor memastikan masalahnya teratasi"
+    }
+  },
+  "code": {
+    "providers": {
+      "github": "GitHub",
+      "gitlab": "GitLab"
+    },
+    "request": {
+      "github": "PR #{{number}}",
+      "gitlab": "MR !{{number}}"
+    },
+    "event": {
+      "commit": "commit {{sha}} di {{branch}} menyebut tiket ini",
+      "pr_opened": "{{request}} dibuka → {{target}}",
+      "pr_merged": "{{request}} digabungkan ke {{target}}",
+      "pr_closed": "{{request}} ditutup tanpa digabungkan",
+      "pipeline": "CI lolos di {{branch}}",
+      "deployment": "dirilis ke {{environment}}"
+    }
+  },
+  "reports": {
+    "title": "Laporan SLA",
+    "subtitle": "Bukti pencapaian SLA setiap proyek klien pada tanggal yang Anda pilih. Kirim PDF tiap proyek ke kliennya bersama laporan layanan dan tagihan Anda.",
+    "range": {
+      "hint": "Angka di halaman ini, berkas Excel, dan PDF setiap proyek mencakup tiket yang dilaporkan pada tanggal ini.",
+      "toDate": "{{period}} (masih berjalan)"
+    },
+    "downloadExcel": "Unduh Excel",
+    "downloadPdf": "PDF",
+    "downloadPdfFor": "Unduh PDF untuk {{project}}, {{client}}",
+    "kpi": {
+      "tickets": "Tiket",
+      "ticketsSub_other": "dari {{count}} proyek",
+      "within": "Sesuai SLA",
+      "withinSub": "target {{target}}%",
+      "breaches": "Melewati SLA",
+      "breachesSub": "tiket yang melewati target",
+      "belowTarget": "Proyek di bawah target",
+      "belowTargetSub": "bahas dengan manajer akun",
+      "allOnTarget": "semua mencapai target",
+      "noTicketsSub": "tidak ada tiket pada tanggal ini"
+    },
+    "percent": "{{value}}%",
+    "noTickets": "Tidak ada tiket",
+    "byProject": "Per proyek · {{period}}",
+    "target": "Target kontrak: {{target}}% tiket sesuai SLA",
+    "table": {
+      "caption": "SLA per proyek",
+      "project": "Proyek",
+      "tickets": "Tiket",
+      "split": "Insiden / Permintaan",
+      "splitValue": "{{incidents}} / {{requests}}",
+      "avgFirstResponse": "Rata-rata respons pertama",
+      "within": "Sesuai SLA",
+      "breaches": "Melewati SLA",
+      "held": "Ditangguhkan",
+      "report": "Laporan proyek",
+      "heldNone": "Tidak ada",
+      "heldValue_other": "{{count}} tiket · {{span}}",
+      "heldTipLabel": "Cara menghitung waktu penangguhan",
+      "heldTip": "Lama SLA tiket ini ditangguhkan, dihitung menurut jam SLA masing-masing tiket. Waktu ini tidak termasuk waktu SLA. Siapa yang menangguhkan dan alasannya ada di log aktivitas tiket."
+    },
+    "withinValue": "{{value}}% sesuai SLA, target {{target}}%",
+    "belowTarget": "Di bawah target",
+    "hidden": "Tersembunyi",
+    "footnote": {
+      "tick": "Garis gelap pada setiap batang adalah target {{target}}%.",
+      "waiting": {
+        "all": "Waktu menunggu klien tidak dihitung dalam SLA.",
+        "some": "Waktu menunggu klien tidak dihitung dalam SLA, khusus pada proyek yang menjeda SLA saat menunggu klien.",
+        "none": "Waktu SLA tetap berjalan saat tiket menunggu klien."
+      },
+      "firstResponse": "Rata-rata respons pertama hanya mencakup tiket dari portal, karena tiket yang dicatat tim langsung dianggap sudah direspons.",
+      "held_other": "SLA {{count}} tiket pernah ditangguhkan, total {{span}}. Waktu itu tidak dihitung dalam SLA."
+    },
+    "empty": {
+      "title": "Belum ada proyek",
+      "body": "Setiap proyek klien yang aktif tampil di sini, lengkap dengan PDF untuk dikirim ke klien itu.",
+      "link": "Tambah proyek"
+    }
+  },
+  "account": {
+    "mcp": {
+      "menu": "Akses MCP",
+      "title": "Akses MCP",
+      "intro": "Hubungkan asisten AI seperti Claude Code atau Cursor ke SimDesk lewat MCP. Asisten bisa membaca tiket di {{org}} dan, dengan token baca-tulis, membalas, menambah catatan internal, serta mengubah status, penanggung jawab, dan prioritas. Semuanya atas nama Anda.",
+      "tokensTitle": "Token akses pribadi",
+      "tokensIntro": "Token hanya berlaku di {{org}}, sampai masa berlakunya habis atau Anda mencabutnya. Buat satu untuk setiap perangkat atau aplikasi supaya bisa dicabut satu per satu.",
+      "create": "Buat token",
+      "empty": "Belum ada token. Buat satu, lalu tambahkan SimDesk ke aplikasi AI Anda dengan pengaturan di bawah ini.",
+      "cols": {
+        "name": "Nama",
+        "access": "Akses",
+        "lastUsed": "Terakhir dipakai",
+        "expires": "Berlaku sampai",
+        "actions": "Tindakan"
+      },
+      "endsWith": "Berakhiran …{{lastFour}}",
+      "neverUsed": "Belum pernah",
+      "expired": "Kedaluwarsa",
+      "access": {
+        "read": {
+          "short": "Hanya baca",
+          "long": "Mencari dan membaca tiket, percakapan, aktivitas, dan lampirannya."
+        },
+        "write": {
+          "short": "Baca dan tulis",
+          "long": "Juga membalas klien, menambah catatan internal, serta mengubah status, penanggung jawab, dan prioritas atas nama Anda."
+        }
+      },
+      "lifetime": {
+        "30": "30 hari",
+        "90": "90 hari",
+        "365": "1 tahun"
+      },
+      "revoke": "Cabut",
+      "revokeLabel": "Cabut {{name}}",
+      "revokeTitle": "Cabut “{{name}}”?",
+      "revokeBody": "Aplikasi yang memakai token ini berhenti berfungsi pada permintaan berikutnya. Token baru bisa dibuat kapan saja.",
+      "revokeConfirm": "Cabut token",
+      "revoked": "“{{name}}” sudah dicabut.",
+      "connectTitle": "Hubungkan aplikasi AI Anda",
+      "connectIntro": "Tambahkan SimDesk sebagai server MCP jarak jauh (HTTP) dan kirim token Anda di header Authorization. Ganti teks contoh dengan token Anda.",
+      "address": "Alamat server",
+      "claudeCode": "Perintah Claude Code",
+      "claudeCodeHint": "Jalankan di terminal; setelah itu SimDesk muncul di /mcp pada Claude Code.",
+      "otherClients": "Konfigurasi untuk aplikasi lain (JSON mcpServers)",
+      "otherClientsHint": "Untuk aplikasi yang membaca berkas mcpServers dengan url dan headers, seperti Cursor.",
+      "tokenPlaceholder": "TOKEN_ANDA",
+      "actsAsYou": "Balasan dan catatan yang ditulis asisten tampil atas nama Anda, dan klien menerima balasannya lewat email seolah-olah Anda yang mengirimnya.",
+      "createTitle": "Buat token akses pribadi",
+      "createSubtitle": "Token ini bertindak atas nama Anda di {{org}}.",
+      "createSubmit": "Buat token",
+      "nameLabel": "Nama",
+      "nameHint": "Di mana token ini akan dipakai, misalnya “Claude Code di laptop saya”.",
+      "nameRequired": "Beri nama token ini.",
+      "passwordLabel": "Kata sandi Anda",
+      "passwordHint": "Untuk memastikan ini benar Anda. Kami akan mengirim email pemberitahuan bahwa token dibuat.",
+      "passwordRequired": "Isi kata sandi Anda.",
+      "accessLabel": "Akses",
+      "expiresLabel": "Masa berlaku",
+      "createdTitle": "Salin token Anda untuk “{{name}}”",
+      "createdDone": "Selesai",
+      "token": "Token",
+      "secretOnce": "Hanya ditampilkan sekali. Salin sebelum Anda menutup jendela ini; jika hilang, cabut lalu buat yang baru."
+    }
+  }
+}

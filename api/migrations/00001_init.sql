@@ -42,6 +42,8 @@ CREATE TABLE users (
   client_id           uuid REFERENCES clients (id) ON DELETE RESTRICT,
   job_title           text,
   status              text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'invited', 'suspended')),
+  -- NULL follows the organization's default language. Values match internal/lang.
+  language            text CONSTRAINT users_language_check CHECK (language IN ('en', 'id')),
   password_changed_at timestamptz NOT NULL DEFAULT now(),
   last_login_at       timestamptz,
   created_at          timestamptz NOT NULL DEFAULT now(),

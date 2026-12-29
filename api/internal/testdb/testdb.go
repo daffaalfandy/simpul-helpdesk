@@ -20,6 +20,7 @@ import (
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/db"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/lang"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/organization"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/store"
 )
@@ -137,10 +138,11 @@ func createAppRole(ctx context.Context, pool *pgxpool.Pool) error {
 
 // addOrganization gives the template one organization, as an install has after first-run
 // setup: the product's name, the default prefix and time zone, and the default priorities and
-// business hours. Tests of a fresh install remove it.
+// business hours. It reads English, so tests can check copy; tests of Indonesian switch. Tests of a fresh install remove it.
 func addOrganization(ctx context.Context, q *db.Queries) error {
 	id, err := q.CreateOrganization(ctx, db.CreateOrganizationParams{
 		Name: organization.ProductName, TicketPrefix: organization.DefaultTicketPrefix, Timezone: organization.DefaultTimezone,
+		DefaultLanguage: string(lang.English),
 	})
 	if err != nil {
 		return err

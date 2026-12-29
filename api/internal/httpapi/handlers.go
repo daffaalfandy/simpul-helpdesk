@@ -7,6 +7,7 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/auth"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/db"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/httpapi/gen"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/lang"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/organization"
 )
 
@@ -65,6 +66,22 @@ func (s *server) SetMyOrganization(ctx context.Context, req gen.SetMyOrganizatio
 	return gen.SetMyOrganization200JSONResponse(me), nil
 }
 
+// SetMyLanguage saves the signed-in user's language.
+func (s *server) SetMyLanguage(ctx context.Context, req gen.SetMyLanguageRequestObject) (gen.SetMyLanguageResponseObject, error) {
+	p, ok := auth.PrincipalFrom(ctx)
+	if !ok {
+		return nil, apperr.Unauthenticated()
+	}
+	if err := s.auth.SetLanguage(ctx, p, lang.Language(req.Body.Language)); err != nil {
+		return nil, err
+	}
+	me, err := s.me(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	return gen.SetMyLanguage200JSONResponse(me), nil
+}
+
 // ForgotPassword always answers 202 so it can't be used to find accounts.
 func (s *server) ForgotPassword(ctx context.Context, req gen.ForgotPasswordRequestObject) (gen.ForgotPasswordResponseObject, error) {
 	if err := s.auth.RequestPasswordReset(ctx, req.Body.Email); err != nil {
@@ -114,6 +131,11 @@ func (s *server) me(ctx context.Context, p *auth.Principal) (gen.Me, error) {
 		Id: p.UserID, Email: p.Email, Name: p.Name, JobTitle: p.JobTitle, IsAdmin: p.Role == auth.RoleAdmin,
 		Organizations: make([]gen.OrganizationChoice, len(choices)),
 	}
+	l, err := s.auth.Language(ctx, p)
+	if err != nil {
+		return gen.Me{}, err
+	}
+	me.Language = gen.Language(l)
 	if p.Role != auth.RoleNone {
 		role := gen.Role(p.Role)
 		me.Role = &role

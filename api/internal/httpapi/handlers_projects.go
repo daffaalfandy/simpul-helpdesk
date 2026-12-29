@@ -129,7 +129,7 @@ func apiProjectSLA(s sla.ProjectSLA) gen.ProjectSla {
 		PauseOnUat:               s.PauseOnUAT,
 		AtRiskPercent:            gen.AtRiskPercent(s.AtRiskPercent),
 		NotifySupervisorOnBreach: s.NotifySupervisorOnBreach,
-		NotifyPicOnP1Breach:      s.NotifyPicOnP1Breach,
+		NotifyPicOnP0Breach:      s.NotifyPicOnP0Breach,
 	}
 }
 
@@ -171,7 +171,7 @@ func domainProjectSLA(b gen.ProjectSla) sla.ProjectSLA {
 		PauseOnUAT:               b.PauseOnUat,
 		AtRiskPercent:            sla.AtRiskPercent(b.AtRiskPercent),
 		NotifySupervisorOnBreach: b.NotifySupervisorOnBreach,
-		NotifyPicOnP1Breach:      b.NotifyPicOnP1Breach,
+		NotifyPicOnP0Breach:      b.NotifyPicOnP0Breach,
 	}}
 }
 

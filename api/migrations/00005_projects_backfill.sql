@@ -91,7 +91,7 @@ SET project_id = p.id,
       'pauseOnUat', p.sla_pause_on_uat,
       'atRiskPercent', p.sla_at_risk_percent,
       'notifySupervisorOnBreach', p.sla_notify_supervisor_on_breach,
-      'notifyPicOnP1Breach', p.sla_notify_pic_on_p1_breach)
+      'notifyPicOnP0Breach', p.sla_notify_pic_on_p0_breach)
 FROM projects p, m3b_working_day wd
 WHERE p.client_id = t.client_id AND p.is_default;
 ALTER TABLE tickets ENABLE TRIGGER tickets_updated_at;

@@ -84,7 +84,7 @@ const (
 // window when the seed runs: resolved under 2 days ago is always under 3 working days.
 var demoTickets = []demoTicket{
 	{
-		number: 24826, typ: ticket.TypeIncident, priority: sla.P2, channel: ticket.ChannelPortal,
+		number: 24826, typ: ticket.TypeIncident, priority: sla.P1, channel: ticket.ChannelPortal,
 		client: clientBatam, requester: emailSri, creator: emailSri, what: projectFinanceApps,
 		subject:     "SIPD export to Excel times out",
 		description: "Exporting the monthly budget realisation to Excel stops with a timeout after about a minute. Smaller exports still work.",
@@ -103,7 +103,7 @@ var demoTickets = []demoTicket{
 		},
 	},
 	{
-		number: 24830, typ: ticket.TypeIncident, priority: sla.P3, channel: ticket.ChannelPortal,
+		number: 24830, typ: ticket.TypeIncident, priority: sla.P2, channel: ticket.ChannelPortal,
 		client: RequesterClient, requester: emailHendra, creator: emailHendra, what: projectEOffice,
 		subject:     "Disposition letter PDF shows wrong date",
 		description: "Disposition letters printed to PDF after 17:00 show tomorrow's date.",
@@ -122,7 +122,7 @@ var demoTickets = []demoTicket{
 		},
 	},
 	{
-		number: 24834, typ: ticket.TypeIncident, priority: sla.P3, channel: ticket.ChannelPhone,
+		number: 24834, typ: ticket.TypeIncident, priority: sla.P2, channel: ticket.ChannelPhone,
 		client: RequesterClient, requester: emailDian, creator: emailRina, what: projectWebsite,
 		subject:     "News page still shows last month's banner",
 		description: "Bu Dian called: the news page shows the old event banner although the new one was uploaded yesterday.",
@@ -136,7 +136,7 @@ var demoTickets = []demoTicket{
 		},
 	},
 	{
-		number: 24842, typ: ticket.TypeIncident, priority: sla.P3, channel: ticket.ChannelPortal,
+		number: 24842, typ: ticket.TypeIncident, priority: sla.P2, channel: ticket.ChannelPortal,
 		client: clientBatam, requester: emailSri, creator: emailSri, what: projectNetwork,
 		subject:     "Shared drive permissions reset",
 		description: "Since this morning the finance team can't open the Finance folder on the shared drive. Other folders still work.",
@@ -151,7 +151,7 @@ var demoTickets = []demoTicket{
 		},
 	},
 	{
-		number: 24851, typ: ticket.TypeRequest, priority: sla.P4, channel: ticket.ChannelPhone,
+		number: 24851, typ: ticket.TypeRequest, priority: sla.P3, channel: ticket.ChannelPhone,
 		client: clientPANRB, requester: emailArif, creator: emailRina, what: "Install licensed software",
 		subject:     "Printer driver for new laptops",
 		description: "Pak Arif called: the 12 new laptops in the planning division can't print to the shared printer and need its driver.",
@@ -159,7 +159,7 @@ var demoTickets = []demoTicket{
 		steps:       []demoStep{{5, emailRina, emailRina, "", ""}},
 	},
 	{
-		number: 24855, typ: ticket.TypeRequest, priority: sla.P2, channel: ticket.ChannelEmail,
+		number: 24855, typ: ticket.TypeRequest, priority: sla.P1, channel: ticket.ChannelEmail,
 		client: clientBintan, requester: emailMaya, creator: emailYoga, what: "Something else",
 		subject:     "Renew website SSL certificate",
 		description: "Bu Maya emailed: the browser warns that the website's SSL certificate expires in 5 days.",
@@ -173,7 +173,7 @@ var demoTickets = []demoTicket{
 		},
 	},
 	{
-		number: 24859, typ: ticket.TypeRequest, priority: sla.P3, channel: ticket.ChannelPortal,
+		number: 24859, typ: ticket.TypeRequest, priority: sla.P2, channel: ticket.ChannelPortal,
 		client: RequesterClient, requester: emailHendra, creator: emailHendra, what: "VPN / remote access",
 		subject:     "VPN access for the new finance officer",
 		description: "Our new finance officer starts next week and needs VPN access to the budgeting system.",
@@ -193,7 +193,7 @@ var demoTickets = []demoTicket{
 		},
 	},
 	{
-		number: 24860, typ: ticket.TypeIncident, priority: sla.P3, channel: ticket.ChannelWhatsApp,
+		number: 24860, typ: ticket.TypeIncident, priority: sla.P2, channel: ticket.ChannelWhatsApp,
 		client: RequesterClient, requester: emailDian, creator: emailRina, what: projectEmail,
 		subject:     "Mailbox full for Head of Office",
 		description: "Bu Dian sent a WhatsApp message: the Head of Office's mailbox is full and new mail bounces.",
@@ -204,14 +204,14 @@ var demoTickets = []demoTicket{
 		},
 	},
 	{
-		number: 24866, typ: ticket.TypeIncident, priority: sla.P2, channel: ticket.ChannelEmail,
+		number: 24866, typ: ticket.TypeIncident, priority: sla.P1, channel: ticket.ChannelEmail,
 		client: RequesterClient, requester: emailHendra, creator: emailRina, what: projectEmail,
 		subject:     "Shared mailbox stopped receiving mail",
 		description: "Pak Hendra emailed: the public complaints mailbox has received nothing since this morning.",
 		age:         minutesPerHour,
 	},
 	{
-		number: 24871, typ: ticket.TypeIncident, priority: sla.P1, channel: ticket.ChannelPortal,
+		number: 24871, typ: ticket.TypeIncident, priority: sla.P0, channel: ticket.ChannelPortal,
 		client: RequesterClient, requester: emailHendra, creator: emailHendra, what: projectEOffice,
 		subject:     "e-Office login fails for all staff after this morning's update",
 		description: "Since 08:00 nobody can sign in to e-Office. The page says **\"Session expired\"** right after the password is entered.\n\nWhat we tried:\n\n- clearing the browser cache\n- another browser (Chrome and Firefox)\n- a laptop outside the office network\n\nEvery department is affected.",
@@ -229,7 +229,7 @@ var demoTickets = []demoTicket{
 		},
 	},
 	{
-		number: 24888, typ: ticket.TypeIncident, priority: sla.P2, channel: ticket.ChannelEmail,
+		number: 24888, typ: ticket.TypeIncident, priority: sla.P1, channel: ticket.ChannelEmail,
 		client: clientBintan, requester: emailMaya, creator: emailYoga, what: projectBintanWeb,
 		subject:     "Website shows 502 error on and off",
 		description: "Bu Maya emailed: visitors get a 502 Bad Gateway error every few minutes, mostly on the news pages.",
@@ -247,7 +247,7 @@ var demoTickets = []demoTicket{
 		},
 	},
 	{
-		number: 24890, typ: ticket.TypeRequest, priority: sla.P3, channel: ticket.ChannelEmail,
+		number: 24890, typ: ticket.TypeRequest, priority: sla.P2, channel: ticket.ChannelEmail,
 		client: clientRiau, requester: emailFajar, creator: emailYoga, what: "VPN / remote access",
 		subject:     "VPN access for 3 new contractors",
 		description: "Pak Fajar emailed: three contractors join the SIPD team on Monday and need VPN access until the end of the year.",

@@ -9,13 +9,11 @@ import { Button } from '../../components/Button'
 import { Checkbox, CheckboxGroup } from '../../components/Checkbox'
 import { ConfirmDialog, FormDialog } from '../../components/Dialog'
 import { TextInput } from '../../components/TextInput'
-import { DATE_LOCALE } from '../../i18n/locale'
+import { formatList } from '../../i18n/locale'
 import { MemberActions, MemberStatusPill } from './MemberControls'
 import { clientRequestersAdminQueryOptions, useInviteRequester, useMemberAction, type MemberAction } from './queries'
 import { RequesterProjectsDialog } from './RequesterProjectsDialog'
 import { ErrorAlert } from './shared'
-
-const list = new Intl.ListFormat(DATE_LOCALE, { type: 'conjunction' })
 
 /**
  * A client's requesters (Settings › Clients): only administrators invite them (owner, 17 Nov).
@@ -109,7 +107,7 @@ export function RequestersDialog({ client, onClose }: { client: Client; onClose:
                     <span className="truncate text-sm text-muted">{[r.email, r.jobTitle].filter(Boolean).join(t('common.separator'))}</span>
                     {client.projects.length > 0 &&
                       (names.length > 0 ? (
-                        <span className="text-sm text-ink-2">{t('settings.clients.requesters.reportsOn', { projects: list.format(names) })}</span>
+                        <span className="text-sm text-ink-2">{t('settings.clients.requesters.reportsOn', { projects: formatList(names) })}</span>
                       ) : (
                         <span className="flex flex-wrap items-center gap-x-2 text-sm text-ink-2">
                           <Pill tone="warning">{t('settings.clients.requesters.noProjects')}</Pill>

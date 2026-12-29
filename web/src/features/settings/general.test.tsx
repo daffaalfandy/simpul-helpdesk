@@ -48,7 +48,7 @@ describe('Settings › General › Organisation', () => {
     expect(bar).toHaveTextContent('Unsaved changes to the organisation')
     await user.click(within(bar).getByRole('button', { name: 'Save changes' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Organisation saved.')
-    expect(state.orgBodies).toEqual([{ name: 'PT Vendor Teknologi', ticketPrefix: 'OPS', timezone: 'Asia/Makassar' }])
+    expect(state.orgBodies).toEqual([{ name: 'PT Vendor Teknologi', ticketPrefix: 'OPS', timezone: 'Asia/Makassar', defaultLanguage: 'en' }])
     // The header reads the saved organisation at once.
     expect(screen.getByRole('button', { name: 'Switch organization, now PT Vendor Teknologi' })).toBeInTheDocument()
   })

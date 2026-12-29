@@ -98,7 +98,11 @@ export function useUpdateOrganization() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (body: OrganizationInput) => unwrap(api.PUT('/organization', { body })),
-    onSuccess: (org) => queryClient.setQueryData(queryKeys.organization, org),
+    onSuccess: (org) => {
+      queryClient.setQueryData(queryKeys.organization, org)
+      // The default language is the reader's own until they pick one.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.me })
+    },
   })
 }
 

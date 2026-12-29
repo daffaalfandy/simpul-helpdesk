@@ -1,28 +1,28 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
 import { ApiError, ErrorCode } from '../../../api/client'
+import { useOrgTimeZone } from '../../../api/queries'
 import { slaReportQueryOptions } from '../../../api/reports'
-import { searchFromRange, validateReportSearch } from '../../../features/reports/months'
 import { SlaReportPage } from '../../../features/reports/SlaReportPage'
 import { paths } from '../../../lib/constants'
+import { searchFromRange, validateDateRangeSearch } from '../../../lib/dateRange'
 
-// Months the report doesn't serve (an old link or a hand-typed URL) open the current month.
-const UNSERVED_RANGE: ReadonlySet<string> = new Set([
-  ErrorCode.MonthInFuture,
-  ErrorCode.MonthOutOfRange,
-  ErrorCode.InvalidMonthRange,
-])
+/** Refusals for days that are real dates but outside the report's window. */
+const UNSERVED_RANGE: ReadonlySet<string> = new Set([ErrorCode.DateInFuture, ErrorCode.DateOutOfRange])
+
+/** Days the report doesn't serve (an old link or a hand-typed URL) open the current month. */
+const currentMonth = () => redirect({ to: paths.reportsSla, search: {}, replace: true })
 
 export const Route = createFileRoute('/_agent/reports/sla')({
-  validateSearch: validateReportSearch,
+  validateSearch: validateDateRangeSearch,
   loaderDeps: ({ search }) => search,
   loader: async ({ context: { queryClient }, deps }) => {
+    // The router keeps what validateSearch dropped, such as half a range or a month.
+    if ((deps.from || deps.to) && !validateDateRangeSearch(deps).from) throw currentMonth()
     try {
       return await queryClient.ensureQueryData(slaReportQueryOptions(deps))
     } catch (error) {
-      if ((deps.from || deps.to) && error instanceof ApiError && UNSERVED_RANGE.has(error.code)) {
-        throw redirect({ to: paths.reportsSla, search: {}, replace: true })
-      }
+      if (deps.from && error instanceof ApiError && UNSERVED_RANGE.has(error.code)) throw currentMonth()
       throw error
     }
   },
@@ -32,7 +32,6 @@ export const Route = createFileRoute('/_agent/reports/sla')({
 function SlaReportRoute() {
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
-  return (
-    <SlaReportPage search={search} onRangeChange={(range, current) => navigate({ search: searchFromRange(range, current) })} />
-  )
+  const timeZone = useOrgTimeZone()
+  return <SlaReportPage search={search} onRangeChange={(range) => navigate({ search: searchFromRange(range, timeZone) })} />
 }

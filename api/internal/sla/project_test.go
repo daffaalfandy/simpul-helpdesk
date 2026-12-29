@@ -52,7 +52,7 @@ func TestValidateProjectSLA(t *testing.T) {
 		{"defaults", DefaultProjectSLA(), nil},
 		{"reordered", reordered, nil},
 		{"missing a priority", missing, ErrTargetsIncomplete},
-		{"duplicate priority", modify(3, func(t *ProjectTarget) { t.Priority = P1 }), ErrTargetsIncomplete},
+		{"duplicate priority", modify(3, func(t *ProjectTarget) { t.Priority = P0 }), ErrTargetsIncomplete},
 		{"unknown priority", modify(3, func(t *ProjectTarget) { t.Priority = "P5" }), ErrTargetsIncomplete},
 		{"zero value", modify(0, func(t *ProjectTarget) { t.FirstResponse.Value = 0 }), ErrDurationRange},
 		{"longer than a year", modify(3, func(t *ProjectTarget) { t.Resolve = Duration{366, UnitDays} }), ErrDurationRange},
@@ -101,9 +101,9 @@ func TestValidateProjectSLARejectsAnEmptyWorkingDay(t *testing.T) {
 
 func TestProjectSLATarget(t *testing.T) {
 	s := DefaultProjectSLA()
-	got, ok := s.Target(P3)
+	got, ok := s.Target(P2)
 	if !ok || got.Resolve != (Duration{2, UnitWorkingDays}) {
-		t.Fatalf("Target(P3) = %+v, %v", got, ok)
+		t.Fatalf("Target(P2) = %+v, %v", got, ok)
 	}
 	if _, ok := s.Target("P9"); ok {
 		t.Fatal("Target found an unknown priority")

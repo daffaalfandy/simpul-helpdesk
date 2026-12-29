@@ -4,23 +4,23 @@ import { api, ApiError, type Problem } from './client'
 import { queryKeys } from './queries'
 import { unwrap } from './unwrap'
 
-/** The report's months ("2026-09" to "2026-11"); a missing end is the current month. */
-export type SlaReportMonths = { from?: string; to?: string }
+/** The report's first and last day ("2026-11-01" to "2026-11-30"); the current month without them. */
+export type SlaReportDays = { from?: string; to?: string }
 
-/** The SLA report over a range of months, or for this month when both are left out. */
-export const slaReportQueryOptions = ({ from, to }: SlaReportMonths) =>
+/** The SLA report over a range of days, or for this month when both are left out. */
+export const slaReportQueryOptions = ({ from, to }: SlaReportDays) =>
   queryOptions({
     queryKey: queryKeys.slaReport(from, to),
     queryFn: () => unwrap(api.GET('/reports/sla', { params: { query: { from, to } } })),
   })
 
-/** The months for every project as an Excel workbook. */
-export function downloadSlaExcel({ from, to }: SlaReportMonths): Promise<void> {
+/** The days for every project as an Excel workbook. */
+export function downloadSlaExcel({ from, to }: SlaReportDays): Promise<void> {
   return save(api.GET('/reports/sla/excel', { params: { query: { from, to } }, parseAs: 'blob' }))
 }
 
-/** One project's months as a PDF, to send to its client. */
-export function downloadSlaPdf(projectId: string, { from, to }: SlaReportMonths): Promise<void> {
+/** One project's days as a PDF, to send to its client. */
+export function downloadSlaPdf(projectId: string, { from, to }: SlaReportDays): Promise<void> {
   return save(
     api.GET('/reports/sla/projects/{projectId}/pdf', { params: { path: { projectId }, query: { from, to } }, parseAs: 'blob' }),
   )

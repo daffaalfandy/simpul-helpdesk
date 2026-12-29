@@ -59,19 +59,20 @@ func confirmDoD() dod.Config {
 	return c
 }
 
-// fastSLA is the quicker set the Projects mock gives e-Office: P1 fixed in 2 hours, at risk at
-// half time, and the client PIC alerted on a P1 breach. Placeholder numbers (HANDOFF §13 Q3).
+// fastSLA is the quicker set the Projects mock gives e-Office: P0 fixed in 2 hours, at risk at
+// half time, and the client PIC alerted on a P0 breach. Placeholder numbers (HANDOFF §13 Q3).
 func fastSLA() sla.ProjectSLA {
 	d := func(v int, u sla.Unit) sla.Duration { return sla.Duration{Value: v, Unit: u} }
 	s := sla.DefaultProjectSLA()
 	s.Targets = []sla.ProjectTarget{
-		{Priority: sla.P1, FirstResponse: d(15, sla.UnitMinutes), Resolve: d(2, sla.UnitHours), Deliver: d(2, sla.UnitHours), Calendar: sla.CalendarAlways},
-		{Priority: sla.P2, FirstResponse: d(30, sla.UnitMinutes), Resolve: d(4, sla.UnitHours), Deliver: d(8, sla.UnitHours), Calendar: sla.CalendarBusinessHours},
-		{Priority: sla.P3, FirstResponse: d(1, sla.UnitHours), Resolve: d(1, sla.UnitWorkingDays), Deliver: d(1, sla.UnitWorkingDays), Calendar: sla.CalendarBusinessHours},
-		{Priority: sla.P4, FirstResponse: d(2, sla.UnitHours), Resolve: d(3, sla.UnitWorkingDays), Deliver: d(3, sla.UnitWorkingDays), Calendar: sla.CalendarBusinessHours},
+		{Priority: sla.P0, FirstResponse: d(15, sla.UnitMinutes), Resolve: d(2, sla.UnitHours), Deliver: d(2, sla.UnitHours), Calendar: sla.CalendarAlways},
+		{Priority: sla.P1, FirstResponse: d(30, sla.UnitMinutes), Resolve: d(4, sla.UnitHours), Deliver: d(8, sla.UnitHours), Calendar: sla.CalendarBusinessHours},
+		{Priority: sla.P2, FirstResponse: d(1, sla.UnitHours), Resolve: d(1, sla.UnitWorkingDays), Deliver: d(1, sla.UnitWorkingDays), Calendar: sla.CalendarBusinessHours},
+		{Priority: sla.P3, FirstResponse: d(2, sla.UnitHours), Resolve: d(3, sla.UnitWorkingDays), Deliver: d(3, sla.UnitWorkingDays), Calendar: sla.CalendarBusinessHours},
+		{Priority: sla.P4, FirstResponse: d(4, sla.UnitHours), Resolve: d(5, sla.UnitWorkingDays), Deliver: d(5, sla.UnitWorkingDays), Calendar: sla.CalendarBusinessHours},
 	}
 	s.AtRiskPercent = sla.AtRiskHalf
-	s.NotifyPicOnP1Breach = true
+	s.NotifyPicOnP0Breach = true
 	return s
 }
 

@@ -1,9 +1,11 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, Outlet, useRouter } from '@tanstack/react-router'
 import { I18nProvider, RouterProvider } from 'react-aria-components'
+import { useTranslation } from 'react-i18next'
 
 import { NotFoundPage } from '../features/shell/pages'
-import { DATE_LOCALE } from '../i18n/locale'
+import { currentLanguage } from '../i18n'
+import { localeOf } from '../i18n/locale'
 
 export interface RouterContext {
   queryClient: QueryClient
@@ -20,9 +22,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
  */
 function Root() {
   const router = useRouter()
+  useTranslation() // re-renders when the language changes
   return (
     <RouterProvider navigate={(href) => router.navigate({ href })}>
-      <I18nProvider locale={DATE_LOCALE}>
+      <I18nProvider locale={localeOf(currentLanguage())}>
         <Outlet />
       </I18nProvider>
     </RouterProvider>

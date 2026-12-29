@@ -115,6 +115,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/language": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose the language the app, emails and exports use for the signed-in user */
+        put: operations["setMyLanguage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/project-filter": {
         parameters: {
             query?: never;
@@ -700,13 +717,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Priority names and descriptions, P1 to P4
+         * Priority names and descriptions, P0 to P4
          * @description Shared by every project. Requesters read them when they pick a priority.
          */
         get: operations["listPriorityLevels"];
         /**
          * Rename the priorities (admin only)
-         * @description Send all four levels. Error code `invalid_priority_levels`.
+         * @description Send all five levels. Error code `invalid_priority_levels`.
          */
         put: operations["updatePriorityLevels"];
         post?: never;
@@ -1225,7 +1242,7 @@ export interface paths {
          *     both days included, in the organisation's time zone. With neither date it covers the
          *     current month; give both or neither (`invalid_date_range`, 400, also when `to` comes
          *     before `from`). `doneFrom` and `doneTo` name the days it covers. Each column holds at
-         *     most 100 cards, P1 first, then the longest in the column, and reports its full size in
+         *     most 100 cards, P0 first, then the longest in the column, and reports its full size in
          *     `total`. Agents see the tickets of their assigned clients; supervisors and admins every
          *     ticket. The stats ignore `assignee`, `q`, `sla`, `from` and `to`.
          */
@@ -1840,15 +1857,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The SLA report over a range of months for every project (supervisors and admins)
-         * @description The report covers whole months, `from` to `to`, both included: the tickets created from
-         *     the 1st of `from` to the end of `to` (to date while `to` is the current month), in the
-         *     organisation's time zone, open or done. Both default to the current month.
+         * The SLA report over a range of days for every project (supervisors and admins)
+         * @description The report covers the tickets created on the days `from` to `to`, both included, in the
+         *     organisation's time zone, open or done. Leave both out for the current month.
          *     A ticket is within SLA while neither of its clocks has breached; breaches count tickets,
          *     not clocks. Every active project is listed, busiest first, then by client and project
-         *     name; a hidden project only when it has tickets in the range. Both months lie within the
-         *     12 months before the current one. Error codes `month_in_future`, `month_out_of_range`
-         *     and `invalid_month_range` (`to` before `from`), all 400.
+         *     name; a hidden project only when it has tickets in the range. The range starts no earlier
+         *     than the 1st of the month 12 months ago and ends no later than the current month. Error
+         *     codes `date_in_future`, `date_out_of_range` and `invalid_date_range` (`to` before `from`,
+         *     or only one of them), all 400.
          */
         get: operations["getSlaReport"];
         put?: never;
@@ -1867,13 +1884,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The SLA report over a range of months for every project as an Excel file (supervisors and admins)
-         * @description The months `from` to `to`, as in `getSlaReport`: a Summary sheet with the report's
+         * The SLA report over a range of days for every project as an Excel file (supervisors and admins)
+         * @description The days `from` to `to`, as in `getSlaReport`, in the user's language: a Summary sheet with the report's
          *     figures and a row per project (with its client and the client's contract number), and a
          *     Tickets sheet with one row per ticket. Times are written in the organisation's time zone,
-         *     named in the headers. The file is `sla-report-2026-11.xlsx` for one month and
-         *     `sla-report-2026-09-to-2026-11.xlsx` for several. Error codes `month_in_future`,
-         *     `month_out_of_range` and `invalid_month_range` (400).
+         *     named in the headers. The file is `sla-report-2026-11-01-to-2026-11-30.xlsx`. Error
+         *     codes `date_in_future`, `date_out_of_range` and `invalid_date_range` (400).
          */
         get: operations["exportSlaReportExcel"];
         put?: never;
@@ -1894,13 +1910,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * One project's SLA report over a range of months as a PDF (supervisors and admins)
-         * @description The project's figures, a row per priority and every ticket of the months `from` to `to`
-         *     (as in `getSlaReport`), to send to its client; it never shows another project's numbers.
-         *     Hidden projects have one too. A plain export, not signed. The file is
-         *     `sla-report-2026-11-<client>-<project>.pdf` for one month and
-         *     `sla-report-2026-09-to-2026-11-<client>-<project>.pdf` for several. Error codes
-         *     `month_in_future`, `month_out_of_range` and `invalid_month_range` (400).
+         * One project's SLA report over a range of days as a PDF (supervisors and admins)
+         * @description Every ticket of the project created on the days `from` to `to` (as in `getSlaReport`),
+         *     with its times against its SLA targets, then a summary and the SLA evaluation per
+         *     priority. It is in the user's language, to send to the project's client; it never shows
+         *     another project's numbers. Hidden projects have one too. A plain export, not signed. The
+         *     file is `sla-report-2026-11-01-to-2026-11-30-<client>-<project>.pdf`. Error codes
+         *     `date_in_future`, `date_out_of_range` and `invalid_date_range` (400).
          */
         get: operations["exportSlaProjectPdf"];
         put?: never;
@@ -1949,7 +1965,14 @@ export interface components {
             setupRequired: boolean;
             /** @description Where emails link to; set by the APP_URL environment variable on the server. */
             appUrl: string;
+            /** @description The first organization's default language, for the pages before sign-in. */
+            defaultLanguage: components["schemas"]["Language"];
         };
+        /**
+         * @description `en` English, `id` Bahasa Indonesia.
+         * @enum {string}
+         */
+        Language: "en" | "id";
         OrganizationSummary: {
             /** Format: uuid */
             id: string;
@@ -1969,6 +1992,8 @@ export interface components {
             id: string;
             /** @example Demo Vendor */
             name: string;
+            /** @description What people see until they pick a language; emails to people without an account use it too. */
+            defaultLanguage: components["schemas"]["Language"];
             /**
              * @description IANA time zone; times are shown in it.
              * @example Asia/Jakarta
@@ -1992,12 +2017,15 @@ export interface components {
             ticketPrefix: string;
             /** @example Asia/Jakarta */
             timezone: string;
+            defaultLanguage: components["schemas"]["Language"];
         };
         Me: {
             /** Format: uuid */
             id: string;
             email: string;
             name: string;
+            /** @description The user's choice, or the organization's default until they make one. */
+            language: components["schemas"]["Language"];
             /**
              * @description The role in `organization`. Null for staff who belong to no organization yet: they can
              *     only wait to be added to one.
@@ -2169,7 +2197,7 @@ export interface components {
             ticketPrefix: string;
         };
         /** @enum {string} */
-        Priority: "P1" | "P2" | "P3" | "P4";
+        Priority: "P0" | "P1" | "P2" | "P3" | "P4";
         /**
          * @description `business_hours` counts working minutes only; `always` runs 24/7.
          * @enum {string}
@@ -2219,10 +2247,10 @@ export interface components {
         };
         PriorityLevel: {
             code: components["schemas"]["Priority"];
-            /** @example Critical */
-            name: string;
-            /** @example A public service or the whole office is down */
-            description: string;
+            /** @description Null for the built-in name, which each reader sees in their own language. */
+            name: string | null;
+            /** @description What requesters read. Null for the built-in description, in the reader's language. */
+            description: string | null;
         };
         /**
          * @description `min` minutes, `h` hours, `wd` working days (one business-hours window), `d` calendar days.
@@ -2248,13 +2276,13 @@ export interface components {
          */
         AtRiskPercent: 50 | 75 | 90;
         ProjectSla: {
-            /** @description One per priority, P1 to P4. */
+            /** @description One per priority, P0 to P4. */
             targets: components["schemas"]["ProjectTarget"][];
             pauseOnWaitingClient: boolean;
             pauseOnUat: boolean;
             atRiskPercent: components["schemas"]["AtRiskPercent"];
             notifySupervisorOnBreach: boolean;
-            notifyPicOnP1Breach: boolean;
+            notifyPicOnP0Breach: boolean;
         };
         /**
          * @description Working days a ticket waits In UAT before the test is approved automatically; 0 never.
@@ -2468,7 +2496,7 @@ export interface components {
          */
         SlaClockName: "first_response" | "resolution";
         /**
-         * @description `instant` sends one email per change (grouped over about 2 minutes); summaries still send urgent items (P1, SLA, tests and questions for the client) right away.
+         * @description `instant` sends one email per change (grouped over about 2 minutes); summaries still send urgent items (P0, SLA, tests and questions for the client) right away.
          * @enum {string}
          */
         EmailFrequency: "instant" | "hourly" | "daily";
@@ -2688,7 +2716,7 @@ export interface components {
             id: string;
             name: string;
             description: string | null;
-            /** @description P1 to P4. */
+            /** @description P0 to P4. */
             targets: components["schemas"]["ProjectTarget"][];
         };
         IntakeCatalogItem: {
@@ -3115,7 +3143,7 @@ export interface components {
             /** @description Files on the description. */
             attachments: components["schemas"]["Attachment"][];
             sla: components["schemas"]["TicketSla"];
-            /** @description Every priority's targets from the ticket's SLA snapshot, P1 to P4. */
+            /** @description Every priority's targets from the ticket's SLA snapshot, P0 to P4. */
             slaTargets: components["schemas"]["ProjectTarget"][];
             /** Format: date-time */
             firstResponseAt: string | null;
@@ -3234,17 +3262,22 @@ export interface components {
             slaCalendar: components["schemas"]["SlaCalendar"] | null;
         };
         SlaReport: {
-            /** @description The report's first month, e.g. `2026-09`. */
+            /**
+             * Format: date
+             * @description The report's first day.
+             */
             from: string;
-            /** @description The report's last month, included, e.g. `2026-11`; the same as `from` for one month. */
+            /**
+             * Format: date
+             * @description The report's last day, included.
+             */
             to: string;
-            /** @description This month in the organisation's time zone. */
-            currentMonth: string;
-            /** @description The earliest month the report shows, 12 months before the current one. */
-            oldestMonth: string;
-            /** @description The month of the first ticket ever; null without tickets. */
-            firstMonth: string | null;
-            /** @description The range reaches the current month, which hasn't ended yet. */
+            /**
+             * Format: date
+             * @description The earliest day the report shows, the 1st of the month 12 months ago.
+             */
+            oldestDay: string;
+            /** @description The range reaches today, so its last day hasn't ended yet. */
             toDate: boolean;
             /**
              * Format: double
@@ -3391,9 +3424,9 @@ export interface components {
         UserId: string;
         TokenId: string;
         NotificationId: string;
-        /** @description The report's first month, such as `2026-09`; the current month when left out. */
+        /** @description The report's first day, such as `2026-11-01`. Leave both days out for the current month. */
         ReportFrom: string;
-        /** @description The report's last month, included, such as `2026-11`; the current month when left out. */
+        /** @description The report's last day, included, such as `2026-11-30`. */
         ReportTo: string;
         /** @description The first day a ticket may have been reported on, such as `2026-11-01`. */
         ReportedFrom: string;
@@ -3587,6 +3620,35 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setMyLanguage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    language: components["schemas"]["Language"];
+                };
+            };
+        };
+        responses: {
+            /** @description The user, with the new language */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -4520,7 +4582,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Priority levels, P1 first */
+            /** @description Priority levels, P0 first */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4546,7 +4608,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Updated, P1 first */
+            /** @description Updated, P0 first */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6232,9 +6294,9 @@ export interface operations {
     getSlaReport: {
         parameters: {
             query?: {
-                /** @description The report's first month, such as `2026-09`; the current month when left out. */
+                /** @description The report's first day, such as `2026-11-01`. Leave both days out for the current month. */
                 from?: components["parameters"]["ReportFrom"];
-                /** @description The report's last month, included, such as `2026-11`; the current month when left out. */
+                /** @description The report's last day, included, such as `2026-11-30`. */
                 to?: components["parameters"]["ReportTo"];
             };
             header?: never;
@@ -6261,9 +6323,9 @@ export interface operations {
     exportSlaReportExcel: {
         parameters: {
             query?: {
-                /** @description The report's first month, such as `2026-09`; the current month when left out. */
+                /** @description The report's first day, such as `2026-11-01`. Leave both days out for the current month. */
                 from?: components["parameters"]["ReportFrom"];
-                /** @description The report's last month, included, such as `2026-11`; the current month when left out. */
+                /** @description The report's last day, included, such as `2026-11-30`. */
                 to?: components["parameters"]["ReportTo"];
             };
             header?: never;
@@ -6293,9 +6355,9 @@ export interface operations {
     exportSlaProjectPdf: {
         parameters: {
             query?: {
-                /** @description The report's first month, such as `2026-09`; the current month when left out. */
+                /** @description The report's first day, such as `2026-11-01`. Leave both days out for the current month. */
                 from?: components["parameters"]["ReportFrom"];
-                /** @description The report's last month, included, such as `2026-11`; the current month when left out. */
+                /** @description The report's last day, included, such as `2026-11-30`. */
                 to?: components["parameters"]["ReportTo"];
             };
             header?: never;

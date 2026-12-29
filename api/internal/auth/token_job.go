@@ -23,8 +23,6 @@ const (
 
 	// TokensPath is the web app page that lists and revokes a user's tokens.
 	TokensPath = "account/mcp"
-
-	tokenExpiryLayout = "2 January 2006"
 )
 
 // SendTokenCreatedArgs queues the email that tells a user a token was made in their name. It
@@ -73,10 +71,14 @@ func (w *TokenCreatedEmailWorker) Work(ctx context.Context, job *river.Job[SendT
 	if err != nil {
 		return err
 	}
-	msg, err := mail.Render(mail.TemplateTokenCreated, user.Email, user.Name, mail.TokenCreatedData{
+	l, err := organization.LanguageOf(ctx, q, user.ID, org.ID)
+	if err != nil {
+		return err
+	}
+	msg, err := mail.Render(l, mail.TemplateTokenCreated, user.Email, user.Name, mail.TokenCreatedData{
 		Name: user.Name, OrgName: org.Name, LogoURL: organization.LogoURL(w.appURL, org),
 		TokenName: job.Args.Name, CanWrite: job.Args.Access == TokenWrite,
-		ExpiresOn: job.Args.ExpiresAt.In(loc).Format(tokenExpiryLayout), Link: w.appURL.JoinPath(TokensPath).String(),
+		ExpiresOn: l.LongDate(job.Args.ExpiresAt.In(loc)), Link: w.appURL.JoinPath(TokensPath).String(),
 	})
 	if err != nil {
 		return err

@@ -3,34 +3,37 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import type { SlaReportProject } from '../../api/client'
+import { useOrgTimeZone } from '../../api/queries'
 import { downloadSlaExcel, downloadSlaPdf, slaReportQueryOptions } from '../../api/reports'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
+import { DateRangeFilter } from '../../components/DateRangeFilter'
 import { EmptyState } from '../../components/EmptyState'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { paths } from '../../lib/constants'
+import { currentMonthRange, type DateRange, type DateRangeSearch } from '../../lib/dateRange'
+import { formatPercent } from '../../lib/percent'
 import { can } from '../../lib/roles'
 import { useSignedInUser } from '../shell/useSignedInUser'
-import { formatPercent, reportRangeLabel, reportSpan } from './format'
+import { reportRangeLabel, reportSpan } from './format'
 import { KpiTiles } from './KpiTiles'
-import { MonthRangePicker } from './MonthRangePicker'
-import type { MonthKey, MonthRange, ReportSearch } from './months'
 import { ProjectTable } from './ProjectTable'
 
 type Download = { kind: 'excel' } | { kind: 'pdf'; project: SlaReportProject }
 
 type SlaReportPageProps = {
-  /** The months in the URL; the current month when left out. */
-  search: ReportSearch
-  onRangeChange: (range: MonthRange, current: MonthKey) => void
+  /** The days in the URL; the current month when left out. */
+  search: DateRangeSearch
+  onRangeChange: (range: DateRange) => void
 }
 
-/** SLA report (Reports mock): every project over a range of months against the contract target, with exports. */
+/** SLA report (Reports mock): every project over a range of days against the contract target, with exports. */
 export function SlaReportPage({ search, onRangeChange }: SlaReportPageProps) {
   const { t } = useTranslation()
   const { data: report } = useSuspenseQuery(slaReportQueryOptions(search))
-  // The months the API answered for, so the files match what is on screen.
-  const range: MonthRange = { from: report.from, to: report.to }
+  const timeZone = useOrgTimeZone()
+  // The days the API answered for, so the files match what is on screen.
+  const range: DateRange = { from: report.from, to: report.to }
   const download = useMutation({
     mutationFn: (d: Download) => (d.kind === 'excel' ? downloadSlaExcel(range) : downloadSlaPdf(d.project.id, range)),
   })
@@ -46,13 +49,14 @@ export function SlaReportPage({ search, onRangeChange }: SlaReportPageProps) {
           <h1 className="text-3xl leading-tight font-extrabold tracking-title">{t('reports.title')}</h1>
           <p className="text-base text-muted">{t('reports.subtitle')}</p>
         </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <MonthRangePicker
+        <div className="flex flex-wrap items-center gap-2">
+          <DateRangeFilter
             value={range}
-            current={report.currentMonth}
-            oldest={report.oldestMonth}
-            first={report.firstMonth}
-            onChange={(r) => onRangeChange(r, report.currentMonth)}
+            timeZone={timeZone}
+            description={t('reports.range.hint')}
+            min={report.oldestDay}
+            max={currentMonthRange(timeZone).to}
+            onChange={onRangeChange}
           />
           <Button variant="outline" isPending={pending?.kind === 'excel'} onPress={() => download.mutate({ kind: 'excel' })}>
             {t('reports.downloadExcel')}
@@ -75,7 +79,7 @@ export function SlaReportPage({ search, onRangeChange }: SlaReportPageProps) {
         </EmptyState>
       ) : (
         <Card
-          title={t('reports.byProject', { period: reportRangeLabel(t, report.from, report.to, report.toDate) })}
+          title={t('reports.byProject', { period: reportRangeLabel(t, range, report.toDate) })}
           actions={<span className="text-sm text-muted">{t('reports.target', { target })}</span>}
         >
           <ProjectTable

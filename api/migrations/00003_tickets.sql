@@ -41,7 +41,7 @@ CREATE TABLE tickets (
   type              text NOT NULL CHECK (type IN ('incident', 'request')),
   status            text NOT NULL CHECK (status IN ('new', 'assigned', 'in_progress', 'waiting_on_client',
                                                     'in_uat', 'resolved', 'closed')),
-  priority          text NOT NULL CHECK (priority IN ('P1', 'P2', 'P3', 'P4')),
+  priority          text NOT NULL CHECK (priority IN ('P0', 'P1', 'P2', 'P3', 'P4')),
   channel           text NOT NULL CHECK (channel IN ('portal', 'phone', 'email', 'whatsapp', 'in_person')),
   client_id         uuid NOT NULL CONSTRAINT tickets_client_id_fkey REFERENCES clients (id) ON DELETE RESTRICT,
   requester_id      uuid NOT NULL CONSTRAINT tickets_requester_id_fkey REFERENCES users (id) ON DELETE RESTRICT,

@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest'
-import '../i18n'
+import { applyLanguage } from '../i18n'
 
 import { cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest'
@@ -30,6 +30,10 @@ const TEST_NOW = new Date('2026-11-18T03:00:00Z')
 vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true })
 beforeEach(() => {
   vi.setSystemTime(TEST_NOW)
+  // Tests read English unless they switch.
+  window.localStorage.clear()
+  window.sessionStorage.clear()
+  applyLanguage('en')
 })
 
 // Any API call without a handler fails the test.

@@ -72,7 +72,7 @@ func TestSeedIsIdempotent(t *testing.T) {
 		"projects":            count(`SELECT count(*) FROM projects`),
 		"project targets":     count(`SELECT count(*) FROM project_sla_targets`),
 		"default projects":    count(`SELECT count(*) FROM projects WHERE is_default`),
-		"e-Office P1 fix":     count(`SELECT resolve_value FROM project_sla_targets t JOIN projects p ON p.id = t.project_id WHERE p.name = 'e-Office' AND t.priority = 'P1'`),
+		"e-Office P0 fix":     count(`SELECT resolve_value FROM project_sla_targets t JOIN projects p ON p.id = t.project_id WHERE p.name = 'e-Office' AND t.priority = 'P0'`),
 		"tickets":             count(`SELECT count(*) FROM tickets t WHERE ` + demo),
 		"messages":            count(`SELECT count(*) FROM ticket_messages m JOIN tickets t ON t.id = m.ticket_id WHERE ` + demo),
 		"internal notes":      count(`SELECT count(*) FROM ticket_messages WHERE visibility = 'internal'`),
@@ -107,7 +107,7 @@ func TestSeedIsIdempotent(t *testing.T) {
 	want := map[string]int{
 		"users": 13, "clients": 9, "agent links": 8, "setup open": 0,
 		"holidays": presetDays * organizations, "invited": 4, "catalog items": 5,
-		"projects": 9, "tickets on projects": 15, "requests on default": 4, "project targets": 36, "default projects": 6, "e-Office P1 fix": 2,
+		"projects": 9, "tickets on projects": 15, "requests on default": 4, "project targets": 45, "default projects": 6, "e-Office P0 fix": 2,
 		"tickets": 15, "messages": 14, "internal notes": 1, "ticket history": 15, "next number": 24898,
 		"resolved today": 2, "assigned, not started": 1,
 		"watchers": 1, "notifications": 63, "emails pending": 0, "internal notes to client staff": 0,

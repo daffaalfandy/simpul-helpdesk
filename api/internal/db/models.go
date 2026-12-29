@@ -174,6 +174,7 @@ type Organization struct {
 	TicketPrefix    string
 	Timezone        string
 	FooterNote      *string
+	DefaultLanguage string
 	LogoKey         *string
 	LogoContentType *string
 	LogoUpdatedAt   *time.Time
@@ -212,8 +213,8 @@ type PersonalAccessToken struct {
 
 type Priority struct {
 	Code           string
-	Name           string
-	Description    string
+	Name           *string
+	Description    *string
 	UpdatedAt      time.Time
 	OrganizationID uuid.UUID
 }
@@ -229,7 +230,7 @@ type Project struct {
 	SlaPauseOnUat               bool
 	SlaAtRiskPercent            int16
 	SlaNotifySupervisorOnBreach bool
-	SlaNotifyPicOnP1Breach      bool
+	SlaNotifyPicOnP0Breach      bool
 	CreatedAt                   time.Time
 	UpdatedAt                   time.Time
 	DodConfig                   []byte
@@ -390,6 +391,7 @@ type User struct {
 	ClientID           *uuid.UUID
 	JobTitle           *string
 	Status             string
+	Language           *string
 	PasswordChangedAt  time.Time
 	LastLoginAt        *time.Time
 	CreatedAt          time.Time

@@ -12,6 +12,7 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/auth"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/db"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/httpapi/gen"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/lang"
 )
 
 // secondOrganization adds another vendor organization, with its defaults, and returns its id.
@@ -19,7 +20,7 @@ func (e *env) secondOrganization(t *testing.T, name, prefix string) uuid.UUID {
 	t.Helper()
 	ctx := context.Background()
 	q := e.st.Q()
-	id, err := q.CreateOrganization(ctx, db.CreateOrganizationParams{Name: name, TicketPrefix: prefix, Timezone: "Asia/Jayapura"})
+	id, err := q.CreateOrganization(ctx, db.CreateOrganizationParams{Name: name, TicketPrefix: prefix, Timezone: "Asia/Jayapura", DefaultLanguage: string(lang.English)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -237,7 +238,7 @@ func TestInviteNamesTheOrganization(t *testing.T) {
 func TestCreateOrganization(t *testing.T) {
 	e := newEnv(t)
 	admin := e.as(auth.RoleAdmin)
-	in := gen.OrganizationInput{Name: "PT Mitra Data", TicketPrefix: "md", Timezone: "Asia/Makassar"}
+	in := gen.OrganizationInput{Name: "PT Mitra Data", TicketPrefix: "md", Timezone: "Asia/Makassar", DefaultLanguage: gen.LanguageId}
 	expectProblem(t, e.as(auth.RoleSupervisor).do(http.MethodPost, "/organizations", in), http.StatusForbidden, apperr.CodeForbidden)
 	created := decode[gen.OrganizationSummary](t, admin.do(http.MethodPost, "/organizations", in), http.StatusCreated)
 	if created.TicketPrefix != "MD" || created.Timezone != "Asia/Makassar" {
@@ -250,7 +251,7 @@ func TestCreateOrganization(t *testing.T) {
 	}
 	levels := decode[[]gen.PriorityLevel](t, admin.in(created.Id).do(http.MethodGet, "/priorities", nil), http.StatusOK)
 	hours := decode[gen.BusinessHours](t, admin.in(created.Id).do(http.MethodGet, "/business-hours", nil), http.StatusOK)
-	if len(levels) != 4 || len(hours.Weekdays) != 5 || hours.Timezone != "Asia/Makassar" {
+	if len(levels) != 5 || len(hours.Weekdays) != 5 || hours.Timezone != "Asia/Makassar" {
 		t.Fatalf("defaults: %d priorities, hours %+v", len(levels), hours)
 	}
 }

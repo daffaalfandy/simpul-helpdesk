@@ -17,12 +17,13 @@ const TargetPercent = 90.0
 
 const percentScale = 100
 
-// Ticket is one ticket reported in the report's months, with its SLA outcome so far.
+// Ticket is one ticket reported on the report's days, with its SLA outcome so far.
 type Ticket struct {
 	ProjectID uuid.UUID
 	Priority  sla.Priority
 	Type      ticket.Type
 	Channel   ticket.Channel
+	State     State
 	// FirstResponse is the time on the clock until the first public staff reply; nil while
 	// unanswered or before the SLA scan has replayed the ticket.
 	FirstResponse         *time.Duration
@@ -119,12 +120,6 @@ type ProjectGroup struct {
 	Figures
 }
 
-// PriorityGroup is one priority's figures.
-type PriorityGroup struct {
-	Priority sla.Priority
-	Figures
-}
-
 // WaitingPause says how many of the report's tickets stop their resolution clock while waiting
 // on the client, so the report's footnote only claims what the clocks did.
 type WaitingPause string
@@ -156,7 +151,7 @@ func WaitingPauseOf(rows []Ticket) (WaitingPause, bool) {
 	}
 }
 
-// Report is the range of months for every project.
+// Report is the range of days for every project.
 type Report struct {
 	Totals Figures
 	// Projects lists the projects busiest first, then by client and project name.
@@ -200,21 +195,6 @@ func Build(projects []Project, rows []Ticket) Report {
 		return cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
 	})
 	return rep
-}
-
-// ByPriority groups rows by priority, P1 first. Only priorities with tickets appear.
-func ByPriority(rows []Ticket) []PriorityGroup {
-	byPriority := make(map[sla.Priority][]Ticket, len(sla.Priorities))
-	for _, r := range rows {
-		byPriority[r.Priority] = append(byPriority[r.Priority], r)
-	}
-	var out []PriorityGroup
-	for _, p := range sla.Priorities {
-		if own := byPriority[p]; len(own) > 0 {
-			out = append(out, PriorityGroup{Priority: p, Figures: Summarize(own)})
-		}
-	}
-	return out
 }
 
 // HoursMinutes splits d into whole hours and the minutes left, rounded down. Report times are

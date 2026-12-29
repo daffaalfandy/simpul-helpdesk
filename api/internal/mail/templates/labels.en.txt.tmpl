@@ -1,4 +1,22 @@
-{{- /* Shared copy for notification emails. HTML templates reach these through the text func. */ -}}
+{{- /* English copy for every email. The layouts in <name>.txt.tmpl and <name>.html.tmpl hold no
+       words of their own; HTML layouts reach these through the text func. labels.id.txt.tmpl
+       defines the same blocks in Indonesian. */ -}}
+
+{{define "org.support"}}{{.}} Support{{end}}
+
+{{define "support.team"}}Support team{{end}}
+
+{{define "greeting"}}Hello {{.Name}},{{end}}
+
+{{define "signature"}}The {{.OrgName}} support team{{end}}
+
+{{define "status.title"}}Status{{end}}
+
+{{define "also.title"}}Also changed{{end}}
+
+{{define "settings.manage"}}Manage notifications{{end}}
+
+{{define "powered"}}Powered by SimDesk{{end}}
 
 {{define "label.status"}}{{if eq .Status "new"}}New{{else if eq .Status "assigned"}}Assigned{{else if eq .Status "in_progress"}}In progress{{else if eq .Status "waiting_on_client"}}{{if .Portal}}Waiting on you{{else}}Waiting on client{{end}}{{else if eq .Status "in_uat"}}{{if .Portal}}Ready for your test{{else}}In UAT{{end}}{{else if eq .Status "resolved"}}Resolved{{else if eq .Status "closed"}}Closed{{else}}{{.Status}}{{end}}{{end}}
 
@@ -111,3 +129,30 @@
 {{define "label.duration"}}{{.TargetValue}} {{if eq .TargetUnit "min"}}{{if eq .TargetValue 1}}minute{{else}}minutes{{end}}{{else if eq .TargetUnit "h"}}{{if eq .TargetValue 1}}hour{{else}}hours{{end}}{{else if eq .TargetUnit "wd"}}{{if eq .TargetValue 1}}working day{{else}}working days{{end}}{{else}}{{if eq .TargetValue 1}}day{{else}}days{{end}}{{end}}{{end}}
 
 {{define "sla.line"}}{{if .Request}}Delivery target{{else}}Fix target{{end}}: {{template "label.duration" .}}{{if and .PauseWaiting .PauseUAT}} · time waiting for your reply or test doesn't count{{else if .PauseWaiting}} · time waiting for your reply doesn't count{{else if .PauseUAT}} · time waiting for your test doesn't count{{end}}{{end}}
+
+{{define "invite.title"}}You're invited to the {{.OrgName}} service desk{{end}}
+{{define "invite.role"}}{{if eq .Role "admin"}}an administrator{{else if eq .Role "supervisor"}}a supervisor{{else if eq .Role "agent"}}an agent{{else}}{{.ClientName}} staff{{end}}{{end}}
+{{define "invite.intro"}}{{if .InviterName}}{{.InviterName}} invited you{{else}}You're invited{{end}} to the {{.OrgName}} service desk as {{template "invite.role" .}}.{{end}}
+{{define "invite.action"}}Set your password{{end}}
+{{define "invite.link"}}Set your password to sign in. The link works once and expires in {{.ExpiresIn}}.{{end}}
+{{define "invite.after"}}Then sign in with this email address. If you weren't expecting this, you can ignore it.{{end}}
+
+{{define "password_reset.title"}}Reset your {{.OrgName}} password{{end}}
+{{define "password_reset.intro"}}We received a request to reset the password for your {{.OrgName}} helpdesk account.{{end}}
+{{define "password_reset.link"}}Choose a new password with this link. It works once and expires in {{.ExpiresIn}}.{{end}}
+{{define "password_reset.action"}}Choose a new password{{end}}
+{{define "password_reset.ignore"}}If you didn't ask for this, you can ignore this email. Your password stays the same.{{end}}
+
+{{define "token_created.title"}}New access token for your {{.OrgName}} account{{end}}
+{{define "token_created.intro"}}A personal access token was made with your {{.OrgName}} service desk account. It lets an AI client work as you.{{end}}
+{{define "token_created.name"}}Name{{end}}
+{{define "token_created.access_title"}}Access{{end}}
+{{define "token_created.access"}}{{if .CanWrite}}Read and write{{else}}Read only{{end}}{{end}}
+{{define "token_created.expires"}}Expires{{end}}
+{{define "token_created.yours"}}If this was you, there is nothing to do.{{end}}
+{{define "token_created.not_yours"}}If it wasn't, someone knows your password. Revoke the token, then reset your password. A reset doesn't revoke tokens, so do both.{{end}}
+{{define "token_created.action"}}See your tokens{{end}}
+
+{{define "sla_breach_pic.title"}}{{.Priority}} missed its fix target{{end}}
+{{define "sla_breach_pic.body"}}This {{.Priority}} ticket for {{.ClientName}} missed its fix target of {{template "label.duration" .}}. The target passed at {{.PassedAt}}.{{end}}
+{{define "sla_breach_pic.reason"}}You're getting this because you're the contact person for {{.ClientName}}.{{end}}

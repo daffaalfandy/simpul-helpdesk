@@ -9,7 +9,7 @@ const WORKING_DAY = 540
 const t = i18n.t.bind(i18n)
 
 const target = (first: ProjectTarget['firstResponse'], resolve: ProjectTarget['resolve'], deliver = resolve): ProjectTarget => ({
-  priority: 'P2',
+  priority: 'P1',
   firstResponse: first,
   resolve,
   deliver,

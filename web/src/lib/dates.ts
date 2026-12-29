@@ -1,6 +1,6 @@
 import { fromDate, isSameDay, isSameYear } from '@internationalized/date'
 
-import { DATE_LOCALE } from '../i18n/locale'
+import { dateFormat } from '../i18n/locale'
 import { JUST_NOW_MS, MINUTES_PER_HOUR, MS_PER_MINUTE } from './constants'
 
 // Dates from the API are civil dates ("2026-03-01"); format them in UTC so the
@@ -11,34 +11,33 @@ function parseISODate(iso: string): Date {
   return new Date(`${iso}T00:00:00Z`)
 }
 
-const monthFormat = new Intl.DateTimeFormat(DATE_LOCALE, { month: 'short', timeZone: UTC })
-const monthYearFormat = new Intl.DateTimeFormat(DATE_LOCALE, { month: 'short', year: 'numeric', timeZone: UTC })
-const longDateFormat = new Intl.DateTimeFormat(DATE_LOCALE, {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: UTC,
-})
+// Formats are options, not formatters: the language, and with it the locale, can change.
+const MONTH: Intl.DateTimeFormatOptions = { month: 'short' }
+const MONTH_YEAR: Intl.DateTimeFormatOptions = { month: 'short', year: 'numeric' }
+const DAY_MONTH: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }
+const DAY_MONTH_YEAR: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
+const LONG_DATE: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }
+const TODAY: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }
+const CLOCK: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+
+const inZone = (options: Intl.DateTimeFormatOptions, timeZone: string) => dateFormat({ ...options, timeZone })
 
 /** "Mar 2026" */
 export function formatMonthYear(iso: string): string {
-  return monthYearFormat.format(parseISODate(iso))
+  return inZone(MONTH_YEAR, UTC).format(parseISODate(iso))
 }
 
 /** "Mon, 1 Jun 2026" */
 export function formatLongDate(iso: string): string {
-  return longDateFormat.format(parseISODate(iso))
+  return inZone(LONG_DATE, UTC).format(parseISODate(iso))
 }
-
-const dayMonthYearUTC = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: UTC })
 
 /**
  * Two calendar days and everything between, written once: "1–30 Nov 2026", "1 Oct – 30 Nov 2026",
  * or "18 Nov 2026" when both are the same day.
  */
 export function formatDateRange(from: string, to: string): string {
-  return dayMonthYearUTC.formatRange(parseISODate(from), parseISODate(to))
+  return inZone(DAY_MONTH_YEAR, UTC).formatRange(parseISODate(from), parseISODate(to))
 }
 
 /** A contract period with both ends: "Jan–Dec 2026" or "Mar 2026–Feb 2027". */
@@ -46,9 +45,9 @@ export function formatPeriod(start: string, end: string): string {
   const a = parseISODate(start)
   const b = parseISODate(end)
   if (a.getUTCFullYear() === b.getUTCFullYear()) {
-    return `${monthFormat.format(a)}–${monthYearFormat.format(b)}`
+    return `${inZone(MONTH, UTC).format(a)}–${inZone(MONTH_YEAR, UTC).format(b)}`
   }
-  return `${monthYearFormat.format(a)}–${monthYearFormat.format(b)}`
+  return `${inZone(MONTH_YEAR, UTC).format(a)}–${inZone(MONTH_YEAR, UTC).format(b)}`
 }
 
 /** Today's year in the browser. */
@@ -59,47 +58,32 @@ export function currentYear(now = new Date()): number {
 // Timestamps from the API are instants; show them in the organisation's time zone so
 // agents and requesters see the same clock (HANDOFF §6: WIB by default).
 
-type ZoneFormats = {
-  clock: Intl.DateTimeFormat
-  dayMonth: Intl.DateTimeFormat
-  dayMonthYear: Intl.DateTimeFormat
-  today: Intl.DateTimeFormat
-}
-
-const zoneFormats = new Map<string, ZoneFormats>()
-
-function formatsFor(timeZone: string): ZoneFormats {
-  let f = zoneFormats.get(timeZone)
-  if (!f) {
-    f = {
-      clock: new Intl.DateTimeFormat(DATE_LOCALE, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }),
-      dayMonth: new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', timeZone }),
-      dayMonthYear: new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone }),
-      today: new Intl.DateTimeFormat(DATE_LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone }),
-    }
-    zoneFormats.set(timeZone, f)
-  }
-  return f
-}
-
-/** "08:14" */
+/** "08:14", or "08.14" in Indonesian */
 export function formatClock(iso: string, timeZone: string): string {
-  return formatsFor(timeZone).clock.format(new Date(iso))
+  return inZone(CLOCK, timeZone).format(new Date(iso))
+}
+
+/** A time of day from the API ("08:00", up to "24:00") as the language writes it: "08:00", "08.00". */
+export function formatTimeOfDay(time: string): string {
+  const separator = dateFormat({ ...CLOCK, timeZone: UTC })
+    .formatToParts(0)
+    .find((p) => p.type === 'literal')
+  return time.replace(':', separator?.value ?? ':')
 }
 
 /** "12 Nov" */
 export function formatDayMonth(iso: string, timeZone: string): string {
-  return formatsFor(timeZone).dayMonth.format(new Date(iso))
+  return inZone(DAY_MONTH, timeZone).format(new Date(iso))
 }
 
 /** "12 Nov 2026" */
 export function formatDayMonthYear(iso: string, timeZone: string): string {
-  return formatsFor(timeZone).dayMonthYear.format(new Date(iso))
+  return inZone(DAY_MONTH_YEAR, timeZone).format(new Date(iso))
 }
 
 /** "Thursday, 12 November 2026" in the organisation's time zone. */
 export function formatToday(timeZone: string, now = new Date()): string {
-  return formatsFor(timeZone).today.format(now)
+  return inZone(TODAY, timeZone).format(now)
 }
 
 /** How a timestamp should be written: "Just now", a time today, a date this year, or a full date. */
@@ -128,7 +112,7 @@ const ZONE_ABBREVIATIONS: Record<string, string> = {
 export function zoneAbbreviation(timeZone: string): string {
   const known = ZONE_ABBREVIATIONS[timeZone]
   if (known) return known
-  const part = new Intl.DateTimeFormat(DATE_LOCALE, { timeZone, timeZoneName: 'short' })
+  const part = dateFormat({ timeZone, timeZoneName: 'short' })
     .formatToParts(new Date())
     .find((p) => p.type === 'timeZoneName')
   return part?.value ?? timeZone

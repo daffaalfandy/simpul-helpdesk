@@ -72,7 +72,7 @@ type assignInput struct {
 
 type priorityInput struct {
 	Key      string `json:"key" jsonschema:"The ticket key, for example HD-24871"`
-	Priority string `json:"priority" jsonschema:"P1 (most urgent) to P4"`
+	Priority string `json:"priority" jsonschema:"P0 (most urgent) to P4"`
 	Reason   string `json:"reason" jsonschema:"Why the priority changes, 1 to 500 characters; it shows in the ticket's activity"`
 }
 

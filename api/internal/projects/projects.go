@@ -45,7 +45,7 @@ const (
 	dataPauseOnUAT               = "pause_on_uat"
 	dataAtRiskPercent            = "at_risk_percent"
 	dataNotifySupervisorOnBreach = "notify_supervisor_on_breach"
-	dataNotifyPicOnP1Breach      = "notify_pic_on_p1_breach"
+	dataNotifyPicOnP0Breach      = "notify_pic_on_p0_breach"
 	dataFirstResponse            = "first_response"
 	dataResolve                  = "resolve"
 	dataDeliver                  = "deliver"
@@ -54,7 +54,7 @@ const (
 	dataDoDMandatory             = "dod_mandatory"
 	dataAllowTicketOverride      = "allow_ticket_override"
 	dataLinkedRequesters         = "linked_requester_ids"
-	// dataTargetField names one priority's field in audit data, e.g. "P1.resolve".
+	// dataTargetField names one priority's field in audit data, e.g. "P0.resolve".
 	dataTargetField = "%s.%s"
 )
 
@@ -470,11 +470,11 @@ func WriteSLA(ctx context.Context, q *db.Queries, id uuid.UUID, s sla.ProjectSLA
 		PauseOnUat:               s.PauseOnUAT,
 		AtRiskPercent:            int16(s.AtRiskPercent),
 		NotifySupervisorOnBreach: s.NotifySupervisorOnBreach,
-		NotifyPicOnP1Breach:      s.NotifyPicOnP1Breach,
+		NotifyPicOnP0Breach:      s.NotifyPicOnP0Breach,
 	})
 }
 
-// slaChanges lists every target field and setting that changed, keyed like "P1.resolve".
+// slaChanges lists every target field and setting that changed, keyed like "P0.resolve".
 func slaChanges(prev, next sla.ProjectSLA) audit.Changes {
 	c := audit.Changes{}
 	for _, t := range next.Targets {
@@ -489,7 +489,7 @@ func slaChanges(prev, next sla.ProjectSLA) audit.Changes {
 	audit.Track(c, dataPauseOnUAT, prev.PauseOnUAT, next.PauseOnUAT)
 	audit.Track(c, dataAtRiskPercent, prev.AtRiskPercent, next.AtRiskPercent)
 	audit.Track(c, dataNotifySupervisorOnBreach, prev.NotifySupervisorOnBreach, next.NotifySupervisorOnBreach)
-	audit.Track(c, dataNotifyPicOnP1Breach, prev.NotifyPicOnP1Breach, next.NotifyPicOnP1Breach)
+	audit.Track(c, dataNotifyPicOnP0Breach, prev.NotifyPicOnP0Breach, next.NotifyPicOnP0Breach)
 	return c
 }
 
@@ -516,7 +516,7 @@ func get(ctx context.Context, q *db.Queries, orgID, id uuid.UUID, agentID *uuid.
 }
 
 // TargetsByProject reads targets for one project, or for all of the organization's when id is
-// nil, ordered P1–P4.
+// nil, ordered P0–P4.
 func TargetsByProject(ctx context.Context, q *db.Queries, orgID uuid.UUID, id *uuid.UUID) (map[uuid.UUID][]sla.ProjectTarget, error) {
 	rows, err := q.ListProjectSlaTargets(ctx, db.ListProjectSlaTargetsParams{OrganizationID: orgID, ProjectID: id})
 	if err != nil {
@@ -546,7 +546,7 @@ func settingsFromRow(r db.GetProjectForUpdateRow) sla.ProjectSettings {
 		PauseOnUAT:               r.SlaPauseOnUat,
 		AtRiskPercent:            sla.AtRiskPercent(r.SlaAtRiskPercent),
 		NotifySupervisorOnBreach: r.SlaNotifySupervisorOnBreach,
-		NotifyPicOnP1Breach:      r.SlaNotifyPicOnP1Breach,
+		NotifyPicOnP0Breach:      r.SlaNotifyPicOnP0Breach,
 	}
 }
 
@@ -567,7 +567,7 @@ func fromRow(r db.GetProjectRow, targets []sla.ProjectTarget, orgHours sla.OrgHo
 			PauseOnUAT:               r.SlaPauseOnUat,
 			AtRiskPercent:            sla.AtRiskPercent(r.SlaAtRiskPercent),
 			NotifySupervisorOnBreach: r.SlaNotifySupervisorOnBreach,
-			NotifyPicOnP1Breach:      r.SlaNotifyPicOnP1Breach,
+			NotifyPicOnP0Breach:      r.SlaNotifyPicOnP0Breach,
 		}},
 		DoD: cfg, DoDMandatory: r.DodMandatory, AllowTicketOverride: r.AllowTicketOverride, Repository: repositoryRef(r),
 		OpenTicketCount: int(r.OpenTicketCount), CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,

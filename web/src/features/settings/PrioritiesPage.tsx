@@ -22,40 +22,38 @@ const MAX_DESCRIPTION_LENGTH = 200
 
 type Field = 'name' | 'description'
 
-const isBlank = (s: string) => s.trim() === ''
+/** What a field holds as the API takes it: null, the built-in wording, when it is empty. */
+const ownText = (s: string | null) => (s?.trim() ? s : null)
 
-/** Settings › Priorities (follow-up #1): global priority names, and the impact × urgency guidance. */
+/**
+ * Settings › Priorities (follow-up #1): global priority names, and the impact × urgency guidance.
+ * An empty field uses the built-in wording, which everyone reads in their own language; the
+ * placeholder shows it.
+ */
 export function PrioritiesPage() {
   const { t } = useTranslation()
   const { data: saved } = useSuspenseQuery(priorityLevelsQueryOptions)
   const [draft, setDraft] = useState<PriorityLevel[]>(saved)
-  const [showErrors, setShowErrors] = useState(false)
   const [flash, setFlash] = useState(false)
   const save = useSavePriorityLevels()
   const namesId = useId()
   const dirty = draft.some((l, i) => l.name !== saved[i]?.name || l.description !== saved[i]?.description)
-  const invalid = draft.some((l) => isBlank(l.name) || isBlank(l.description))
 
   const edit = (code: Priority, field: Field, value: string) => {
     setFlash(false)
-    setDraft((levels) => levels.map((l) => (l.code === code ? { ...l, [field]: value } : l)))
+    setDraft((levels) => levels.map((l) => (l.code === code ? { ...l, [field]: ownText(value) } : l)))
   }
   const discard = () => {
     setDraft(saved)
-    setShowErrors(false)
     save.reset()
   }
-  const submit = () => {
-    setShowErrors(true)
-    if (invalid) return
+  const submit = () =>
     save.mutate(draft, {
       onSuccess: (levels) => {
         setDraft(levels)
-        setShowErrors(false)
         setFlash(true)
       },
     })
-  }
 
   return (
     <>
@@ -80,6 +78,7 @@ export function PrioritiesPage() {
               {t('settings.priorities.namesTitle')}
             </h3>
             <p className="text-sm text-muted">{t('settings.priorities.namesHelper')}</p>
+            <p className="text-sm text-muted">{t('settings.priorities.builtinHint')}</p>
           </div>
           {draft.map((level) => {
             const forPriority = <span className="sr-only"> {t('settings.priorities.forPriority', { priority: level.code })}</span>
@@ -94,11 +93,10 @@ export function PrioritiesPage() {
                       {forPriority}
                     </>
                   }
-                  value={level.name}
+                  value={level.name ?? ''}
+                  placeholder={t(`priority.builtin.${level.code}.name`)}
                   maxLength={MAX_NAME_LENGTH}
                   onChange={(v) => edit(level.code, 'name', v)}
-                  isInvalid={showErrors && isBlank(level.name)}
-                  errorMessage={t('settings.priorities.required')}
                 />
                 <TextInput
                   className="flex-[3_1_260px]"
@@ -108,11 +106,10 @@ export function PrioritiesPage() {
                       {forPriority}
                     </>
                   }
-                  value={level.description}
+                  value={level.description ?? ''}
+                  placeholder={t(`priority.builtin.${level.code}.description`)}
                   maxLength={MAX_DESCRIPTION_LENGTH}
                   onChange={(v) => edit(level.code, 'description', v)}
-                  isInvalid={showErrors && isBlank(level.description)}
-                  errorMessage={t('settings.priorities.required')}
                 />
               </div>
             )
@@ -132,7 +129,7 @@ export function PrioritiesPage() {
 const IMPACTS = ['office', 'team', 'user'] as const
 const URGENCIES = ['canWait', 'slowed', 'stopped'] as const
 const MATRIX: Record<(typeof IMPACTS)[number], readonly Priority[]> = {
-  office: ['P2', 'P1', 'P1'],
+  office: ['P2', 'P1', 'P0'],
   team: ['P3', 'P2', 'P1'],
   user: ['P4', 'P3', 'P2'],
 }

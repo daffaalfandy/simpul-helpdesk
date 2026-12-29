@@ -12,6 +12,20 @@ FROM users u
 LEFT JOIN clients c ON c.id = u.client_id
 WHERE u.id = @id;
 
+-- name: GetUserLanguage :one
+-- The language a user reads: their own choice, else the default of the organization given, of
+-- their client's, of the one they last worked in, or of the install's first. fallback is for an
+-- install without any.
+SELECT coalesce(u.language, o.default_language, f.default_language, @fallback::text)::text AS language
+FROM users u
+LEFT JOIN clients c ON c.id = u.client_id
+LEFT JOIN organizations o ON o.id = coalesce(sqlc.narg(organization_id)::uuid, c.organization_id, u.last_organization_id)
+LEFT JOIN LATERAL (SELECT default_language FROM organizations ORDER BY created_at, id LIMIT 1) f ON true
+WHERE u.id = @id;
+
+-- name: SetUserLanguage :exec
+UPDATE users SET language = @language WHERE id = @id;
+
 -- name: ListUsers :many
 -- The people of one organization: administrators, its members with their role there, and its
 -- clients' requesters.

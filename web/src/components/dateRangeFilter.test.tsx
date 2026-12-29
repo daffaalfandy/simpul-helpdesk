@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { I18nProvider } from 'react-aria-components'
 import { describe, expect, it, vi } from 'vitest'
 
-import { DATE_LOCALE } from '../i18n/locale'
+import { currentLocale } from '../i18n/locale'
 import type { DateRange } from '../lib/dateRange'
 import { DateRangeFilter } from './DateRangeFilter'
 
@@ -14,7 +14,7 @@ const NOVEMBER = { from: '2026-11-01', to: '2026-11-30' }
 function Filter({ onChange }: { onChange: (range: DateRange) => void }) {
   const [value, setValue] = useState<DateRange>(NOVEMBER)
   return (
-    <I18nProvider locale={DATE_LOCALE}>
+    <I18nProvider locale={currentLocale()}>
       <DateRangeFilter
         value={value}
         timeZone="Asia/Jakarta"

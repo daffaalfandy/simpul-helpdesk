@@ -17,8 +17,8 @@ SELECT code, name, description FROM priorities WHERE organization_id = $1 ORDER 
 
 type ListPriorityLevelsRow struct {
 	Code        string
-	Name        string
-	Description string
+	Name        *string
+	Description *string
 }
 
 func (q *Queries) ListPriorityLevels(ctx context.Context, organizationID uuid.UUID) ([]ListPriorityLevelsRow, error) {
@@ -47,8 +47,8 @@ SELECT code, name, description FROM priorities WHERE organization_id = $1 ORDER 
 
 type ListPriorityLevelsForUpdateRow struct {
 	Code        string
-	Name        string
-	Description string
+	Name        *string
+	Description *string
 }
 
 func (q *Queries) ListPriorityLevelsForUpdate(ctx context.Context, organizationID uuid.UUID) ([]ListPriorityLevelsForUpdateRow, error) {
@@ -77,8 +77,8 @@ WHERE organization_id = $3 AND code = $4
 `
 
 type UpdatePriorityLevelParams struct {
-	Name           string
-	Description    string
+	Name           *string
+	Description    *string
 	OrganizationID uuid.UUID
 	Code           string
 }

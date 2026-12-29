@@ -106,7 +106,7 @@ describe('report an issue', () => {
 
     await user.click(screen.getByRole('button', { name: /Which system\?/ }))
     await user.click(await screen.findByRole('option', { name: /e-Office/ }))
-    expect(screen.getByText(/P1 issues are handled 24\/7\./)).toBeInTheDocument()
+    expect(screen.getByText(/P0 issues are handled 24\/7\./)).toBeInTheDocument()
     const p1 = screen.getByRole('radio', { name: /Critical/ }).closest('label') as HTMLElement
     expect(within(p1).getByText('First reply: 15 min')).toBeInTheDocument()
     expect(within(p1).getByText('Fixed within: 2 hours')).toBeInTheDocument()
@@ -139,7 +139,7 @@ describe('report an issue', () => {
     expect(hours).toHaveAccessibleDescription("You can't change this after the ticket is created.")
     const working = within(hours).getByRole('radio', { name: /Working hours/ })
     expect(working).toBeChecked()
-    expect(working).toHaveAccessibleName(/Usual for P3.*Monday – Friday, 07:00 – 15:00 WIB. Nights, days off and holidays don't count./)
+    expect(working).toHaveAccessibleName(/Usual for P2.*Monday – Friday, 07:00 – 15:00 WIB. Nights, days off and holidays don't count./)
     const p3 = screen.getByRole('radio', { name: /Standard/ }).closest('label') as HTMLElement
     expect(within(p3).getByText('Fixed within: 2 working days')).toBeInTheDocument()
 
@@ -156,7 +156,7 @@ describe('report an issue', () => {
     await writeRichText(user, screen.getByRole('textbox', { name: 'Details' }), 'Since this morning.')
     await user.click(screen.getByRole('button', { name: 'Submit ticket' }))
     await screen.findByRole('heading', { name: 'Ticket HD-24892 received' })
-    expect(lastRequest('POST', '/tickets')?.body).toMatchObject({ priority: 'P3', slaCalendar: 'always' })
+    expect(lastRequest('POST', '/tickets')?.body).toMatchObject({ priority: 'P2', slaCalendar: 'always' })
     await user.click(screen.getByRole('link', { name: 'View ticket' }))
     expect(await screen.findByText('Runs 24/7, chosen when the ticket was created')).toBeInTheDocument()
   })
@@ -169,7 +169,7 @@ describe('report an issue', () => {
     await user.click(await screen.findByRole('option', { name: /e-Office/ }))
     await user.click(screen.getByRole('radio', { name: /Standard/ }))
     await user.click(screen.getByRole('radio', { name: /Critical/ }))
-    expect(screen.getByRole('radio', { name: /24 hours.*Usual for P1/ })).toBeChecked()
+    expect(screen.getByRole('radio', { name: /24 hours.*Usual for P0/ })).toBeChecked()
     await writeRichText(user, screen.getByRole('textbox', { name: 'Details' }), 'Since this morning.')
     await user.click(screen.getByRole('button', { name: 'Submit ticket' }))
     await screen.findByRole('heading', { name: 'Ticket HD-24892 received' })
@@ -182,7 +182,7 @@ describe('report an issue', () => {
     if (!project) throw new Error('no fixture')
     project.sla = {
       ...project.sla,
-      targets: project.sla.targets.map((x) => (x.priority === 'P1' ? { ...x, resolve: { value: 1, unit: 'wd' } } : x)),
+      targets: project.sla.targets.map((x) => (x.priority === 'P0' ? { ...x, resolve: { value: 1, unit: 'wd' } } : x)),
     }
     renderApp('/portal/new')
     await user.click(await screen.findByRole('button', { name: /Which system\?/ }))
@@ -222,7 +222,7 @@ describe('report an issue', () => {
     const body = lastRequest('POST', '/tickets')?.body as Record<string, unknown>
     expect(body).toMatchObject({
       type: 'incident',
-      priority: 'P2',
+      priority: 'P1',
       subject: 'Printer offline',
       description: 'Since this morning.',
       projectId: PROJECT_IDS.eOffice,

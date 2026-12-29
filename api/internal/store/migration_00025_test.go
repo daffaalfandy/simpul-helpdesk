@@ -50,7 +50,7 @@ func TestTicketPeopleStayInTheirTenancy(t *testing.T) {
 	other := row(`INSERT INTO organizations (name, ticket_prefix) VALUES ('Other', 'OT') RETURNING id`)
 	for _, o := range []uuid.UUID{org, other} {
 		exec(`INSERT INTO priorities (organization_id, code, name, description)
-			SELECT $1, c, 'N', 'd' FROM unnest(ARRAY['P1', 'P2', 'P3', 'P4']) AS c`, o)
+			SELECT $1, c, 'N', 'd' FROM unnest(ARRAY['P0', 'P1', 'P2', 'P3', 'P4']) AS c`, o)
 	}
 	clientA := row(`INSERT INTO clients (organization_id, name) VALUES ($1, 'A') RETURNING id`, org)
 	clientB := row(`INSERT INTO clients (organization_id, name) VALUES ($1, 'B') RETURNING id`, other)
@@ -61,7 +61,7 @@ func TestTicketPeopleStayInTheirTenancy(t *testing.T) {
 	exec(`INSERT INTO organization_members (user_id, organization_id, role) VALUES ($1, $2, 'agent'), ($3, $4, 'agent')`, member, org, stranger, other)
 	ticket := row(`INSERT INTO tickets (organization_id, number, key, type, status, priority, channel, client_id, requester_id, created_by,
 		project_id, subject, description, sla_snapshot, assignee_id)
-		VALUES ($1, 1, 'HD-1', 'incident', 'assigned', 'P3', 'portal', $2, $3, $3, $4, 'S', 'D', '{}', $5) RETURNING id`, org, clientA, hendra, project, member)
+		VALUES ($1, 1, 'HD-1', 'incident', 'assigned', 'P2', 'portal', $2, $3, $3, $4, 'S', 'D', '{}', $5) RETURNING id`, org, clientA, hendra, project, member)
 	exec(`INSERT INTO ticket_watchers (ticket_id, user_id, added_by) VALUES ($1, $2, $3)`, ticket, dian, hendra)
 
 	if err := store.MigrateUp(ctx, pool, io.Discard); err != nil {
@@ -90,7 +90,7 @@ func TestTicketPeopleStayInTheirTenancy(t *testing.T) {
 
 	// Someone who left keeps the tickets they had, and those can still change.
 	exec(`DELETE FROM organization_members WHERE user_id = $1`, member)
-	exec(`UPDATE tickets SET assignee_id = assignee_id, priority = 'P2' WHERE id = $1`, ticket)
+	exec(`UPDATE tickets SET assignee_id = assignee_id, priority = 'P1' WHERE id = $1`, ticket)
 
 	for range currentVersion(t, pool) - versionBeforeTenancyLinks {
 		if err := store.MigrateDown(ctx, pool, io.Discard); err != nil {

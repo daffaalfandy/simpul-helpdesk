@@ -68,7 +68,7 @@ func TestFirstRunSetup(t *testing.T) {
 	}
 	admin := session{e: e, cookie: sessionCookie(t, e.login("dewi@vendor.test", invitePassword))}
 	created := decode[gen.OrganizationSummary](t, admin.do(http.MethodPost, "/organizations",
-		gen.OrganizationInput{Name: "PT Vendor Teknologi", TicketPrefix: "VT", Timezone: "Asia/Makassar"}), http.StatusCreated)
+		gen.OrganizationInput{Name: "PT Vendor Teknologi", TicketPrefix: "VT", Timezone: "Asia/Makassar", DefaultLanguage: gen.LanguageId}), http.StatusCreated)
 	if me := admin.in(created.Id).me(t); !me.IsAdmin || orgOf(me) != created.Id {
 		t.Fatalf("new admin in the organization they made = %+v", me)
 	}

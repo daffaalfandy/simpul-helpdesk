@@ -2,7 +2,7 @@
 -- client_id NULL lists every client's projects; agent_id NULL skips the agent scope.
 SELECT p.id, p.client_id, c.name AS client_name, p.name, p.description, p.is_default, p.active,
        p.sla_pause_on_waiting_client, p.sla_pause_on_uat, p.sla_at_risk_percent,
-       p.sla_notify_supervisor_on_breach, p.sla_notify_pic_on_p1_breach, p.dod_config, p.dod_mandatory,
+       p.sla_notify_supervisor_on_breach, p.sla_notify_pic_on_p0_breach, p.dod_config, p.dod_mandatory,
        p.allow_ticket_override, p.created_at, p.updated_at,
        (SELECT count(*) FROM tickets t
         WHERE t.project_id = p.id AND t.status NOT IN ('resolved', 'closed'))::int AS open_ticket_count,
@@ -20,7 +20,7 @@ ORDER BY lower(c.name), lower(p.name);
 -- name: GetProject :one
 SELECT p.id, p.client_id, c.name AS client_name, p.name, p.description, p.is_default, p.active,
        p.sla_pause_on_waiting_client, p.sla_pause_on_uat, p.sla_at_risk_percent,
-       p.sla_notify_supervisor_on_breach, p.sla_notify_pic_on_p1_breach, p.dod_config, p.dod_mandatory,
+       p.sla_notify_supervisor_on_breach, p.sla_notify_pic_on_p0_breach, p.dod_config, p.dod_mandatory,
        p.allow_ticket_override, p.created_at, p.updated_at,
        (SELECT count(*) FROM tickets t
         WHERE t.project_id = p.id AND t.status NOT IN ('resolved', 'closed'))::int AS open_ticket_count,
@@ -37,7 +37,7 @@ WHERE p.id = @id
 -- name: GetProjectForUpdate :one
 SELECT id, client_id, name, description, is_default, active,
        sla_pause_on_waiting_client, sla_pause_on_uat, sla_at_risk_percent,
-       sla_notify_supervisor_on_breach, sla_notify_pic_on_p1_breach, dod_config, dod_mandatory, allow_ticket_override,
+       sla_notify_supervisor_on_breach, sla_notify_pic_on_p0_breach, dod_config, dod_mandatory, allow_ticket_override,
        repository_id
 FROM projects WHERE id = @id AND organization_id = @organization_id FOR UPDATE;
 
@@ -77,7 +77,7 @@ SET sla_pause_on_waiting_client = @pause_on_waiting_client,
     sla_pause_on_uat = @pause_on_uat,
     sla_at_risk_percent = @at_risk_percent,
     sla_notify_supervisor_on_breach = @notify_supervisor_on_breach,
-    sla_notify_pic_on_p1_breach = @notify_pic_on_p1_breach
+    sla_notify_pic_on_p0_breach = @notify_pic_on_p0_breach
 WHERE id = @id;
 
 -- name: UpdateProjectDoD :exec

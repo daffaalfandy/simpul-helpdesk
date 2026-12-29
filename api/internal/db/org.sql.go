@@ -34,26 +34,32 @@ func (q *Queries) CountOrganizations(ctx context.Context) (int32, error) {
 }
 
 const createOrganization = `-- name: CreateOrganization :one
-INSERT INTO organizations (name, ticket_prefix, timezone)
-VALUES ($1, $2, $3)
+INSERT INTO organizations (name, ticket_prefix, timezone, default_language)
+VALUES ($1, $2, $3, $4)
 RETURNING id
 `
 
 type CreateOrganizationParams struct {
-	Name         string
-	TicketPrefix string
-	Timezone     string
+	Name            string
+	TicketPrefix    string
+	Timezone        string
+	DefaultLanguage string
 }
 
 func (q *Queries) CreateOrganization(ctx context.Context, arg CreateOrganizationParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, createOrganization, arg.Name, arg.TicketPrefix, arg.Timezone)
+	row := q.db.QueryRow(ctx, createOrganization,
+		arg.Name,
+		arg.TicketPrefix,
+		arg.Timezone,
+		arg.DefaultLanguage,
+	)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
 }
 
 const getFirstOrganization = `-- name: GetFirstOrganization :one
-SELECT id, name, ticket_prefix, timezone, footer_note, logo_key, logo_content_type, logo_updated_at, created_at
+SELECT id, name, ticket_prefix, timezone, default_language, footer_note, logo_key, logo_content_type, logo_updated_at, created_at
 FROM organizations
 ORDER BY created_at, id
 LIMIT 1
@@ -64,6 +70,7 @@ type GetFirstOrganizationRow struct {
 	Name            string
 	TicketPrefix    string
 	Timezone        string
+	DefaultLanguage string
 	FooterNote      *string
 	LogoKey         *string
 	LogoContentType *string
@@ -81,6 +88,7 @@ func (q *Queries) GetFirstOrganization(ctx context.Context) (GetFirstOrganizatio
 		&i.Name,
 		&i.TicketPrefix,
 		&i.Timezone,
+		&i.DefaultLanguage,
 		&i.FooterNote,
 		&i.LogoKey,
 		&i.LogoContentType,
@@ -102,7 +110,7 @@ func (q *Queries) GetInstall(ctx context.Context) (*time.Time, error) {
 }
 
 const getOrganization = `-- name: GetOrganization :one
-SELECT id, name, ticket_prefix, timezone, footer_note, logo_key, logo_content_type, logo_updated_at, created_at
+SELECT id, name, ticket_prefix, timezone, default_language, footer_note, logo_key, logo_content_type, logo_updated_at, created_at
 FROM organizations
 WHERE id = $1
 `
@@ -112,6 +120,7 @@ type GetOrganizationRow struct {
 	Name            string
 	TicketPrefix    string
 	Timezone        string
+	DefaultLanguage string
 	FooterNote      *string
 	LogoKey         *string
 	LogoContentType *string
@@ -127,6 +136,7 @@ func (q *Queries) GetOrganization(ctx context.Context, id uuid.UUID) (GetOrganiz
 		&i.Name,
 		&i.TicketPrefix,
 		&i.Timezone,
+		&i.DefaultLanguage,
 		&i.FooterNote,
 		&i.LogoKey,
 		&i.LogoContentType,
@@ -160,14 +170,11 @@ func (q *Queries) InsertDefaultBusinessHours(ctx context.Context, organizationID
 }
 
 const insertDefaultPriorities = `-- name: InsertDefaultPriorities :exec
-INSERT INTO priorities (organization_id, code, name, description) VALUES
-  ($1, 'P1', 'Critical', 'A public service or the whole office is down'),
-  ($1, 'P2', 'High', 'A team or department cannot work'),
-  ($1, 'P3', 'Standard', 'One person is slowed down, with a workaround'),
-  ($1, 'P4', 'Low', 'Minor issue or question, no rush')
+INSERT INTO priorities (organization_id, code)
+SELECT $1, code FROM unnest(ARRAY['P0', 'P1', 'P2', 'P3', 'P4']) AS code
 `
 
-// Every organization starts with the four priorities and these names (owner, 13 Nov).
+// Every organization starts with the five priorities and their built-in wording (NULL).
 func (q *Queries) InsertDefaultPriorities(ctx context.Context, organizationID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, insertDefaultPriorities, organizationID)
 	return err
@@ -294,15 +301,16 @@ func (q *Queries) UpdateOrganizationProfile(ctx context.Context, arg UpdateOrgan
 
 const updateOrganizationSettings = `-- name: UpdateOrganizationSettings :exec
 UPDATE organizations
-SET name = $1, ticket_prefix = $2, timezone = $3
-WHERE id = $4
+SET name = $1, ticket_prefix = $2, timezone = $3, default_language = $4
+WHERE id = $5
 `
 
 type UpdateOrganizationSettingsParams struct {
-	Name         string
-	TicketPrefix string
-	Timezone     string
-	ID           uuid.UUID
+	Name            string
+	TicketPrefix    string
+	Timezone        string
+	DefaultLanguage string
+	ID              uuid.UUID
 }
 
 func (q *Queries) UpdateOrganizationSettings(ctx context.Context, arg UpdateOrganizationSettingsParams) error {
@@ -310,6 +318,7 @@ func (q *Queries) UpdateOrganizationSettings(ctx context.Context, arg UpdateOrga
 		arg.Name,
 		arg.TicketPrefix,
 		arg.Timezone,
+		arg.DefaultLanguage,
 		arg.ID,
 	)
 	return err

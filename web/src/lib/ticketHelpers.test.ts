@@ -67,7 +67,7 @@ describe('ticket statuses', () => {
 
 describe('SLA preview', () => {
   const p3: ProjectTarget = {
-    priority: 'P3',
+    priority: 'P2',
     firstResponse: { value: 2, unit: 'h' },
     resolve: { value: 2, unit: 'wd' },
     deliver: { value: 3, unit: 'wd' },
@@ -80,7 +80,7 @@ describe('SLA preview', () => {
   })
 
   it('counts days on the clock chosen for the ticket', () => {
-    const p1: ProjectTarget = { ...p3, priority: 'P1', deliver: { value: 2, unit: 'd' }, calendar: 'always' }
+    const p1: ProjectTarget = { ...p3, priority: 'P0', deliver: { value: 2, unit: 'd' }, calendar: 'always' }
     expect(targetFor(p3, 'incident', 'always')).toEqual({
       firstResponse: { value: 2, unit: 'h' },
       resolution: { value: 2, unit: 'd' },
@@ -92,7 +92,7 @@ describe('SLA preview', () => {
   })
 
   it('names the targets that count the other kind of day', () => {
-    const p1: ProjectTarget = { ...p3, priority: 'P1', calendar: 'always' }
+    const p1: ProjectTarget = { ...p3, priority: 'P0', calendar: 'always' }
     expect(targetsInOtherDays(targetFor(p3, 'incident'))).toEqual([])
     expect(targetsInOtherDays(targetFor(p1, 'incident'))).toEqual([{ value: 2, unit: 'wd' }])
     expect(targetsInOtherDays(targetFor(p1, 'incident', 'business_hours'))).toEqual([])

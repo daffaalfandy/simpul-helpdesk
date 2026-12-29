@@ -278,7 +278,7 @@ type GetPicEmailContextRow struct {
 	Type                 string
 	Priority             string
 	SlaSnapshot          []byte
-	PriorityName         string
+	PriorityName         *string
 	ProjectName          string
 	ClientName           string
 	PicName              *string
@@ -520,7 +520,7 @@ type ListEmailTicketsRow struct {
 	RequesterID    uuid.UUID
 	AssigneeID     *uuid.UUID
 	SlaSnapshot    []byte
-	PriorityName   string
+	PriorityName   *string
 	ProjectName    string
 	MemberRole     *string
 	Visible        bool

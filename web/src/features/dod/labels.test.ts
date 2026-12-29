@@ -19,19 +19,19 @@ describe('Definition of Done labels', () => {
 
   it('writes the sentence and the flow', () => {
     const c = with_({ uat: { enabled: true, autoApproveWorkingDays: 3 } })
-    expect(doneMeans(t, c, 'en')).toBe('the client approves UAT (auto-approved after 3 working days).')
-    expect(doneMeans(t, with_({ uat: { enabled: true, autoApproveWorkingDays: 1 } }), 'en')).toBe(
+    expect(doneMeans(t, c)).toBe('the client approves UAT (auto-approved after 3 working days).')
+    expect(doneMeans(t, with_({ uat: { enabled: true, autoApproveWorkingDays: 1 } }))).toBe(
       'the client approves UAT (auto-approved after 1 working day).',
     )
     expect(flowSteps(t, c)).toEqual(['In progress', 'In UAT', 'Resolved'])
     expect(flowSteps(t, with_({ requesterConfirms: true }))).toEqual(['In progress', 'Awaiting confirmation', 'Resolved'])
-    expect(doneMeans(t, noDod, 'en')).toBe('nothing automatic. An agent resolves each ticket by hand.')
+    expect(doneMeans(t, noDod)).toBe('nothing automatic. An agent resolves each ticket by hand.')
   })
 
   it('puts code on a branch first, and adds no status for it', () => {
     const c = with_({ codeOnBranch: { enabled: true, branch: 'main' }, uat: { enabled: true, autoApproveWorkingDays: 0 } })
     expect(dodSummary(t, c)).toBe('Code on main + UAT')
-    expect(doneMeans(t, c, 'en')).toBe('a commit naming the ticket reaches main and the client approves UAT.')
+    expect(doneMeans(t, c)).toBe('a commit naming the ticket reaches main and the client approves UAT.')
     expect(flowSteps(t, c)).toEqual(['In progress', 'In UAT', 'Resolved'])
   })
 

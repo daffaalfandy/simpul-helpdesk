@@ -8,9 +8,11 @@ import type { Organization, OrganizationInput } from '../../api/client'
 import { organizationQueryOptions } from '../../api/queries'
 import { Alert } from '../../components/Alert'
 import { Button } from '../../components/Button'
+import { Dropdown } from '../../components/Dropdown'
 import { SearchSelect } from '../../components/SearchSelect'
 import { TextInput } from '../../components/TextInput'
 import { UnsavedBar } from '../../components/UnsavedBar'
+import { LANGUAGES } from '../../i18n/languages'
 import { formatFileSize } from '../../lib/files'
 import { useRemoveLogo, useUpdateOrganization, useUploadLogo } from './queries'
 import { ErrorAlert } from './shared'
@@ -24,12 +26,12 @@ export const MAX_LOGO_BYTES = 512 * 1024
 const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 
 function draftOf(org: Organization): OrganizationInput {
-  return { name: org.name, ticketPrefix: org.ticketPrefix, timezone: org.timezone }
+  return { name: org.name, ticketPrefix: org.ticketPrefix, timezone: org.timezone, defaultLanguage: org.defaultLanguage }
 }
 
 /**
  * The organisation (Settings mock's General card): logo, name, App URL (read-only, set on the
- * server), ticket prefix and time zone. Fields stay editable and save from the unsaved bar, like
+ * server), ticket prefix, time zone and default language. Fields stay editable and save from the unsaved bar, like
  * Priorities; the logo saves on its own.
  */
 export function OrganizationCard({ onFlash }: { onFlash: (message: string | null) => void }) {
@@ -41,16 +43,18 @@ export function OrganizationCard({ onFlash }: { onFlash: (message: string | null
   const titleId = useId()
 
   const zones = useTimeZoneOptions(org.timezone)
+  const languages = LANGUAGES.map((id) => ({ id, label: t(`language.names.${id}`) }))
 
   const nameInvalid = draft.name.trim() === ''
   const prefixInvalid = !PREFIX_PATTERN.test(draft.ticketPrefix)
-  const dirty = draft.name !== org.name || draft.ticketPrefix !== org.ticketPrefix || draft.timezone !== org.timezone
+  const saved = draftOf(org)
+  const dirty = Object.entries(saved).some(([field, value]) => draft[field as keyof OrganizationInput] !== value)
   const edit = (next: Partial<OrganizationInput>) => {
     onFlash(null)
     setDraft((d) => ({ ...d, ...next }))
   }
   const discard = () => {
-    setDraft(draftOf(org))
+    setDraft(saved)
     setShowErrors(false)
     save.reset()
   }
@@ -60,8 +64,8 @@ export function OrganizationCard({ onFlash }: { onFlash: (message: string | null
     save.mutate(
       { ...draft, name: draft.name.trim(), ticketPrefix: draft.ticketPrefix.toUpperCase() },
       {
-        onSuccess: (saved) => {
-          setDraft(draftOf(saved))
+        onSuccess: (next) => {
+          setDraft(draftOf(next))
           setShowErrors(false)
           onFlash(t('settings.general.saved'))
         },
@@ -104,6 +108,13 @@ export function OrganizationCard({ onFlash }: { onFlash: (message: string | null
           onChange={(timezone) => timezone && edit({ timezone })}
           emptyText={t('settings.general.noZone')}
           description={t('settings.general.timezoneHint')}
+        />
+        <Dropdown
+          label={t('settings.general.language')}
+          options={languages}
+          value={draft.defaultLanguage}
+          onChange={(defaultLanguage) => edit({ defaultLanguage })}
+          description={t('settings.general.languageHint')}
         />
       </div>
       <ErrorAlert error={save.error} />

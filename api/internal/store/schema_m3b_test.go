@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/db"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/sla"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/store"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/testdb"
 )
@@ -34,12 +35,12 @@ func TestPrioritiesAreSeeded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]string{"P1": "Critical", "P2": "High", "P3": "Standard", "P4": "Low"}
-	if len(rows) != len(want) {
+	if len(rows) != len(sla.Priorities) {
 		t.Fatalf("rows = %+v", rows)
 	}
-	for _, r := range rows {
-		if want[r.Code] != r.Name || r.Description == "" {
+	// NULL is the built-in wording, in each reader's language.
+	for i, r := range rows {
+		if r.Code != string(sla.Priorities[i]) || r.Name != nil || r.Description != nil {
 			t.Errorf("%s = %+v", r.Code, r)
 		}
 	}
@@ -56,7 +57,7 @@ func TestProjectNeedsEveryPriority(t *testing.T) {
 		t.Fatalf("project without targets: err = %v", err)
 	}
 	p := testdb.Project(t, st, client, "e-Office", true)
-	_, err = pool.Exec(ctx, `DELETE FROM project_sla_targets WHERE project_id = $1 AND priority = 'P4'`, p)
+	_, err = pool.Exec(ctx, `DELETE FROM project_sla_targets WHERE project_id = $1 AND priority = 'P3'`, p)
 	if !store.IsViolation(err, store.SQLStateCheckViolation, constraintProjectTargets) {
 		t.Fatalf("delete a target: err = %v", err)
 	}

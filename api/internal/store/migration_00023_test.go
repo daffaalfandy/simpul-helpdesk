@@ -46,7 +46,7 @@ func TestRequestersLinkedToTheirClientsProjects(t *testing.T) {
 	}
 	org := row(`INSERT INTO organizations (name, ticket_prefix) VALUES ('Vendor', 'HD') RETURNING id`)
 	if _, err := pool.Exec(ctx, `INSERT INTO priorities (organization_id, code, name, description)
-		VALUES ($1, 'P1', 'Critical', 'd'), ($1, 'P2', 'High', 'd'), ($1, 'P3', 'Standard', 'd'), ($1, 'P4', 'Low', 'd')`, org); err != nil {
+		VALUES ($1, 'P0', 'Critical', 'd'), ($1, 'P1', 'High', 'd'), ($1, 'P2', 'Standard', 'd'), ($1, 'P3', 'Low', 'd'), ($1, 'P4', 'Very low', 'd')`, org); err != nil {
 		t.Fatal(err)
 	}
 	clientA := row(`INSERT INTO clients (organization_id, name) VALUES ($1, 'A') RETURNING id`, org)

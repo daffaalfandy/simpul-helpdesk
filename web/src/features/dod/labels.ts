@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next'
 
 import type { AutoApproveDays, DodConfig, DodItem } from '../../api/client'
+import { formatList } from '../../i18n/locale'
 
 export const AUTO_APPROVE_DAYS: readonly AutoApproveDays[] = [0, 1, 2, 3, 4, 5]
 /** UAT's "Never" choice: the ticket waits for the client's answer however long it takes. */
@@ -20,7 +21,7 @@ export function codePaused(c: DodConfig, hasRepository: boolean): boolean {
 }
 
 /** The plain-language sentence after "Done means:" (Projects mock). */
-export function doneMeans(t: TFunction, c: DodConfig, language: string): string {
+export function doneMeans(t: TFunction, c: DodConfig): string {
   const parts: string[] = []
   if (c.codeOnBranch.enabled) parts.push(t('dod.conditions.code', { branch: c.codeOnBranch.branch }))
   if (c.uat.enabled) {
@@ -29,8 +30,7 @@ export function doneMeans(t: TFunction, c: DodConfig, language: string): string 
   }
   if (c.requesterConfirms) parts.push(t('dod.conditions.confirm'))
   if (parts.length === 0) return t('dod.nothing')
-  const list = new Intl.ListFormat(language, { style: 'long', type: 'conjunction' }).format(parts)
-  return t('dod.sentence', { conditions: list })
+  return t('dod.sentence', { conditions: formatList(parts) })
 }
 
 /**
@@ -60,6 +60,6 @@ export function itemShort(t: TFunction, item: DodItem): string {
 }
 
 /** A list of items as one phrase, e.g. "the client's UAT approval and the requester's confirmation". */
-export function itemsPhrase(t: TFunction, items: readonly DodItem[], language: string): string {
-  return new Intl.ListFormat(language, { style: 'long', type: 'conjunction' }).format(items.map((i) => itemShort(t, i)))
+export function itemsPhrase(t: TFunction, items: readonly DodItem[]): string {
+  return formatList(items.map((i) => itemShort(t, i)))
 }

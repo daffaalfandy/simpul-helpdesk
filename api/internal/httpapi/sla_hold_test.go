@@ -30,13 +30,13 @@ func (s session) resume(key string) *httptest.ResponseRecorder {
 	return s.do(http.MethodPost, "/tickets/"+key+"/sla/resume", nil)
 }
 
-// aroundTheClock makes P1 on the project run 24/7, so a test doesn't depend on today's hours:
+// aroundTheClock makes P0 on the project run 24/7, so a test doesn't depend on today's hours:
 // 15 minutes to respond, 1 hour to resolve.
 func (te *ticketEnv) aroundTheClock(t *testing.T, project uuid.UUID) {
 	t.Helper()
 	if _, err := te.st.Pool().Exec(context.Background(), `UPDATE project_sla_targets SET first_response_value = 15,
 		first_response_unit = 'min', resolve_value = 1, resolve_unit = 'h', calendar = 'always'
-		WHERE project_id = $1 AND priority = 'P1'`, project); err != nil {
+		WHERE project_id = $1 AND priority = 'P0'`, project); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -46,7 +46,7 @@ func TestSLAHoldAndResume(t *testing.T) {
 	te := newTicketEnv(t)
 	te.aroundTheClock(t, te.projectA)
 	in := incident(te.projectA, "Whole office offline")
-	in.Priority = gen.PriorityP1
+	in.Priority = gen.PriorityP0
 	tk := te.requester.report(t, in)
 
 	got := decode[gen.Ticket](t, te.requester.hold(tk.Key, ""), http.StatusOK)

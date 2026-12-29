@@ -16,8 +16,10 @@ import (
 	"github.com/xuri/excelize/v2"
 
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/apperr"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/calendar"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/db"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/httpapi/gen"
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/lang"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/report"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/reports"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/testdb"
@@ -68,37 +70,54 @@ func reportRows(r gen.SlaReport) []string {
 	return out
 }
 
-// pastMonth is the month report tests put their tickets in: last month in the test
-// organization's zone (Asia/Jakarta), so it stays inside the report's 12-month window whenever
-// the tests run.
-type pastMonth struct {
-	report.Month
+// testMonth is a whole calendar month in the test organization's zone (Asia/Jakarta).
+type testMonth struct {
+	report.DayRange
 	loc *time.Location
 }
 
-func lastMonth(t *testing.T) pastMonth {
+func thisMonth(t *testing.T) testMonth {
 	t.Helper()
 	loc := mustJakarta(t)
-	return pastMonth{Month: report.MonthOf(time.Now(), loc).Prev(), loc: loc}
+	return testMonth{DayRange: report.ThisMonth(calendar.DateOf(time.Now().In(loc))), loc: loc}
+}
+
+// add is the month n months later, or earlier when n is negative.
+func (m testMonth) add(n int) testMonth {
+	return testMonth{DayRange: report.ThisMonth(calendar.NewDate(m.From.Year, m.From.Month+time.Month(n), 1)), loc: m.loc}
+}
+
+// lastMonth is where report tests put their tickets, so they stay inside the report's 12-month
+// window whenever the tests run.
+func lastMonth(t *testing.T) testMonth {
+	t.Helper()
+	return thisMonth(t).add(-1)
 }
 
 // at is a time on a day of the month (day 0 is the last day of the month before).
-func (p pastMonth) at(day, hour, minute int) time.Time {
-	return time.Date(p.Year, p.Month.Month, day, hour, minute, 0, 0, p.loc)
+func (m testMonth) at(day, hour, minute int) time.Time {
+	return time.Date(m.From.Year, m.From.Month, day, hour, minute, 0, 0, m.loc)
 }
 
 // lastDayAt is a time on the month's last day.
-func (p pastMonth) lastDayAt(hour, minute int) time.Time {
-	return time.Date(p.Year, p.Month.Month+1, 0, hour, minute, 0, 0, p.loc)
-}
+func (m testMonth) lastDayAt(hour, minute int) time.Time { return m.at(m.To.Day, hour, minute) }
+
+func daysQuery(from, to calendar.Date) string { return "?from=" + from.String() + "&to=" + to.String() }
 
 // query asks for this month alone.
-func (p pastMonth) query() string { return "?from=" + p.String() + "&to=" + p.String() }
+func (m testMonth) query() string { return daysQuery(m.From, m.To) }
+
+// fileDays is how file names name a range: "2026-11-01-to-2026-11-30".
+func fileDays(from, to calendar.Date) string { return from.String() + "-to-" + to.String() }
+
+// longDays is how the files name a range: "1 November 2026 to 30 November 2026".
+func longDays(from, to calendar.Date) string {
+	return lang.English.LongDate(from.In(time.UTC)) + " to " + lang.English.LongDate(to.In(time.UTC))
+}
 
 func TestSLAReport(t *testing.T) {
 	te := newTicketEnv(t)
 	month := lastMonth(t)
-	jakarta := month.loc
 	mid := month.at(15, 9, 0)
 
 	quick := te.requester.report(t, incident(te.projectA, "Printer offline"))
@@ -121,19 +140,18 @@ func TestSLAReport(t *testing.T) {
 	monthEnd := te.otherRequester.report(t, incident(te.projectB, "Router down"))
 	te.reportedAt(t, monthEnd.Key, month.lastDayAt(23, 30))
 	nextMonthStart := te.otherRequester.report(t, incident(te.projectB, "Switch down"))
-	te.reportedAt(t, nextMonthStart.Key, time.Date(month.Year, month.Month.Month+1, 1, 0, 0, 0, 0, jakarta))
+	te.reportedAt(t, nextMonthStart.Key, month.add(1).at(1, 0, 0))
 	// This ticket's project ran its clock while waiting on the client.
 	te.exec(t, `UPDATE tickets SET sla_snapshot = jsonb_set(sla_snapshot, '{pauseOnWaitingClient}', 'false') WHERE key = $1`,
 		monthEnd.Key)
 
 	r := te.supervisor.slaReport(t, month.query())
-	now := report.MonthOf(time.Now(), jakarta)
-	current := now.String()
-	if m := month.String(); r.From != m || r.To != m || r.ToDate || r.CurrentMonth != current || r.FirstMonth == nil || *r.FirstMonth != m {
-		t.Fatalf("months = %s..%s, toDate = %v, current = %s, first = %v", r.From, r.To, r.ToDate, r.CurrentMonth, r.FirstMonth)
+	current := thisMonth(t)
+	if r.From.String() != month.From.String() || r.To.String() != month.To.String() || r.ToDate {
+		t.Fatalf("days = %s..%s, toDate = %v", r.From, r.To, r.ToDate)
 	}
-	if r.OldestMonth != report.Oldest(now).String() {
-		t.Errorf("oldest = %s, want %s", r.OldestMonth, report.Oldest(now))
+	if want := current.add(-report.MonthsBack).From.String(); r.OldestDay.String() != want {
+		t.Errorf("oldest = %s, want %s", r.OldestDay, want)
 	}
 	if r.TargetPercent != report.TargetPercent {
 		t.Errorf("target = %v", r.TargetPercent)
@@ -171,18 +189,26 @@ func TestSLAReport(t *testing.T) {
 		t.Errorf("waitingPause = %v, want some", r.WaitingPause)
 	}
 
-	// Without months: the current one, to date. Admins may read it too.
-	thisMonth := te.admin.slaReport(t, "")
-	if thisMonth.From != current || thisMonth.To != current || !thisMonth.ToDate {
-		t.Errorf("default months = %s..%s (to date %v), want %s", thisMonth.From, thisMonth.To, thisMonth.ToDate, current)
+	// Without days: the current month, to date. Admins may read it too.
+	running := te.admin.slaReport(t, "")
+	if running.From.String() != current.From.String() || running.To.String() != current.To.String() || !running.ToDate {
+		t.Errorf("default days = %s..%s (to date %v), want %s", running.From, running.To, running.ToDate, current.query())
 	}
 
-	// Every project is listed, even without tickets in the month.
-	before := month.Prev().String()
-	empty := te.supervisor.slaReport(t, "?from="+before+"&to="+before)
+	// A range can start and end on any day, both included.
+	days := te.supervisor.slaReport(t, daysQuery(month.From, month.To.AddDays(-1)))
+	if days.Totals.Tickets != 4 {
+		t.Errorf("without the last day = %d tickets, want 4", days.Totals.Tickets)
+	}
+	if last := te.supervisor.slaReport(t, daysQuery(month.To, month.To)); last.Totals.Tickets != 1 || last.ToDate {
+		t.Errorf("the last day alone = %d tickets (to date %v), want 1", last.Totals.Tickets, last.ToDate)
+	}
+
+	// Every project is listed, even without tickets in the range.
+	empty := te.supervisor.slaReport(t, month.add(-1).query())
 	if empty.Totals.Tickets != 0 || empty.Totals.WithinSlaPercent != nil || empty.WaitingPause != nil ||
 		len(empty.Projects) != len(r.Projects) || empty.ProjectsWithTickets != 0 || empty.ProjectsBelowTarget != 0 {
-		t.Errorf("empty month = %+v", empty)
+		t.Errorf("empty range = %+v", empty)
 	}
 }
 
@@ -228,44 +254,39 @@ func mustJakarta(t *testing.T) *time.Location {
 	return loc
 }
 
-func TestSLAReportAccessAndMonths(t *testing.T) {
+func TestSLAReportAccessAndDays(t *testing.T) {
 	te := newTicketEnv(t)
 	for name, s := range map[string]session{"agent": te.agent, "requester": te.requester} {
 		if rec := s.do(http.MethodGet, "/reports/sla", nil); rec.Code != http.StatusForbidden {
 			t.Errorf("%s: status %d, want 403", name, rec.Code)
 		}
 	}
-	for _, q := range []string{"?from=2026-13", "?to=2026-00", "?from=2026-1", "?to=26-10"} {
+	for _, q := range []string{"?from=2026-13-01", "?to=2026-02-30", "?from=2026-11", "?to=26-10-01"} {
 		expectProblem(t, te.supervisor.do(http.MethodGet, "/reports/sla"+q, nil), http.StatusBadRequest, apperr.CodeInvalidRequest)
 	}
-	now := report.MonthOf(time.Now(), mustJakarta(t))
-	oldest := report.Oldest(now)
-	tooOld := oldest.Prev().String()
+	now := thisMonth(t)
+	today := calendar.DateOf(time.Now().In(now.loc))
+	oldest := now.add(-report.MonthsBack)
 	refused := []struct {
 		query, code string
 	}{
-		{"?to=" + now.Next().String(), apperr.CodeMonthInFuture},
-		{"?from=" + now.Next().String() + "&to=" + now.Next().String(), apperr.CodeMonthInFuture},
-		// The end defaults to the current month, so a future start alone is refused too.
-		{"?from=" + now.Next().String(), apperr.CodeMonthInFuture},
-		{"?from=" + tooOld, apperr.CodeMonthOutOfRange},
-		{"?from=" + tooOld + "&to=" + oldest.String(), apperr.CodeMonthOutOfRange},
-		{"?from=" + now.String() + "&to=" + now.Prev().String(), apperr.CodeInvalidMonthRange},
-		// The start defaults to the current month, so an earlier end alone is reversed.
-		{"?to=" + now.Prev().String(), apperr.CodeInvalidMonthRange},
+		{daysQuery(now.From, now.To.AddDays(1)), apperr.CodeDateInFuture},
+		{now.add(1).query(), apperr.CodeDateInFuture},
+		{daysQuery(oldest.From.AddDays(-1), today), apperr.CodeDateOutOfRange},
+		{daysQuery(today, today.AddDays(-1)), apperr.CodeInvalidDateRange},
+		// Half a range says too little.
+		{"?from=" + now.From.String(), apperr.CodeInvalidDateRange},
+		{"?to=" + today.String(), apperr.CodeInvalidDateRange},
 	}
 	for _, path := range []string{"/reports/sla", "/reports/sla/excel", "/reports/sla/projects/" + te.projectA.String() + "/pdf"} {
 		for _, r := range refused {
 			expectProblem(t, te.supervisor.do(http.MethodGet, path+r.query, nil), http.StatusBadRequest, r.code)
 		}
 	}
-	// The oldest month is still served, alone or as the start of the whole window.
-	if r := te.supervisor.slaReport(t, "?from="+oldest.String()+"&to="+oldest.String()); r.From != oldest.String() ||
-		r.To != oldest.String() || r.OldestMonth != oldest.String() || r.ToDate {
-		t.Errorf("oldest month = %s..%s (oldest %s, to date %v)", r.From, r.To, r.OldestMonth, r.ToDate)
-	}
-	if r := te.supervisor.slaReport(t, "?from="+oldest.String()); r.From != oldest.String() || r.To != now.String() || !r.ToDate {
-		t.Errorf("whole window = %s..%s (to date %v)", r.From, r.To, r.ToDate)
+	// The oldest day is still served, as the start of the whole window.
+	r := te.supervisor.slaReport(t, daysQuery(oldest.From, now.To))
+	if r.From.String() != oldest.From.String() || r.OldestDay.String() != oldest.From.String() || r.To.String() != now.To.String() || !r.ToDate {
+		t.Errorf("whole window = %s..%s (oldest %s, to date %v)", r.From, r.To, r.OldestDay, r.ToDate)
 	}
 }
 
@@ -280,29 +301,23 @@ func pdfInfoText(s string) []byte {
 	return []byte(b.String())
 }
 
-// monthName is how the files name a month: "November 2026".
-func monthName(m report.Month) string { return m.Month.String() + " " + strconv.Itoa(m.Year) }
-
-// A range of months counts the tickets of each, and the files cover and name the range.
-func TestSLAReportMonthRange(t *testing.T) {
+// A range counts the tickets reported on its days, and the files cover and name the range.
+func TestSLAReportDayRange(t *testing.T) {
 	te := newTicketEnv(t)
-	jakarta := mustJakarta(t)
-	now := report.MonthOf(time.Now(), jakarta)
-	prev, before := now.Prev(), now.Prev().Prev()
-	mid := func(m report.Month) time.Time {
-		start, _ := m.Bounds(jakarta)
-		return start.AddDate(0, 0, 14)
-	}
+	now := thisMonth(t)
+	prev, before := now.add(-1), now.add(-2)
 	current := te.requester.report(t, incident(te.projectA, "Printer offline"))
 	last := te.requester.report(t, incident(te.projectA, "e-Office down"))
-	te.reportedAt(t, last.Key, mid(prev))
+	te.reportedAt(t, last.Key, prev.at(15, 0, 0))
 	te.resolutionBreached(t, last.Key)
 	older := te.otherRequester.report(t, incident(te.projectB, "Router down"))
-	te.reportedAt(t, older.Key, mid(before))
+	te.reportedAt(t, older.Key, before.at(15, 0, 0))
 
-	both := te.supervisor.slaReport(t, "?from="+prev.String()+"&to="+now.String())
-	if both.From != prev.String() || both.To != now.String() || !both.ToDate {
-		t.Errorf("months = %s..%s (to date %v), want %s..%s to date", both.From, both.To, both.ToDate, prev, now)
+	from, to := prev.From, now.To
+	query := daysQuery(from, to)
+	both := te.supervisor.slaReport(t, query)
+	if both.From.String() != from.String() || both.To.String() != to.String() || !both.ToDate {
+		t.Errorf("days = %s..%s (to date %v), want %s to date", both.From, both.To, both.ToDate, query)
 	}
 	if tot := both.Totals; tot.Tickets != 2 || tot.Breaches != 1 || both.ProjectsWithTickets != 1 {
 		t.Errorf("two months = %+v with tickets on %d projects; want 2 tickets, 1 breach, 1 project", tot, both.ProjectsWithTickets)
@@ -314,26 +329,12 @@ func TestSLAReportMonthRange(t *testing.T) {
 		t.Errorf("the ticket before the range counted: %d", p.Figures.Tickets)
 	}
 
-	// One earlier month alone is not to date.
-	one := te.supervisor.slaReport(t, "?from="+prev.String()+"&to="+prev.String())
-	if one.From != prev.String() || one.To != prev.String() || one.ToDate || one.Totals.Tickets != 1 {
-		t.Errorf("last month = %s..%s (to date %v), %d tickets; want 1", one.From, one.To, one.ToDate, one.Totals.Tickets)
-	}
-	// Without months: the current month only, as before.
-	if def := te.supervisor.slaReport(t, ""); def.From != now.String() || def.To != now.String() || def.Totals.Tickets != 1 {
-		t.Errorf("default = %s..%s, %d tickets; want this month's 1", def.From, def.To, def.Totals.Tickets)
-	}
-	// A start alone runs to the current month.
-	if all := te.supervisor.slaReport(t, "?from="+before.String()); all.To != now.String() || all.Totals.Tickets != 3 {
-		t.Errorf("from %s = ..%s, %d tickets; want to %s, 3", before, all.To, all.Totals.Tickets, now)
-	}
-
-	span := monthName(prev) + " to " + monthName(now) + " (to date)"
-	rec := te.supervisor.do(http.MethodGet, "/reports/sla/excel?from="+prev.String()+"&to="+now.String(), nil)
+	span := longDays(from, to) + " (to date)"
+	rec := te.supervisor.do(http.MethodGet, "/reports/sla/excel"+query, nil)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("Excel: status %d: %s", rec.Code, rec.Body)
 	}
-	if got, want := rec.Header().Get("Content-Disposition"), "attachment; filename=sla-report-"+prev.String()+"-to-"+now.String()+".xlsx"; got != want {
+	if got, want := rec.Header().Get("Content-Disposition"), "attachment; filename=sla-report-"+fileDays(from, to)+".xlsx"; got != want {
 		t.Errorf("Excel Content-Disposition = %q, want %q", got, want)
 	}
 	f, err := excelize.OpenReader(bytes.NewReader(rec.Body.Bytes()))
@@ -349,12 +350,12 @@ func TestSLAReportMonthRange(t *testing.T) {
 		}
 	}
 
-	path := "/reports/sla/projects/" + te.projectA.String() + "/pdf?from=" + prev.String() + "&to=" + now.String()
+	path := "/reports/sla/projects/" + te.projectA.String() + "/pdf" + query
 	rec = te.supervisor.do(http.MethodGet, path, nil)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("PDF: status %d: %s", rec.Code, rec.Body)
 	}
-	want := "attachment; filename=sla-report-" + prev.String() + "-to-" + now.String() + "-dinas-kominfo-jambi-e-office.pdf"
+	want := "attachment; filename=sla-report-" + fileDays(from, to) + "-dinas-kominfo-jambi-e-office.pdf"
 	if got := rec.Header().Get("Content-Disposition"); got != want {
 		t.Errorf("PDF Content-Disposition = %q, want %q", got, want)
 	}
@@ -383,7 +384,7 @@ func TestSLAReportExcel(t *testing.T) {
 	if got := h.Get("Content-Type"); got != "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" {
 		t.Errorf("Content-Type = %q", got)
 	}
-	if got := h.Get("Content-Disposition"); got != "attachment; filename=sla-report-"+month.String()+".xlsx" {
+	if got := h.Get("Content-Disposition"); got != "attachment; filename=sla-report-"+fileDays(month.From, month.To)+".xlsx" {
 		t.Errorf("Content-Disposition = %q", got)
 	}
 	if h.Get("Cache-Control") != "no-store" {
@@ -406,7 +407,7 @@ func TestSLAReportExcel(t *testing.T) {
 		}
 		return v
 	}
-	if got := cell("Summary", "A2"); got != "SLA report · "+monthName(month.Month) {
+	if got := cell("Summary", "A2"); got != "SLA report · "+longDays(month.From, month.To) {
 		t.Errorf("heading = %q", got)
 	}
 	if got := cell("Summary", "F6"); got != "Projects below target" {
@@ -441,7 +442,7 @@ func TestSLAReportExcel(t *testing.T) {
 	if got := cell("Tickets", "A2"); got != formula.Key {
 		t.Errorf("first ticket = %q, want %s", got, formula.Key)
 	}
-	if got := cell("Tickets", "I2"); got != month.String()+"-15 09:00" {
+	if got := cell("Tickets", "I2"); got != month.at(15, 9, 0).Format("2006-01-02 15:04") {
 		t.Errorf("reported = %q, want local time", got)
 	}
 	if got := cell("Tickets", "K2"); got != "16" {
@@ -475,7 +476,7 @@ func TestSLAReportPDF(t *testing.T) {
 	if got := rec.Header().Get("Content-Type"); got != "application/pdf" {
 		t.Errorf("Content-Type = %q", got)
 	}
-	if got := rec.Header().Get("Content-Disposition"); got != "attachment; filename=sla-report-"+month.String()+"-dinas-kominfo-jambi-e-office.pdf" {
+	if got := rec.Header().Get("Content-Disposition"); got != "attachment; filename=sla-report-"+fileDays(month.From, month.To)+"-dinas-kominfo-jambi-e-office.pdf" {
 		t.Errorf("Content-Disposition = %q", got)
 	}
 	if !bytes.HasPrefix(rec.Body.Bytes(), []byte("%PDF-")) {
@@ -508,7 +509,7 @@ func TestSLAReportPDFTickets(t *testing.T) {
 	te.otherRequester.report(t, incident(te.projectB, "Router down"))
 
 	svc := reports.NewService(te.st)
-	f, err := svc.ProjectPDF(ctx, te.org, te.projectA, reports.Months{})
+	f, err := svc.ProjectPDF(ctx, lang.English, te.org, te.projectA, reports.Days{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -523,6 +524,9 @@ func TestSLAReportPDFTickets(t *testing.T) {
 	}
 	if len(rows) != 1 || rows[0].Key != own.Key || rows[0].ClientName != requesterClient {
 		t.Errorf("project rows = %+v, want only %s", rows, own.Key)
+	}
+	if r := rows[0]; r.RequesterName == "" || r.AssigneeName != nil || r.ResolutionBudgetMs == nil {
+		t.Errorf("row = %+v, want its requester, no assignee yet and its SLA targets", r)
 	}
 }
 
@@ -600,5 +604,48 @@ func TestSLAReportHolds(t *testing.T) {
 	}
 	if rec := te.supervisor.do(http.MethodGet, "/reports/sla/projects/"+te.projectA.String()+"/pdf", nil); rec.Code != http.StatusOK {
 		t.Errorf("PDF: %d %s", rec.Code, rec.Body)
+	}
+}
+
+// The files are in the reader's language, whatever the organization's default.
+func TestSLAReportFilesFollowTheLanguage(t *testing.T) {
+	te := newTicketEnv(t)
+	month := lastMonth(t)
+	tk := te.requester.report(t, incident(te.projectA, "Printer offline"))
+	te.reportedAt(t, tk.Key, month.at(15, 9, 0))
+	me := decode[gen.Me](t, te.supervisor.do(http.MethodPut, "/me/language", gen.SetMyLanguageJSONRequestBody{Language: gen.LanguageId}), http.StatusOK)
+	if me.Language != gen.LanguageId {
+		t.Fatalf("language = %q", me.Language)
+	}
+
+	days := month.From.String() + "-sampai-" + month.To.String()
+	rec := te.supervisor.do(http.MethodGet, "/reports/sla/excel"+month.query(), nil)
+	if got, want := rec.Header().Get("Content-Disposition"), "attachment; filename=laporan-sla-"+days+".xlsx"; got != want {
+		t.Errorf("Excel Content-Disposition = %q, want %q", got, want)
+	}
+	f, err := excelize.OpenReader(bytes.NewReader(rec.Body.Bytes()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	span := lang.Indonesian.LongDate(month.From.In(time.UTC)) + " sampai " + lang.Indonesian.LongDate(month.To.In(time.UTC))
+	if got, _ := f.GetCellValue("Ringkasan", "A2"); got != "Laporan SLA · "+span {
+		t.Errorf("Excel heading = %q", got)
+	}
+	if got, _ := f.GetCellValue("Tiket", "H2"); got != "Baru" {
+		t.Errorf("Excel status = %q", got)
+	}
+
+	rec = te.supervisor.do(http.MethodGet, "/reports/sla/projects/"+te.projectA.String()+"/pdf"+month.query(), nil)
+	if got, want := rec.Header().Get("Content-Disposition"), "attachment; filename=laporan-sla-"+days+"-dinas-kominfo-jambi-e-office.pdf"; got != want {
+		t.Errorf("PDF Content-Disposition = %q, want %q", got, want)
+	}
+	if title := pdfInfoText("Laporan SLA · " + span + " · " + requesterClient + " · e-Office"); !bytes.Contains(rec.Body.Bytes(), title) {
+		t.Error("the PDF's title is not in Indonesian")
+	}
+	// Another reader of the same organization keeps theirs.
+	rec = te.admin.do(http.MethodGet, "/reports/sla/excel"+month.query(), nil)
+	if got := rec.Header().Get("Content-Disposition"); !strings.Contains(got, "sla-report-") {
+		t.Errorf("the administrator's file = %q", got)
 	}
 }

@@ -5,10 +5,9 @@ import { usePriorityNames } from '../../api/queries'
 import { PriorityBadge } from '../../components/Badges'
 import { OptionCard, OptionCardGroup } from '../../components/OptionCard'
 import { formatTarget } from '../../lib/formatDuration'
-import { priorityName } from '../tickets/labels'
+import { PRIORITIES } from '../../lib/priorities'
+import { priorityDescription, priorityName } from '../tickets/labels'
 import { targetFor } from '../tickets/sla'
-
-const PRIORITIES: readonly Priority[] = ['P1', 'P2', 'P3', 'P4']
 
 type PriorityCardsProps = {
   /** The project's targets; null until an incident's system is chosen. */
@@ -23,7 +22,7 @@ type PriorityCardsProps = {
   isInvalid: boolean
 }
 
-/** Priority picker (HANDOFF §4): four cards with the project's response and fix times. */
+/** Priority picker (HANDOFF §4): a card per level with the project's response and fix times. */
 export function PriorityCards({ targets, type, slaHours, workingHours, value, onChange, isInvalid }: PriorityCardsProps) {
   const { t } = useTranslation()
   const names = usePriorityNames()
@@ -36,6 +35,7 @@ export function PriorityCards({ targets, type, slaHours, workingHours, value, on
       isRequired
       isInvalid={isInvalid}
       errorMessage={t('portal.new.errors.priority')}
+      className="[--option-card-min-w:var(--priority-card-min-w)]"
     >
       {PRIORITIES.map((p) => {
         const target = targets?.find((x) => x.priority === p)
@@ -47,7 +47,7 @@ export function PriorityCards({ targets, type, slaHours, workingHours, value, on
               <span className="font-extrabold">{priorityName(t, names, p, type)}</span>
             </span>
             <span className="text-sm text-muted">
-              {type === 'request' ? t(`priority.request.${p}.when`) : names[p].description}
+              {priorityDescription(t, names, p, type)}
             </span>
             {eff && (
               <>
