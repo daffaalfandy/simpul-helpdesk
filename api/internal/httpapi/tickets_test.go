@@ -184,6 +184,8 @@ var scopedOps = map[string]struct{ otherRequester, otherAgent int }{
 	"setTicketDod":                {http.StatusForbidden, http.StatusNotFound},
 	"answerTicketUat":             {http.StatusNotFound, http.StatusForbidden},
 	"reopenTicket":                {http.StatusNotFound, http.StatusForbidden},
+	"holdTicketSla":               {http.StatusNotFound, http.StatusNotFound},
+	"resumeTicketSla":             {http.StatusNotFound, http.StatusNotFound},
 	"listTicketActivity":          {http.StatusForbidden, http.StatusNotFound},
 	"getTicketCode":               {http.StatusForbidden, http.StatusNotFound},
 	"downloadAttachment":          {http.StatusNotFound, http.StatusNotFound},
@@ -222,6 +224,8 @@ func TestTicketScope(t *testing.T) {
 		"answerTicketUat": func(s session) *httptest.ResponseRecorder {
 			return s.do(http.MethodPost, path+"/uat", gen.UatAnswerInput{Answer: gen.UatAnswerApprove})
 		},
+		"holdTicketSla":      func(s session) *httptest.ResponseRecorder { return s.hold(tk.Key, "") },
+		"resumeTicketSla":    func(s session) *httptest.ResponseRecorder { return s.resume(tk.Key) },
 		"reopenTicket":       func(s session) *httptest.ResponseRecorder { return s.do(http.MethodPost, path+"/reopen", nil) },
 		"listTicketActivity": func(s session) *httptest.ResponseRecorder { return s.do(http.MethodGet, path+"/activity", nil) },
 		"getTicketCode":      func(s session) *httptest.ResponseRecorder { return s.do(http.MethodGet, path+"/code", nil) },

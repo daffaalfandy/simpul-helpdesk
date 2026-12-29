@@ -266,6 +266,9 @@ func apiTicket(t tickets.Ticket) gen.Ticket {
 		Progress:        make([]gen.TicketProgress, len(t.Progress)),
 		AllowedStatuses: make([]gen.TicketStatus, len(t.AllowedStatuses)),
 	}
+	if h := t.SLAHold; h != nil {
+		out.Sla.Hold = &gen.SlaHold{Since: h.Since, By: h.By, Reason: h.Reason}
+	}
 	if c := t.SLAClocks; c != nil {
 		fr, res := apiClock(c.FirstResponse), apiClock(c.Resolution)
 		out.Sla.FirstResponseClock, out.Sla.ResolutionClock = &fr, &res
@@ -313,6 +316,35 @@ func apiClock(v slaengine.View) gen.SlaClock {
 		Phase: gen.SlaPhase(v.Phase), UsedMs: v.Used.Milliseconds(), BudgetMs: v.Budget.Milliseconds(),
 		RemainingMs: v.Remaining.Milliseconds(), DayMs: v.Day.Milliseconds(), DueAt: v.DueAt, MetAt: v.MetAt,
 	}
+}
+
+// HoldTicketSla stops the ticket's SLA clocks; both sides may, staff with a reason.
+func (s *server) HoldTicketSla(ctx context.Context, req gen.HoldTicketSlaRequestObject) (gen.HoldTicketSlaResponseObject, error) {
+	p, err := signedIn(ctx)
+	if err != nil {
+		return nil, err
+	}
+	reason := ""
+	if req.Body.Reason != nil {
+		reason = *req.Body.Reason
+	}
+	t, err := s.tickets.HoldSLA(ctx, p, req.TicketKey, reason)
+	if err != nil {
+		return nil, err
+	}
+	return gen.HoldTicketSla200JSONResponse(apiTicket(t)), nil
+}
+
+func (s *server) ResumeTicketSla(ctx context.Context, req gen.ResumeTicketSlaRequestObject) (gen.ResumeTicketSlaResponseObject, error) {
+	p, err := signedIn(ctx)
+	if err != nil {
+		return nil, err
+	}
+	t, err := s.tickets.ResumeSLA(ctx, p, req.TicketKey)
+	if err != nil {
+		return nil, err
+	}
+	return gen.ResumeTicketSla200JSONResponse(apiTicket(t)), nil
 }
 
 func (s *server) GetTicketCode(ctx context.Context, req gen.GetTicketCodeRequestObject) (gen.GetTicketCodeResponseObject, error) {

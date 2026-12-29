@@ -7,6 +7,7 @@ import { formatTarget, formatTargetCompact } from '../../lib/formatDuration'
 import { cx } from '../../lib/text'
 import type { Audience } from './MessageThread'
 import { compactSpan, shownPhase } from './slaFormat'
+import { SlaHold } from './SlaHold'
 import { SlaHoursLine } from './SlaHours'
 import { useTimestamp } from './time'
 
@@ -26,7 +27,7 @@ const DARK_TONE: Record<SlaPhase, { bar: string; text: string }> = {
 }
 
 /** What a clock says on the agent's SLA box: "Met in 8m", "41m left", "Breached 12m". */
-function agentClockText(t: TFunction, clock: SlaClockName, c: SlaClock): string {
+function agentClockText(t: TFunction, clock: SlaClockName, c: SlaClock, onHold: boolean): string {
   const left = compactSpan(t, c.remainingMs, c.dayMs)
   switch (shownPhase(c)) {
     case 'met':
@@ -40,20 +41,20 @@ function agentClockText(t: TFunction, clock: SlaClockName, c: SlaClock): string 
     case 'breached':
       return t('sla.breached', { span: left })
     case 'paused':
-      return t('sla.paused', { span: left })
+      return t(onHold ? 'sla.onHold' : 'sla.paused', { span: left })
     case 'stopped':
       return t('ticket.sla.stopped')
   }
 }
 
 /** The requester's view of the fix clock: no deadlines, just where it stands (Portal mock). */
-function requesterFixText(t: TFunction, c: SlaClock): string | null {
+function requesterFixText(t: TFunction, c: SlaClock, onHold: boolean): string | null {
   switch (c.phase) {
     case 'met':
     case 'missed':
       return t('ticket.sla.resolved')
     case 'paused':
-      return t('ticket.sla.pausedState')
+      return t(onHold ? 'ticket.sla.onHoldState' : 'ticket.sla.pausedState')
     case 'stopped':
       return null
     default:
@@ -82,7 +83,7 @@ export function ServiceLevelCard({ ticket, audience }: ServiceLevelCardProps) {
 
   if (audience === 'requester') {
     const fr = sla.firstResponseClock
-    const fix = sla.resolutionClock && requesterFixText(t, sla.resolutionClock)
+    const fix = sla.resolutionClock && requesterFixText(t, sla.resolutionClock, sla.hold !== null)
     const firstReply =
       fr?.phase === 'met'
         ? t('ticket.sla.metAfter', { span: compactSpan(t, fr.usedMs, fr.dayMs) })
@@ -107,6 +108,7 @@ export function ServiceLevelCard({ ticket, audience }: ServiceLevelCardProps) {
           <SlaHoursLine sla={sla} />
           {pausedNote && <span>{pausedNote}</span>}
         </p>
+        <SlaHold ticket={ticket} audience={audience} />
       </Card>
     )
   }
@@ -137,7 +139,7 @@ export function ServiceLevelCard({ ticket, audience }: ServiceLevelCardProps) {
       </h2>
       <dl className="flex flex-col gap-3 text-sm">
         {rows.map((r) => {
-          const text = r.clock ? agentClockText(t, r.id, r.clock) : r.fallback
+          const text = r.clock ? agentClockText(t, r.id, r.clock, sla.hold !== null) : r.fallback
           const tone = r.clock ? DARK_TONE[shownPhase(r.clock)] : null
           const used = r.clock ? Math.min(FULL, Math.round((r.clock.usedMs / r.clock.budgetMs) * FULL)) : 0
           return (
@@ -167,6 +169,7 @@ export function ServiceLevelCard({ ticket, audience }: ServiceLevelCardProps) {
         <SlaHoursLine sla={sla} tone="onDark" />
         {pausedNote && <span>{pausedNote}</span>}
       </p>
+      <SlaHold ticket={ticket} audience={audience} />
     </section>
   )
 }

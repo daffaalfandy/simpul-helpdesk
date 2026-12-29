@@ -1097,6 +1097,9 @@
     "dod_override_not_allowed": "This project doesn't let agents change a ticket's Definition of Done.",
     "uat_not_waiting": "This ticket isn't waiting for your test any more. Someone may have answered already.",
     "reopen_not_allowed": "This ticket can no longer be reopened. Report a new issue instead.",
+    "sla_already_on_hold": "This ticket's SLA is already on hold.",
+    "sla_not_on_hold": "This ticket's SLA isn't on hold any more. Someone may have resumed it already.",
+    "sla_hold_not_allowed": "Only an open ticket's SLA can be put on hold.",
     "month_in_future": "That month hasn't started yet.",
     "month_out_of_range": "That month is too far back for the report.",
     "invalid_month_range": "The end month is before the start month. Pick the months again.",
@@ -1285,7 +1288,37 @@
       "stopped": "Stopped when resolved",
       "resolved": "Resolved",
       "inProgress": "In progress",
-      "pausedState": "Paused"
+      "pausedState": "Paused",
+      "onHoldState": "On hold",
+      "hold": {
+        "put": "Put SLA on hold",
+        "resume": "Resume SLA",
+        "since": "On hold since {{when}} by {{name}}",
+        "sinceUnknown": "On hold since {{when}}",
+        "reason": "Reason: {{reason}}",
+        "stopped": "No SLA time is counted until someone resumes it.",
+        "missed": "A target missed before the hold stays missed.",
+        "resumed": "SLA resumed.",
+        "resumedPaused": {
+          "agent": {
+            "reply": "SLA resumed. The resolution clock stays paused while the ticket waits for the client's reply.",
+            "test": "SLA resumed. The resolution clock stays paused while the ticket waits for the client's test."
+          },
+          "requester": {
+            "reply": "SLA resumed. The resolution clock stays paused while the ticket waits for your reply.",
+            "test": "SLA resumed. The resolution clock stays paused while the ticket waits for your test."
+          }
+        },
+        "tipLabel": "When to use a hold",
+        "tip": "Use a hold when work has to wait, for example for access or a decision. Both the client and the support team can hold and resume.",
+        "dialog": {
+          "title": "Put this ticket's SLA on hold?",
+          "body": "The first response and resolution clocks both stop. They start again only when someone presses Resume SLA: replies and status changes don't restart them. The hold is saved in the ticket's activity log.",
+          "deadline": "The test deadline of {{date}} doesn't move.",
+          "reason": "Reason (the client sees this)",
+          "confirm": "Put on hold"
+        }
+      }
     },
     "message": {
       "conversation": "Conversation",
@@ -1751,7 +1784,9 @@
       "quote": "“{{text}}”",
       "statusByCode": "{{event}}, moved: {{from}} → {{to}}",
       "code": "{{provider}}: {{event}}",
-      "codeUnknown": "Code activity on this ticket"
+      "codeUnknown": "Code activity on this ticket",
+      "slaOnHold": "{{actor}} put the ticket's SLA on hold: no SLA time is counted until someone resumes it",
+      "slaResumed": "{{actor}} resumed the ticket's SLA"
     }
   },
   "sla": {
@@ -1759,6 +1794,7 @@
     "left": "{{span}} left",
     "breached": "Breached {{span}}",
     "paused": "Paused · {{span}} left",
+    "onHold": "On hold · {{span}} left",
     "met": "Met SLA",
     "missed": "Missed SLA",
     "banner": {

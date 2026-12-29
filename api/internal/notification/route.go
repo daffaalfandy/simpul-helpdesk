@@ -23,6 +23,8 @@ const (
 	ChangeWatcherRemoved ChangeKind = "watcher_removed"
 	ChangeSLAAtRisk      ChangeKind = "sla_at_risk"
 	ChangeSLABreached    ChangeKind = "sla_breached"
+	ChangeSLAHeld        ChangeKind = "sla_held"
+	ChangeSLAResumed     ChangeKind = "sla_resumed"
 	ChangeDoD            ChangeKind = "dod"  // an agent gave the ticket its own Definition of Done
 	ChangeCode           ChangeKind = "code" // a commit, pull/merge request, CI run or deploy reached the ticket
 )
@@ -30,7 +32,8 @@ const (
 // ChangeKinds lists every change kind.
 var ChangeKinds = []ChangeKind{
 	ChangeCreated, ChangeMessage, ChangeStatus, ChangeAssignee, ChangePriority,
-	ChangeWatcherAdded, ChangeWatcherRemoved, ChangeSLAAtRisk, ChangeSLABreached, ChangeDoD, ChangeCode,
+	ChangeWatcherAdded, ChangeWatcherRemoved, ChangeSLAAtRisk, ChangeSLABreached, ChangeSLAHeld, ChangeSLAResumed,
+	ChangeDoD, ChangeCode,
 }
 
 // Kind tells apart notifications of one event, e.g. assigned and unassigned.
@@ -50,12 +53,14 @@ const (
 	KindAutoApproved Kind = "auto_approved" // nobody answered in time
 	KindSkipped      Kind = "skipped"       // resolved without meeting the Definition of Done
 	KindOverride     Kind = "override"      // the ticket got a Definition of Done of its own
+	KindOnHold       Kind = "on_hold"       // someone put the ticket's SLA on hold
+	KindResumed      Kind = "resumed"       // someone resumed it
 )
 
 // Kinds lists every kind a notification can carry (KindNone is stored as no kind).
 var Kinds = []Kind{
 	KindAssigned, KindUnassigned, KindReply, KindStatus, KindAdded, KindAtRisk, KindBreached,
-	KindApproved, KindRejected, KindAutoApproved, KindSkipped, KindOverride,
+	KindApproved, KindRejected, KindAutoApproved, KindSkipped, KindOverride, KindOnHold, KindResumed,
 }
 
 // uatKinds name the client's answer behind a status change.
@@ -194,7 +199,9 @@ func Route(in Input) (deliveries []Delivery, dropped int) {
 			continue
 		}
 		if !r.Staff {
-			c.change.Reason = "" // staff reasons (a priority change, resolving without the DoD) stay with the team
+			if c.change.Kind != ChangeSLAHeld { // the client is told why its SLA is on hold
+				c.change.Reason = "" // other staff reasons (a priority change, resolving without the DoD) stay with the team
+			}
 			if !clientCauses[c.change.Cause] {
 				c.change.Cause = "" // so do the team's causes: the DoD skipped, code activity
 			}
@@ -286,6 +293,17 @@ func (in Input) candidates(c Change) []candidate {
 		} else {
 			each(in.clientSide(), portalStatusEvent(c.StatusTo), KindNone)
 		}
+	case ChangeSLAHeld, ChangeSLAResumed: // heard like a status change: by both sides
+		k := KindOnHold
+		if c.Kind == ChangeSLAResumed {
+			k = KindResumed
+		}
+		each(in.team(), EventStatus, k)
+		if in.ActorStaff {
+			each(in.clientSide(), EventStatus, k)
+		} else {
+			each(in.clientSide(), EventColleague, k)
+		}
 	case ChangeAssignee:
 		if c.AssigneeTo != nil {
 			add(&c.AssigneeTo.ID, EventAssignment, KindAssigned)
@@ -328,8 +346,8 @@ func (in Input) team() []uuid.UUID {
 
 // NeedsSupervisors reports whether a change may concern the organization's supervisors, so the
 // caller loads them: a breach the ticket's project alerts them about, a Definition of Done
-// skipped or given to the ticket, a ticket reported with nobody on it, or a public message or
-// move on a ticket nobody is assigned to. The router decides which of them hears what.
+// skipped or given to the ticket, a ticket reported with nobody on it, or a public message, a
+// move or an SLA hold on a ticket nobody is assigned to. The router decides which of them hears what.
 func (in Input) NeedsSupervisors() bool {
 	for _, c := range in.Changes {
 		switch {
@@ -338,7 +356,8 @@ func (in Input) NeedsSupervisors() bool {
 			c.Kind == ChangeStatus && c.Cause == ticket.CauseDoDSkipped,
 			c.Kind == ChangeCreated && c.AssigneeTo == nil:
 			return true
-		case in.Assignee == nil && (c.Kind == ChangeStatus || (c.Kind == ChangeMessage && !c.Internal)):
+		case in.Assignee == nil && (c.Kind == ChangeStatus || c.Kind == ChangeSLAHeld || c.Kind == ChangeSLAResumed ||
+			(c.Kind == ChangeMessage && !c.Internal)):
 			return true
 		}
 	}

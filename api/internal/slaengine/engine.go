@@ -63,6 +63,8 @@ const (
 	EventCreated       EventKind = "created"
 	EventStatus        EventKind = "status"
 	EventFirstResponse EventKind = "first_response"
+	EventHold          EventKind = "hold"
+	EventResume        EventKind = "resume"
 )
 
 // Event is one change in a ticket's history. Priority changes aren't events: the current
@@ -80,6 +82,7 @@ type Facts struct {
 	Priority        sla.Priority
 	FirstResponseAt *time.Time
 	ResolvedAt      *time.Time
+	HeldSince       *time.Time // nil unless the SLA is on hold now
 }
 
 // Input is everything a replay needs.
@@ -104,13 +107,15 @@ type ClockState struct {
 // Running reports whether the clock is counting now.
 func (c ClockState) Running() bool { return c.RunningSince != nil }
 
-// State is a ticket's two clocks.
+// State is a ticket's two clocks, and the time it spent in finished holds, on the resolution
+// clock's schedule.
 type State struct {
 	FirstResponse ClockState
 	Resolution    ClockState
+	Held          time.Duration
 }
 
-// interval is a stretch of time a clock ran; end is nil while it still runs.
+// interval is a stretch of time a clock ran, or a hold lasted; end is nil while it still does.
 type interval struct {
 	start time.Time
 	end   *time.Time
@@ -136,89 +141,102 @@ func (t *track) stop(at time.Time) {
 	}
 }
 
-// Replay runs both clocks through the ticket's history. First response never pauses: it stops at
-// the first public staff reply (at creation for agent-logged tickets), or when the ticket is
-// resolved unanswered, and runs again if it is reopened. Resolution pauses in Waiting on client
-// and In UAT when the snapshot says so, stops at Resolved or Closed, and resumes on reopening.
+// Replay runs both clocks through the ticket's history. First response never pauses with a status:
+// it stops at the first public staff reply (at creation for agent-logged tickets), or when the
+// ticket is resolved unanswered, and runs again if it is reopened. Resolution pauses in Waiting on
+// client and In UAT when the snapshot says so, stops at Resolved or Closed, and resumes on
+// reopening. A hold stops both until someone resumes it or the ticket is resolved, whatever the
+// status does meanwhile (owner, 29 Dec).
 // A priority change swaps the targets and measures the time already used on the new schedule.
 func Replay(in Input) (State, error) {
-	var fr, res track
-	var frMet, resMet *time.Time
+	r := replay{snap: in.Snapshot}
 	for _, e := range in.Events {
-		switch e.Kind {
-		case EventCreated:
-			fr.start(e.At)
-			if runs(e.Status, in.Snapshot) {
-				res.start(e.At)
-			}
-		case EventFirstResponse:
-			if frMet == nil {
-				at := e.At
-				frMet = &at
-				fr.stop(e.At)
-			}
-		case EventStatus:
-			switch {
-			case done(e.Status):
-				fr.stop(e.At)
-				res.stop(e.At)
-				if resMet == nil {
-					at := e.At
-					resMet = &at
-				}
-			case runs(e.Status, in.Snapshot):
-				resMet = nil
-				res.start(e.At)
-				if frMet == nil {
-					fr.start(e.At)
-				}
-			default: // a pausing status
-				resMet = nil
-				res.stop(e.At)
-				if frMet == nil {
-					fr.start(e.At)
-				}
-			}
-		}
+		r.apply(e)
 	}
-	reconcile(&fr, &res, &frMet, &resMet, in)
+	r.reconcile(in)
 
 	eff, err := in.Snapshot.Effective(in.Facts.Priority, in.Type)
 	if err != nil {
 		return State{}, err
 	}
 	pct := int64(in.Snapshot.AtRiskPercent)
+	resolution := TargetFor(eff.Resolution, eff.Calendar, in.Schedules)
 	return State{
-		FirstResponse: clockState(fr, frMet, TargetFor(eff.FirstResponse, eff.Calendar, in.Schedules), pct),
-		Resolution:    clockState(res, resMet, TargetFor(eff.Resolution, eff.Calendar, in.Schedules), pct),
+		FirstResponse: clockState(r.fr, r.frMet, TargetFor(eff.FirstResponse, eff.Calendar, in.Schedules), pct),
+		Resolution:    clockState(r.res, r.resMet, resolution, pct),
+		Held:          r.held.finished(resolution.Schedule),
 	}, nil
 }
 
-// reconcile makes the replay agree with the ticket's columns, which are always right.
-func reconcile(fr, res *track, frMet, resMet **time.Time, in Input) {
-	last := lastEventAt(in.Events)
-	if at := in.Facts.FirstResponseAt; at != nil {
-		*frMet = at
-		fr.stop(*at)
+// replay is where a ticket stands while its history runs: its status, whether it is on hold, and
+// the intervals each clock and the holds have covered.
+type replay struct {
+	snap          ticket.SLASnapshot
+	status        ticket.Status // empty until the ticket's first event
+	onHold        bool
+	fr, res, held track
+	frMet, resMet *time.Time
+}
+
+func (r *replay) apply(e Event) {
+	at := e.At
+	switch e.Kind {
+	case EventCreated:
+		r.status = e.Status
+	case EventFirstResponse:
+		if r.frMet == nil {
+			r.frMet = &at
+		}
+	case EventStatus:
+		r.status = e.Status
+		switch {
+		case !done(e.Status):
+			r.resMet = nil
+		case r.resMet == nil:
+			r.resMet = &at
+		}
+		r.onHold = r.onHold && !done(e.Status)
+	case EventHold:
+		r.onHold = !done(r.status)
+	case EventResume:
+		r.onHold = false
 	}
+	r.run(at)
+}
+
+// run starts and stops the clocks at a moment to match where the ticket stands.
+func (r *replay) run(at time.Time) {
+	if r.status == "" {
+		return
+	}
+	r.fr.set(at, !r.onHold && r.frMet == nil && !done(r.status))
+	r.res.set(at, !r.onHold && runs(r.status, r.snap))
+	r.held.set(at, r.onHold)
+}
+
+// reconcile makes the replay agree with the ticket's columns, which are always right.
+func (r *replay) reconcile(in Input) {
+	at := lastEventAt(in.Events)
+	if answered := in.Facts.FirstResponseAt; answered != nil {
+		r.frMet = answered
+		r.fr.stop(*answered)
+	}
+	r.status, r.onHold = in.Facts.Status, in.Facts.HeldSince != nil
 	switch {
-	case done(in.Facts.Status):
-		at := last
+	case done(r.status):
 		if in.Facts.ResolvedAt != nil {
 			at = *in.Facts.ResolvedAt
 		}
-		res.stop(at)
-		fr.stop(at)
-		if *resMet == nil {
-			*resMet = &at
+		if r.resMet == nil {
+			r.resMet = &at
 		}
-	case runs(in.Facts.Status, in.Snapshot):
-		*resMet = nil
-		res.start(last)
+	case r.onHold:
+		r.resMet = nil
+		at = *in.Facts.HeldSince
 	default:
-		*resMet = nil
-		res.stop(last)
+		r.resMet = nil
 	}
+	r.run(at)
 }
 
 func lastEventAt(events []Event) time.Time {
@@ -228,15 +246,31 @@ func lastEventAt(events []Event) time.Time {
 	return events[len(events)-1].At
 }
 
-func clockState(t track, met *time.Time, target Target, atRiskPercent int64) ClockState {
-	c := ClockState{Target: target, MetAt: met}
+// set starts or stops the track at a moment; it does nothing when the track already is as asked.
+func (t *track) set(at time.Time, running bool) {
+	if running {
+		t.start(at)
+	} else {
+		t.stop(at)
+	}
+}
+
+// finished is the working time of the intervals that ended.
+func (t *track) finished(s calendar.Schedule) time.Duration {
+	var total time.Duration
 	for _, iv := range t.intervals {
-		if iv.end == nil {
-			since := iv.start
-			c.RunningSince = &since
-			continue
+		if iv.end != nil {
+			total += span(s, iv.start, *iv.end)
 		}
-		c.Elapsed += span(target.Schedule, iv.start, *iv.end)
+	}
+	return total
+}
+
+func clockState(t track, met *time.Time, target Target, atRiskPercent int64) ClockState {
+	c := ClockState{Target: target, MetAt: met, Elapsed: t.finished(target.Schedule)}
+	if t.running() {
+		since := t.intervals[len(t.intervals)-1].start
+		c.RunningSince = &since
 	}
 	c.DueAt = crossing(t, target.Schedule, target.Budget)
 	c.AtRiskAt = crossing(t, target.Schedule, target.Budget*time.Duration(atRiskPercent)/percent)

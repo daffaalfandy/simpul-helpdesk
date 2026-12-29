@@ -78,3 +78,14 @@ describe('UAT and Definition of Done notices', () => {
     expect(noticeText(t, { ...skipped, kind: 'override' }, 'team', times)).toBe('Rina Pratiwi set a Definition of Done for this ticket')
   })
 })
+
+describe('SLA hold notices', () => {
+  it('says who stopped the clock and why, and who resumed it', () => {
+    const held = notice({ kind: 'on_hold', reason: 'Waiting for server access' })
+    expect(noticeText(t, held, 'portal', times)).toBe(
+      "Hendra Gunawan put the ticket's SLA on hold: no SLA time is counted until someone resumes it",
+    )
+    expect(noticeQuote(held)).toBe('Waiting for server access')
+    expect(noticeText(t, notice({ event: 'colleague', kind: 'resumed' }), 'portal', times)).toBe("Hendra Gunawan resumed the ticket's SLA")
+  })
+})

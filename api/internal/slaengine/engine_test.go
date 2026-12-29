@@ -305,3 +305,149 @@ func TestMergeFlags(t *testing.T) {
 		}
 	}
 }
+
+func held(t time.Time) Event    { return Event{At: t, Kind: EventHold} }
+func resumed(t time.Time) Event { return Event{At: t, Kind: EventResume} }
+
+// A hold stops both clocks until someone resumes them or the ticket is resolved, whatever the
+// status does meanwhile, and its time is measured on the resolution clock.
+func TestReplayHolds(t *testing.T) {
+	const h = time.Hour
+	twoDays := snapshot(dur(4, sla.UnitHours), dur(2, sla.UnitWorkingDays), sla.CalendarBusinessHours)
+	aroundTheClock := snapshot(dur(4, sla.UnitHours), dur(2, sla.UnitDays), sla.CalendarAlways)
+	eight, ten, next10 := at(16, 8, 0), at(16, 10, 0), at(17, 10, 0) // Monday, and Tuesday 10:00
+	open := func(st ticket.Status) Facts { return Facts{Status: st, Priority: sla.P3} }
+	heldNow := func(since time.Time, st ticket.Status) Facts {
+		return Facts{Status: st, Priority: sla.P3, HeldSince: &since}
+	}
+
+	type want struct {
+		frRunning, resRunning bool
+		frDue, resDue         *time.Time
+		frUsed, resUsed       time.Duration
+		held                  time.Duration
+	}
+	tests := []struct {
+		name   string
+		snap   ticket.SLASnapshot
+		events []Event
+		facts  Facts
+		want   want
+	}{
+		{
+			name:   "a day on hold moves both due times by a working day",
+			snap:   twoDays,
+			events: []Event{created(eight), held(ten), resumed(next10)}, facts: open(ticket.StatusNew),
+			// Without the hold: first response Mon 12:00, resolution Tue 17:00.
+			want: want{true, true, ptr(at(17, 12, 0)), ptr(at(18, 17, 0)), 2 * h, 2 * h, 9 * h},
+		},
+		{
+			name:   "around the clock the hold counts nights",
+			snap:   aroundTheClock,
+			events: []Event{created(eight), held(ten), resumed(next10)}, facts: open(ticket.StatusNew),
+			want: want{true, true, ptr(at(17, 12, 0)), ptr(at(19, 8, 0)), 2 * h, 2 * h, 24 * h},
+		},
+		{
+			name:   "on hold now: nothing runs, nothing is due, and an open hold isn't finished time",
+			snap:   twoDays,
+			events: []Event{created(eight), held(ten)}, facts: heldNow(ten, ticket.StatusNew),
+			want: want{false, false, nil, nil, 2 * h, 2 * h, 0},
+		},
+		{
+			name: "status moves and a reply don't end a hold",
+			snap: twoDays,
+			events: []Event{created(eight), held(ten), moved(at(16, 11, 0), ticket.StatusInProgress),
+				moved(at(16, 12, 0), ticket.StatusWaitingOnClient), moved(at(16, 13, 0), ticket.StatusInProgress)},
+			facts: heldNow(ten, ticket.StatusInProgress),
+			want:  want{false, false, nil, nil, 2 * h, 2 * h, 0},
+		},
+		{
+			name: "resumed while waiting on the client: the status still pauses resolution",
+			snap: twoDays,
+			events: []Event{created(eight), held(ten), moved(at(16, 11, 0), ticket.StatusWaitingOnClient), resumed(at(16, 12, 0)),
+				moved(at(16, 14, 0), ticket.StatusInProgress)},
+			facts: open(ticket.StatusInProgress),
+			want:  want{true, true, ptr(at(16, 14, 0)), ptr(at(18, 12, 0)), 2 * h, 2 * h, 2 * h},
+		},
+		{
+			name: "a hold on a waiting ticket counts in full as hold time",
+			snap: twoDays,
+			events: []Event{created(eight), moved(at(16, 9, 0), ticket.StatusWaitingOnClient), held(ten), resumed(at(16, 12, 0)),
+				moved(at(16, 13, 0), ticket.StatusInProgress)},
+			facts: open(ticket.StatusInProgress),
+			want:  want{true, true, ptr(at(16, 14, 0)), ptr(at(18, 12, 0)), 2 * h, h, 2 * h},
+		},
+		{
+			name:   "several holds add up",
+			snap:   twoDays,
+			events: []Event{created(eight), held(at(16, 9, 0)), resumed(ten), held(at(16, 11, 0)), resumed(at(16, 13, 0))}, facts: open(ticket.StatusNew),
+			want: want{true, true, ptr(at(16, 15, 0)), ptr(at(18, 11, 0)), 2 * h, 2 * h, 3 * h},
+		},
+		{
+			name: "resolving ends the hold; reopening runs again",
+			snap: twoDays,
+			events: []Event{created(eight), answered(at(16, 9, 0)), held(ten), resumed(at(16, 12, 0)), moved(at(16, 12, 0), ticket.StatusResolved),
+				moved(at(16, 15, 0), ticket.StatusInProgress)},
+			facts: Facts{Status: ticket.StatusInProgress, Priority: sla.P3, FirstResponseAt: ptr(at(16, 9, 0))},
+			want:  want{false, true, nil, ptr(at(18, 13, 0)), h, 2 * h, 2 * h},
+		},
+		{
+			name:   "answered during the hold: first response is met with the time before it",
+			snap:   twoDays,
+			events: []Event{created(eight), held(ten), answered(at(16, 11, 0)), resumed(at(16, 12, 0))},
+			facts:  Facts{Status: ticket.StatusNew, Priority: sla.P3, FirstResponseAt: ptr(at(16, 11, 0))},
+			want:   want{false, true, nil, ptr(at(18, 10, 0)), 2 * h, 2 * h, 2 * h},
+		},
+		{
+			name:   "the ticket's column wins over entries that landed out of order",
+			snap:   twoDays,
+			events: []Event{created(eight), resumed(ten), held(ten)}, facts: open(ticket.StatusNew),
+			want: want{true, true, ptr(at(16, 12, 0)), ptr(at(17, 17, 0)), 2 * h, 2 * h, 0},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := Replay(Input{Snapshot: tt.snap, Type: ticket.TypeIncident, Events: tt.events, Facts: tt.facts, Schedules: schedules(t)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			fr, res := got.FirstResponse, got.Resolution
+			if fr.Running() != tt.want.frRunning || res.Running() != tt.want.resRunning {
+				t.Errorf("running = %v/%v, want %v/%v", fr.Running(), res.Running(), tt.want.frRunning, tt.want.resRunning)
+			}
+			for _, c := range []struct {
+				name  string
+				clock ClockState
+				due   *time.Time
+				used  time.Duration
+			}{{"first response", fr, tt.want.frDue, tt.want.frUsed}, {"resolution", res, tt.want.resDue, tt.want.resUsed}} {
+				if c.due != nil && (c.clock.DueAt == nil || !c.clock.DueAt.Equal(*c.due)) {
+					t.Errorf("%s due = %s, want %s", c.name, show(c.clock.DueAt), show(c.due))
+				}
+				if c.clock.Elapsed != c.used && !c.clock.Running() {
+					t.Errorf("%s used = %s, want %s", c.name, c.clock.Elapsed, c.used)
+				}
+			}
+			if got.Held != tt.want.held {
+				t.Errorf("held = %s, want %s", got.Held, tt.want.held)
+			}
+		})
+	}
+}
+
+// Holding a ticket after its deadline doesn't undo the breach.
+func TestHoldKeepsABreach(t *testing.T) {
+	snap := snapshot(dur(1, sla.UnitHours), dur(2, sla.UnitHours), sla.CalendarBusinessHours)
+	since := at(16, 14, 0)
+	got, err := Replay(Input{
+		Snapshot: snap, Type: ticket.TypeIncident, Events: []Event{created(at(16, 8, 0)), held(since)},
+		Facts: Facts{Status: ticket.StatusNew, Priority: sla.P3, HeldSince: &since}, Schedules: schedules(t),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := MergeFlags(got.Resolution, Flags{}, false, since)
+	if f.BreachedAt == nil || !f.BreachedAt.Equal(at(16, 10, 0)) {
+		t.Errorf("breached at %s, want Mon 10:00", show(f.BreachedAt))
+	}
+}

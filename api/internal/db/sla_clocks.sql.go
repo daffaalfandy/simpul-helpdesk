@@ -45,7 +45,8 @@ func (q *Queries) GetTicketForAlert(ctx context.Context, id uuid.UUID) (GetTicke
 }
 
 const getTicketForSLA = `-- name: GetTicketForSLA :one
-SELECT t.id, t.organization_id, t.client_id, t.type, t.status, t.priority, t.sla_snapshot, t.first_response_at, t.resolved_at
+SELECT t.id, t.organization_id, t.client_id, t.type, t.status, t.priority, t.sla_snapshot, t.first_response_at, t.resolved_at,
+       t.sla_held_since
 FROM tickets t
 WHERE t.id = $1
 `
@@ -60,6 +61,7 @@ type GetTicketForSLARow struct {
 	SlaSnapshot     []byte
 	FirstResponseAt *time.Time
 	ResolvedAt      *time.Time
+	SlaHeldSince    *time.Time
 }
 
 func (q *Queries) GetTicketForSLA(ctx context.Context, id uuid.UUID) (GetTicketForSLARow, error) {
@@ -75,12 +77,13 @@ func (q *Queries) GetTicketForSLA(ctx context.Context, id uuid.UUID) (GetTicketF
 		&i.SlaSnapshot,
 		&i.FirstResponseAt,
 		&i.ResolvedAt,
+		&i.SlaHeldSince,
 	)
 	return i, err
 }
 
 const getTicketSLA = `-- name: GetTicketSLA :one
-SELECT ticket_id, computed_at, first_response_budget_ms, first_response_calendar, first_response_elapsed_ms, first_response_running_since, first_response_due_at, first_response_at_risk_at, first_response_at_risk_flagged_at, first_response_breached_at, first_response_met_at, resolution_budget_ms, resolution_calendar, resolution_elapsed_ms, resolution_running_since, resolution_due_at, resolution_at_risk_at, resolution_at_risk_flagged_at, resolution_breached_at, resolution_met_at FROM ticket_sla WHERE ticket_id = $1
+SELECT ticket_id, computed_at, first_response_budget_ms, first_response_calendar, first_response_elapsed_ms, first_response_running_since, first_response_due_at, first_response_at_risk_at, first_response_at_risk_flagged_at, first_response_breached_at, first_response_met_at, resolution_budget_ms, resolution_calendar, resolution_elapsed_ms, resolution_running_since, resolution_due_at, resolution_at_risk_at, resolution_at_risk_flagged_at, resolution_breached_at, resolution_met_at, held_ms FROM ticket_sla WHERE ticket_id = $1
 `
 
 func (q *Queries) GetTicketSLA(ctx context.Context, ticketID uuid.UUID) (TicketSla, error) {
@@ -107,6 +110,7 @@ func (q *Queries) GetTicketSLA(ctx context.Context, ticketID uuid.UUID) (TicketS
 		&i.ResolutionAtRiskFlaggedAt,
 		&i.ResolutionBreachedAt,
 		&i.ResolutionMetAt,
+		&i.HeldMs,
 	)
 	return i, err
 }
@@ -352,7 +356,7 @@ INSERT INTO ticket_sla (
   first_response_met_at,
   resolution_budget_ms, resolution_calendar, resolution_elapsed_ms, resolution_running_since,
   resolution_due_at, resolution_at_risk_at, resolution_at_risk_flagged_at, resolution_breached_at,
-  resolution_met_at)
+  resolution_met_at, held_ms)
 VALUES (
   $1, $2,
   $3, $4, $5, $6,
@@ -360,7 +364,7 @@ VALUES (
   $10, $11,
   $12, $13, $14, $15,
   $16, $17, $18,
-  $19, $20)
+  $19, $20, $21)
 ON CONFLICT (ticket_id) DO UPDATE SET
   computed_at = EXCLUDED.computed_at,
   first_response_budget_ms = EXCLUDED.first_response_budget_ms,
@@ -380,7 +384,8 @@ ON CONFLICT (ticket_id) DO UPDATE SET
   resolution_at_risk_at = EXCLUDED.resolution_at_risk_at,
   resolution_at_risk_flagged_at = EXCLUDED.resolution_at_risk_flagged_at,
   resolution_breached_at = EXCLUDED.resolution_breached_at,
-  resolution_met_at = EXCLUDED.resolution_met_at
+  resolution_met_at = EXCLUDED.resolution_met_at,
+  held_ms = EXCLUDED.held_ms
 `
 
 type UpsertTicketSLAParams struct {
@@ -404,6 +409,7 @@ type UpsertTicketSLAParams struct {
 	ResolutionAtRiskFlaggedAt    *time.Time
 	ResolutionBreachedAt         *time.Time
 	ResolutionMetAt              *time.Time
+	HeldMs                       int64
 }
 
 func (q *Queries) UpsertTicketSLA(ctx context.Context, arg UpsertTicketSLAParams) error {
@@ -428,6 +434,7 @@ func (q *Queries) UpsertTicketSLA(ctx context.Context, arg UpsertTicketSLAParams
 		arg.ResolutionAtRiskFlaggedAt,
 		arg.ResolutionBreachedAt,
 		arg.ResolutionMetAt,
+		arg.HeldMs,
 	)
 	return err
 }

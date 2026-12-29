@@ -1,5 +1,6 @@
 -- name: GetTicketForSLA :one
-SELECT t.id, t.organization_id, t.client_id, t.type, t.status, t.priority, t.sla_snapshot, t.first_response_at, t.resolved_at
+SELECT t.id, t.organization_id, t.client_id, t.type, t.status, t.priority, t.sla_snapshot, t.first_response_at, t.resolved_at,
+       t.sla_held_since
 FROM tickets t
 WHERE t.id = @id;
 
@@ -21,7 +22,7 @@ INSERT INTO ticket_sla (
   first_response_met_at,
   resolution_budget_ms, resolution_calendar, resolution_elapsed_ms, resolution_running_since,
   resolution_due_at, resolution_at_risk_at, resolution_at_risk_flagged_at, resolution_breached_at,
-  resolution_met_at)
+  resolution_met_at, held_ms)
 VALUES (
   @ticket_id, @computed_at,
   @first_response_budget_ms, @first_response_calendar, @first_response_elapsed_ms, sqlc.narg(first_response_running_since),
@@ -29,7 +30,7 @@ VALUES (
   sqlc.narg(first_response_breached_at), sqlc.narg(first_response_met_at),
   @resolution_budget_ms, @resolution_calendar, @resolution_elapsed_ms, sqlc.narg(resolution_running_since),
   sqlc.narg(resolution_due_at), sqlc.narg(resolution_at_risk_at), sqlc.narg(resolution_at_risk_flagged_at),
-  sqlc.narg(resolution_breached_at), sqlc.narg(resolution_met_at))
+  sqlc.narg(resolution_breached_at), sqlc.narg(resolution_met_at), @held_ms)
 ON CONFLICT (ticket_id) DO UPDATE SET
   computed_at = EXCLUDED.computed_at,
   first_response_budget_ms = EXCLUDED.first_response_budget_ms,
@@ -49,7 +50,8 @@ ON CONFLICT (ticket_id) DO UPDATE SET
   resolution_at_risk_at = EXCLUDED.resolution_at_risk_at,
   resolution_at_risk_flagged_at = EXCLUDED.resolution_at_risk_flagged_at,
   resolution_breached_at = EXCLUDED.resolution_breached_at,
-  resolution_met_at = EXCLUDED.resolution_met_at;
+  resolution_met_at = EXCLUDED.resolution_met_at,
+  held_ms = EXCLUDED.held_ms;
 
 -- name: ListOpenTicketIDsAfter :many
 -- One organization's open tickets in id order, a batch at a time (recompute); client_id narrows

@@ -130,7 +130,7 @@ export function ticket(over: Partial<Ticket> & Pick<Ticket, 'id' | 'key' | 'subj
       calendarChosen: false,
       businessHours: orgHours,
       pauseOnWaitingClient: true,
-      pauseOnUat: true, firstResponseClock: null, resolutionClock: null,
+      pauseOnUat: true, firstResponseClock: null, resolutionClock: null, hold: null,
     },
     slaTargets: defaultTargets,
     firstResponseAt: null,
@@ -170,7 +170,7 @@ function fixtures() {
         calendarChosen: false,
         businessHours: orgHours,
         pauseOnWaitingClient: true,
-        pauseOnUat: true, firstResponseClock: null, resolutionClock: null,
+        pauseOnUat: true, firstResponseClock: null, resolutionClock: null, hold: null,
       },
       allowedStatuses: ['assigned', 'waiting_on_client', 'in_uat', 'resolved'],
       dod: ticketDod(uatDod),
@@ -246,9 +246,9 @@ function fixtures() {
   const watchers: Record<string, Colleague[]> = {}
   /** The SLA clock each board card shows. */
   const cardSla: Record<string, BoardCardSla> = {
-    'HD-24910': { clock: 'first_response', phase: 'at_risk', remainingMs: 22 * MINUTE_MS, dayMs: WORKING_DAY_MS },
-    'HD-24915': { clock: 'resolution', phase: 'breached', remainingMs: -12 * MINUTE_MS, dayMs: WORKING_DAY_MS },
-    'HD-24920': { clock: 'resolution', phase: 'met', remainingMs: 2 * HOUR_MS, dayMs: WORKING_DAY_MS },
+    'HD-24910': { clock: 'first_response', phase: 'at_risk', remainingMs: 22 * MINUTE_MS, dayMs: WORKING_DAY_MS, onHold: false },
+    'HD-24915': { clock: 'resolution', phase: 'breached', remainingMs: -12 * MINUTE_MS, dayMs: WORKING_DAY_MS, onHold: false },
+    'HD-24920': { clock: 'resolution', phase: 'met', remainingMs: 2 * HOUR_MS, dayMs: WORKING_DAY_MS, onHold: false },
   }
   /** Which day of the client's test each In UAT card is on. */
   const cardUat: Record<string, BoardCardUat> = { 'HD-24915': { day: 2, days: 3 } }
@@ -512,6 +512,24 @@ export const ticketsHandlers = [
     t.uat = null
     return HttpResponse.json(asViewer(t))
   }),
+  http.post(`${API}/tickets/:key/sla/hold`, async ({ request, params }) => {
+    const body = (await record(request)) as { reason?: string }
+    const t = find(params.key)
+    if (!t || !visible(t)) return problem(404, 'not_found')
+    if (!isRequester() && !body.reason?.trim()) return problem(400, 'reason_required')
+    if (isRequester() && body.reason) return problem(400, 'invalid_request')
+    if (t.sla.hold) return problem(409, 'sla_already_on_hold')
+    t.sla = { ...t.sla, hold: { since: new Date().toISOString(), by: state.me?.name ?? null, reason: body.reason ?? null } }
+    return HttpResponse.json(asViewer(t))
+  }),
+  http.post(`${API}/tickets/:key/sla/resume`, async ({ request, params }) => {
+    await record(request)
+    const t = find(params.key)
+    if (!t || !visible(t)) return problem(404, 'not_found')
+    if (!t.sla.hold) return problem(409, 'sla_not_on_hold')
+    t.sla = { ...t.sla, hold: null }
+    return HttpResponse.json(asViewer(t))
+  }),
   http.post(`${API}/tickets/:key/reopen`, async ({ request, params }) => {
     await record(request)
     const t = find(params.key)
@@ -625,7 +643,7 @@ export const ticketsHandlers = [
         calendarChosen: body.slaCalendar === 'always',
         businessHours: orgHours,
         pauseOnWaitingClient: true,
-        pauseOnUat: true, firstResponseClock: null, resolutionClock: null,
+        pauseOnUat: true, firstResponseClock: null, resolutionClock: null, hold: null,
       },
     })
     tickets.tickets.unshift(t)

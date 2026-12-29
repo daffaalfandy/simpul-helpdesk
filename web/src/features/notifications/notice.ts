@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { ArrowRight, Clock, Flag, GitBranch, ListChecks, MessageSquare, TicketIcon, User, UserPlus, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Clock, Flag, GitBranch, ListChecks, MessageSquare, Pause, Play, TicketIcon, User, UserPlus, type LucideIcon } from 'lucide-react'
 
 import type { Audience, Notification, NotificationFilter, TicketStatus } from '../../api/client'
 import { codeEventText } from '../code/labels'
@@ -21,11 +21,14 @@ const tones = {
   person: 'bg-chip-paused-bg text-chip-paused-fg',
   priority: 'bg-chip-warning-bg text-chip-warning-fg',
   sla: 'bg-danger-tint text-danger',
+  hold: 'bg-chip-paused-bg text-chip-paused-fg',
   code: 'bg-chip-code-bg text-chip-code-fg',
 } as const
 
 /** The type icon of a notification: what kind of change it is, never decoration. */
 export function noticeIcon(n: Notification): { Icon: LucideIcon; tone: string } {
+  if (n.kind === 'on_hold') return { Icon: Pause, tone: tones.hold }
+  if (n.kind === 'resumed') return { Icon: Play, tone: tones.hold }
   switch (n.event) {
     case 'status':
     case 'resolved':
@@ -64,6 +67,9 @@ export function noticeText(t: TFunction, n: Notification, audience: Audience, ti
     s ? t(audience === 'team' ? `ticket.status.agent.${s}` : `ticket.status.requester.${s}`) : ''
   const from = status(n.statusFrom)
   const to = status(n.statusTo)
+  // Under Status changes for whoever it reaches, or a colleague's change.
+  if (n.kind === 'on_hold') return t('notifications.text.slaOnHold', { actor })
+  if (n.kind === 'resumed') return t('notifications.text.slaResumed', { actor })
   switch (n.event) {
     case 'comment':
     case 'internal_note':
@@ -114,7 +120,7 @@ export function noticeText(t: TFunction, n: Notification, audience: Audience, ti
   }
 }
 
-/** The quoted line under the text: the message, or a staff reason (a priority change, a skipped DoD). */
+/** The quoted line under the text: the message, or a staff reason (a priority change, a skipped DoD, a hold). */
 export function noticeQuote(n: Notification): string | null {
-  return n.quote ?? (n.event === 'priority' || n.event === 'dod' ? (n.reason ?? null) : null)
+  return n.quote ?? (n.event === 'priority' || n.event === 'dod' || n.kind === 'on_hold' ? (n.reason ?? null) : null)
 }

@@ -394,6 +394,16 @@ describe('board SLA', () => {
     expect(within(screen.getByRole('region', { name: 'SLA alert' })).queryByRole('button')).not.toBeInTheDocument()
   })
 
+  it('tells a card on hold from one its status pauses', async () => {
+    const clock = { clock: 'resolution', phase: 'paused', remainingMs: 200 * 60_000, dayMs: 540 * 60_000 } as const
+    tickets.cardSla = { 'HD-24910': { ...clock, onHold: false }, 'HD-24915': { ...clock, onHold: true } }
+    renderApp('/board')
+    await screen.findByRole('grid', { name: /^New/ })
+    expect(within(column('New')).getByText('Paused · 3h 20m left')).toBeInTheDocument()
+    // A card In UAT leaves out a pause its test chip explains, but never a hold.
+    expect(within(column('In UAT')).getByText('On hold · 3h 20m left')).toBeInTheDocument()
+  })
+
   it('has no alert when nothing is at risk', async () => {
     tickets.cardSla = {}
     renderApp('/board')

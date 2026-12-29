@@ -16,7 +16,7 @@ import (
 )
 
 // slaActions are the audit actions the clocks replay.
-var slaActions = []string{ActionCreated, ActionStatusChanged, ActionFirstResponded}
+var slaActions = []string{ActionCreated, ActionStatusChanged, ActionFirstResponded, ActionSLAHeld, ActionSLAResumed}
 
 // clockActions are the changes after which the clocks need a replay: the replayed ones, and a
 // priority change, which swaps the targets.
@@ -55,7 +55,7 @@ func ReplaySLA(ctx context.Context, q *db.Queries, cals *sla.Calendars, ticketID
 		Snapshot: snap, Type: ticket.Type(t.Type), Events: slaEvents(rows), Schedules: schedules,
 		Facts: slaengine.Facts{
 			Status: ticket.Status(t.Status), Priority: sla.Priority(t.Priority),
-			FirstResponseAt: t.FirstResponseAt, ResolvedAt: t.ResolvedAt,
+			FirstResponseAt: t.FirstResponseAt, ResolvedAt: t.ResolvedAt, HeldSince: t.SlaHeldSince,
 		},
 	})
 	if err != nil {
@@ -76,6 +76,7 @@ func ReplaySLA(ctx context.Context, q *db.Queries, cals *sla.Calendars, ticketID
 		ResolutionBudgetMs: res.budgetMs, ResolutionCalendar: res.calendar, ResolutionElapsedMs: res.elapsedMs,
 		ResolutionRunningSince: res.runningSince, ResolutionDueAt: res.dueAt, ResolutionAtRiskAt: res.atRiskAt,
 		ResolutionAtRiskFlaggedAt: res.atRiskFlagged, ResolutionBreachedAt: res.breached, ResolutionMetAt: res.metAt,
+		HeldMs: state.Held.Milliseconds(),
 	})
 }
 
@@ -119,6 +120,10 @@ func slaEvents(rows []db.ListSLAHistoryRow) []slaengine.Event {
 			}
 		case ActionFirstResponded:
 			out = append(out, slaengine.Event{At: r.At, Kind: slaengine.EventFirstResponse})
+		case ActionSLAHeld:
+			out = append(out, slaengine.Event{At: r.At, Kind: slaengine.EventHold})
+		case ActionSLAResumed:
+			out = append(out, slaengine.Event{At: r.At, Kind: slaengine.EventResume})
 		}
 	}
 	return out

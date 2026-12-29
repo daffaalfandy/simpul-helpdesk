@@ -50,8 +50,11 @@ export function shownPhase(c: ClockNow): SlaPhase {
   return (c.phase === 'running' || c.phase === 'at_risk') && c.remainingMs < 0 ? 'breached' : c.phase
 }
 
-/** What a clock says in a chip: "Respond in 22m", "5h left", "Breached 12m", "Paused · 3h left". */
-export function slaChipText(t: TFunction, clock: SlaClockName, c: ClockNow): string | null {
+/**
+ * What a clock says in a chip: "Respond in 22m", "5h left", "Breached 12m", "Paused · 3h left", or
+ * "On hold · 3h left" when a person stopped it.
+ */
+export function slaChipText(t: TFunction, clock: SlaClockName, c: ClockNow & { onHold: boolean }): string | null {
   const span = compactSpan(t, c.remainingMs, c.dayMs)
   switch (shownPhase(c)) {
     case 'running':
@@ -60,7 +63,7 @@ export function slaChipText(t: TFunction, clock: SlaClockName, c: ClockNow): str
     case 'breached':
       return t('sla.breached', { span })
     case 'paused':
-      return t('sla.paused', { span })
+      return t(c.onHold ? 'sla.onHold' : 'sla.paused', { span })
     case 'met':
       return t('sla.met')
     case 'missed':

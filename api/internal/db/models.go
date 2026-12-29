@@ -321,6 +321,7 @@ type Ticket struct {
 	ProjectID       uuid.UUID
 	StatusChangedAt time.Time
 	OrganizationID  uuid.UUID
+	SlaHeldSince    *time.Time
 }
 
 type TicketDodItem struct {
@@ -369,6 +370,7 @@ type TicketSla struct {
 	ResolutionAtRiskFlaggedAt    *time.Time
 	ResolutionBreachedAt         *time.Time
 	ResolutionMetAt              *time.Time
+	HeldMs                       int64
 }
 
 type TicketWatcher struct {

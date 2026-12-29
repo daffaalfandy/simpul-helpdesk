@@ -1523,6 +1523,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tickets/{ticketKey}/sla/hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A ticket key such as HD-24871 (case-insensitive). */
+                ticketKey: components["parameters"]["TicketKey"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put the ticket's SLA on hold (staff and client staff)
+         * @description Stops both SLA clocks, first response included, until someone resumes them; replies and
+         *     status changes don't. Resolving the ticket ends the hold. Staff give a `reason`
+         *     (`reason_required`, 400), which goes to the audit log and to the client; client staff
+         *     can't give one (`invalid_request`, 400), because the log can't be erased. Only an open
+         *     ticket can be held (`sla_hold_not_allowed` or `ticket_closed`, 409), once at a time
+         *     (`sla_already_on_hold`, 409). A target already missed stays missed.
+         */
+        post: operations["holdTicketSla"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{ticketKey}/sla/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A ticket key such as HD-24871 (case-insensitive). */
+                ticketKey: components["parameters"]["TicketKey"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume the ticket's SLA (staff and client staff)
+         * @description Whoever put it on hold. The clocks run again unless the ticket's status pauses them. Fails
+         *     with `sla_not_on_hold` (409) without a hold.
+         */
+        post: operations["resumeTicketSla"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tickets/{ticketKey}/watchers": {
         parameters: {
             query?: never;
@@ -2393,17 +2445,17 @@ export interface components {
         /**
          * @description Tells apart notifications of one event: assigned or unassigned; what a colleague did; SLA
          *     at risk or breached; the test approved, rejected or approved automatically; resolved
-         *     without the Definition of Done, or a ticket given its own.
+         *     without the Definition of Done, or a ticket given its own; the SLA put on hold or resumed.
          * @enum {string}
          */
-        NotificationKind: "assigned" | "unassigned" | "reply" | "status" | "added" | "at_risk" | "breached" | "approved" | "rejected" | "auto_approved" | "skipped" | "override";
+        NotificationKind: "assigned" | "unassigned" | "reply" | "status" | "added" | "at_risk" | "breached" | "approved" | "rejected" | "auto_approved" | "skipped" | "override" | "on_hold" | "resumed";
         /**
          * @description `comments` = replies and internal notes (team); `replies` = replies and questions (portal); `status` includes resolved and closed; `assigned` = assignments and new tickets nobody is assigned to (team); `code` = code activity (team).
          * @enum {string}
          */
         NotificationFilter: "all" | "unread" | "comments" | "status" | "assigned" | "sla" | "replies" | "code";
         /** @enum {string} */
-        NotificationChange: "created" | "message" | "status" | "assignee" | "priority" | "watcher_added" | "watcher_removed" | "sla_at_risk" | "sla_breached" | "dod" | "code";
+        NotificationChange: "created" | "message" | "status" | "assignee" | "priority" | "watcher_added" | "watcher_removed" | "sla_at_risk" | "sla_breached" | "sla_held" | "sla_resumed" | "dod" | "code";
         /** @enum {string} */
         Audience: "team" | "portal";
         /**
@@ -2867,6 +2919,21 @@ export interface components {
             pauseOnUat: boolean;
             firstResponseClock: components["schemas"]["SlaClock"] | null;
             resolutionClock: components["schemas"]["SlaClock"] | null;
+            /** @description Set while the SLA is on hold. Past holds are in the activity log. */
+            hold: components["schemas"]["SlaHold"] | null;
+        };
+        /** @description A hold in progress. Both clocks are stopped until someone resumes them. */
+        SlaHold: {
+            /** Format: date-time */
+            since: string;
+            /** @description Who put the SLA on hold. */
+            by: string | null;
+            /** @description Why, when staff put it on hold. */
+            reason: string | null;
+        };
+        SlaHoldInput: {
+            /** @description Staff only; the client sees it. */
+            reason?: string;
         };
         /**
          * @description `at_risk` and `breached` come from the minute-by-minute scan, so they match the alerts;
@@ -2940,6 +3007,8 @@ export interface components {
             remainingMs: number;
             /** Format: int64 */
             dayMs: number;
+            /** @description Someone put the SLA on hold. */
+            onHold: boolean;
         };
         BoardCard: {
             /** @description Null until the SLA engine has run for the ticket. */
@@ -5717,6 +5786,68 @@ export interface operations {
                     "application/json": components["schemas"]["Ticket"];
                 };
             };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    holdTicketSla: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A ticket key such as HD-24871 (case-insensitive). */
+                ticketKey: components["parameters"]["TicketKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SlaHoldInput"];
+            };
+        };
+        responses: {
+            /** @description On hold */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ticket"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    resumeTicketSla: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A ticket key such as HD-24871 (case-insensitive). */
+                ticketKey: components["parameters"]["TicketKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resumed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ticket"];
+                };
+            };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];

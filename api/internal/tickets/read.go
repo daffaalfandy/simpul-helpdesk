@@ -186,10 +186,12 @@ func (s *Service) getAs(ctx context.Context, p *auth.Principal, a access, key st
 			t.Attachments = append(t.Attachments, attachmentFromRow(f))
 		}
 	}
-	history, assigned, err := s.progressHistory(ctx, q, r.ID)
+	log, err := q.ListAuditByTarget(ctx, db.ListAuditByTargetParams{TargetType: &targetTicket, TargetID: &r.ID})
 	if err != nil {
 		return Ticket{}, err
 	}
+	t.SLAHold = currentHold(r.SlaHeldSince, log)
+	history, assigned := progressHistory(log)
 	t.Progress = ticket.Progress(t.Status, t.CreatedAt, history, assigned)
 	if a.staff {
 		t.AllowedStatuses = ticket.AllowedMoves(t.Status, t.Assignee != nil)
@@ -245,11 +247,7 @@ func elsewhere(ctx context.Context, q *db.Queries, a access, key string) error {
 // progressHistory reads what the requester's tracker is built from out of the ticket's audit
 // entries: the status it was created with and each change, and each time it was given to someone
 // (at creation or later). Releases don't count.
-func (s *Service) progressHistory(ctx context.Context, q *db.Queries, ticketID uuid.UUID) ([]ticket.StatusChange, []time.Time, error) {
-	rows, err := q.ListAuditByTarget(ctx, db.ListAuditByTargetParams{TargetType: &targetTicket, TargetID: &ticketID})
-	if err != nil {
-		return nil, nil, err
-	}
+func progressHistory(rows []db.ListAuditByTargetRow) ([]ticket.StatusChange, []time.Time) {
 	history, assigned := []ticket.StatusChange{}, []time.Time{}
 	for _, r := range rows {
 		data := map[string]json.RawMessage{}
@@ -272,7 +270,7 @@ func (s *Service) progressHistory(ctx context.Context, q *db.Queries, ticketID u
 			}
 		}
 	}
-	return history, assigned, nil
+	return history, assigned
 }
 
 // Messages returns the ticket's conversation, oldest first. Requesters get public messages

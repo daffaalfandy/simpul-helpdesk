@@ -396,6 +396,79 @@ describe('live SLA on the ticket', () => {
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('This ticket stays on working hours, as chosen when it was created.')
   })
 
+  it('puts the SLA on hold with a reason and resumes it', async () => {
+    state.me = AGENT
+    setClocks()
+    const user = await open()
+    const sla = screen.getByRole('region', { name: 'SLA · P1 · e-Office project' })
+    await user.click(within(sla).getByRole('button', { name: 'When to use a hold' }))
+    expect(await screen.findByRole('dialog', { name: 'When to use a hold' })).toHaveTextContent('Both the client and the support team can hold and resume.')
+    await user.keyboard('{Escape}')
+
+    await user.click(within(sla).getByRole('button', { name: 'Put SLA on hold' }))
+    const dialog = await screen.findByRole('alertdialog', { name: "Put this ticket's SLA on hold?" })
+    expect(dialog).toHaveTextContent("replies and status changes don't restart them")
+    expect(dialog).not.toHaveTextContent('test deadline')
+    const confirm = within(dialog).getByRole('button', { name: 'Put on hold' })
+    expect(confirm).toBeDisabled()
+    await user.type(within(dialog).getByRole('textbox', { name: /Reason \(the client sees this\)/ }), 'Waiting for server access')
+    await user.click(confirm)
+
+    expect(await within(sla).findByText(/^On hold since .* by Rina Pratiwi$/)).toBeInTheDocument()
+    expect(lastRequest('POST', '/tickets/HD-24871/sla/hold')?.body).toEqual({ reason: 'Waiting for server access' })
+    expect(within(sla).getByText('Reason: Waiting for server access')).toBeInTheDocument()
+    expect(within(sla).getByText('No SLA time is counted until someone resumes it.')).toBeInTheDocument()
+    // The resolution clock was breached before the hold.
+    expect(within(sla).getByText('A target missed before the hold stays missed.')).toBeInTheDocument()
+
+    await user.click(within(sla).getByRole('button', { name: 'Resume SLA' }))
+    expect(await within(sla).findByRole('status')).toHaveTextContent(/^SLA resumed\.$/)
+    expect(within(sla).getByRole('button', { name: 'Put SLA on hold' })).toBeInTheDocument()
+  })
+
+  it('lets the requester hold without a reason, and says what still pauses the clock', async () => {
+    const user = userEvent.setup()
+    state.me = REQUESTER
+    const t = tickets.tickets.find((x) => x.key === 'HD-24871')
+    if (!t) throw new Error('no fixture')
+    t.status = 'in_uat'
+    t.uat = { autoApproveAt: '2026-11-18T08:00:00Z', canAnswer: true, instructions: null }
+    renderApp('/portal/tickets/HD-24871')
+    const card = (await screen.findByRole('heading', { name: 'Service level (P1)' })).closest('section') as HTMLElement
+    await user.click(within(card).getByRole('button', { name: 'Put SLA on hold' }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument()
+    expect(dialog).toHaveTextContent("The test deadline of 18 Nov doesn't move.")
+    await user.click(within(dialog).getByRole('button', { name: 'Put on hold' }))
+    expect(await within(card).findByText(/^On hold since .* by Hendra Gunawan$/)).toBeInTheDocument()
+    expect(lastRequest('POST', '/tickets/HD-24871/sla/hold')?.body).toEqual({})
+    await user.click(within(card).getByRole('button', { name: 'Resume SLA' }))
+    expect(await within(card).findByRole('status')).toHaveTextContent(
+      'SLA resumed. The resolution clock stays paused while the ticket waits for your test.',
+    )
+  })
+
+  it('says so when someone else resumed first, and offers no hold on a done ticket', async () => {
+    state.me = AGENT
+    const t = tickets.tickets.find((x) => x.key === 'HD-24871')
+    if (!t) throw new Error('no fixture')
+    t.sla = { ...t.sla, hold: { since: '2026-11-12T03:00:00Z', by: 'Hendra Gunawan', reason: null } }
+    const user = await open()
+    t.sla = { ...t.sla, hold: null }
+    await user.click(screen.getByRole('button', { name: 'Resume SLA' }))
+    expect(await screen.findByText(/isn't on hold any more/)).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Put SLA on hold' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Priority$/ }))
+    await user.keyboard('{Escape}')
+    t.status = 'resolved'
+    t.allowedStatuses = ['in_progress']
+    renderApp('/tickets/HD-24871')
+    await waitFor(() => expect(screen.getAllByRole('region', { name: /^SLA/ })).toHaveLength(2))
+    const second = screen.getAllByRole('region', { name: /^SLA/ })[1] as HTMLElement
+    expect(within(second).queryByRole('button', { name: 'Put SLA on hold' })).not.toBeInTheDocument()
+  })
+
   it('shows requesters where things stand, not deadlines', async () => {
     state.me = REQUESTER
     setClocks()

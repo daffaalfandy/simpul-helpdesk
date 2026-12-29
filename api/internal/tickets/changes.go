@@ -123,6 +123,13 @@ func NotificationChanges(rows []AuditRow) []notification.Change {
 			if pr := decode[change[sla.Priority]](data, dataPriority); pr != nil {
 				c.Priority = &notification.PriorityChange{From: pr.From, To: pr.To}
 			}
+		case ActionSLAHeld:
+			c.Kind = notification.ChangeSLAHeld
+		case ActionSLAResumed:
+			if _, resolved := data[dataCause]; resolved {
+				continue // the status change says it
+			}
+			c.Kind = notification.ChangeSLAResumed
 		case ActionWatcherAdded:
 			c.Kind = notification.ChangeWatcherAdded
 			c.WatcherID = decode[uuid.UUID](data, dataWatcher)

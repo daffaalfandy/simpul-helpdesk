@@ -96,7 +96,7 @@ export function useAddMessage(key: string) {
 }
 
 /**
- * Status, assignee and priority changes return the updated ticket; lists and the log refresh. A
+ * Status, assignee and priority changes and SLA holds return the updated ticket; lists and the log refresh. A
  * refused change (someone else moved the ticket first) reloads the ticket, so the page shows
  * the latest and the next try starts from it.
  */
@@ -133,6 +133,17 @@ export function useSetPriority(key: string) {
   return useTicketAction(key, (input: { priority: Priority; reason: string }) =>
     unwrap(api.PUT('/tickets/{ticketKey}/priority', { params: { path: { ticketKey: key } }, body: input })),
   )
+}
+
+/** Stops both SLA clocks until someone resumes them; staff send the reason the client sees. */
+export function useHoldSla(key: string) {
+  return useTicketAction(key, (body: { reason?: string }) =>
+    unwrap(api.POST('/tickets/{ticketKey}/sla/hold', { params: { path: { ticketKey: key } }, body })),
+  )
+}
+
+export function useResumeSla(key: string) {
+  return useTicketAction(key, () => unwrap(api.POST('/tickets/{ticketKey}/sla/resume', { params: { path: { ticketKey: key } } })))
 }
 
 /** Colleagues following a ticket ("People notified", besides the requester). */

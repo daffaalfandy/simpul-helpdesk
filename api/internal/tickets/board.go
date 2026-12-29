@@ -62,8 +62,9 @@ type CardUAT struct {
 // CardSLA is the clock a card shows: an open ticket's first response until it is sent, then
 // resolution.
 type CardSLA struct {
-	Clock slaengine.Clock
-	View  slaengine.View
+	Clock  slaengine.Clock
+	View   slaengine.View
+	OnHold bool // stopped by hand, not only by the status
 }
 
 type BoardColumn struct {
@@ -284,9 +285,9 @@ func cardSLA(r db.ListBoardCardsRow, status ticket.Status, s sla.Schedules, now 
 	}
 	fr, res := storedClocks(row)
 	if status.IsOpen() && fr.MetAt == nil {
-		return &CardSLA{Clock: slaengine.ClockFirstResponse, View: slaengine.ViewAt(fr, s, true, now)}
+		return &CardSLA{Clock: slaengine.ClockFirstResponse, View: slaengine.ViewAt(fr, s, true, now), OnHold: r.SlaOnHold}
 	}
-	return &CardSLA{Clock: slaengine.ClockResolution, View: slaengine.ViewAt(res, s, status.IsOpen(), now)}
+	return &CardSLA{Clock: slaengine.ClockResolution, View: slaengine.ViewAt(res, s, status.IsOpen(), now), OnHold: r.SlaOnHold}
 }
 
 func deref[T any](p *T) T {

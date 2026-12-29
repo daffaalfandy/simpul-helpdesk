@@ -56,6 +56,7 @@ func apiBoardCard(c tickets.BoardCard) gen.BoardCard {
 		out.Sla = &gen.BoardCardSla{
 			Clock: gen.SlaClockName(c.SLA.Clock), Phase: gen.SlaPhase(c.SLA.View.Phase),
 			RemainingMs: c.SLA.View.Remaining.Milliseconds(), DayMs: c.SLA.View.Day.Milliseconds(),
+			OnHold: c.SLA.OnHold,
 		}
 	}
 	return out

@@ -2026,6 +2026,61 @@ paths:
         "409": { $ref: "#/components/responses/Problem" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /tickets/{ticketKey}/sla/hold:
+    parameters:
+      - $ref: "#/components/parameters/TicketKey"
+    post:
+      operationId: holdTicketSla
+      summary: Put the ticket's SLA on hold (staff and client staff)
+      description: |
+        Stops both SLA clocks, first response included, until someone resumes them; replies and
+        status changes don't. Resolving the ticket ends the hold. Staff give a `reason`
+        (`reason_required`, 400), which goes to the audit log and to the client; client staff
+        can't give one (`invalid_request`, 400), because the log can't be erased. Only an open
+        ticket can be held (`sla_hold_not_allowed` or `ticket_closed`, 409), once at a time
+        (`sla_already_on_hold`, 409). A target already missed stays missed.
+      tags: [tickets]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SlaHoldInput" }
+      responses:
+        "200":
+          description: On hold
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ticket" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /tickets/{ticketKey}/sla/resume:
+    parameters:
+      - $ref: "#/components/parameters/TicketKey"
+    post:
+      operationId: resumeTicketSla
+      summary: Resume the ticket's SLA (staff and client staff)
+      description: |
+        Whoever put it on hold. The clocks run again unless the ticket's status pauses them. Fails
+        with `sla_not_on_hold` (409) without a hold.
+      tags: [tickets]
+      responses:
+        "200":
+          description: Resumed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ticket" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
   /tickets/{ticketKey}/watchers:
     parameters:
       - $ref: "#/components/parameters/TicketKey"
@@ -3213,9 +3268,9 @@ components:
       description: |
         Tells apart notifications of one event: assigned or unassigned; what a colleague did; SLA
         at risk or breached; the test approved, rejected or approved automatically; resolved
-        without the Definition of Done, or a ticket given its own.
+        without the Definition of Done, or a ticket given its own; the SLA put on hold or resumed.
       enum: [assigned, unassigned, reply, status, added, at_risk, breached, approved, rejected, auto_approved, skipped,
-             override]
+             override, on_hold, resumed]
 
     NotificationFilter:
       type: string
@@ -3225,7 +3280,7 @@ components:
     NotificationChange:
       type: string
       enum: [created, message, status, assignee, priority, watcher_added, watcher_removed, sla_at_risk, sla_breached,
-             dod, code]
+             sla_held, sla_resumed, dod, code]
 
     Audience:
       type: string
@@ -3828,7 +3883,7 @@ components:
     TicketSla:
       type: object
       required: [priority, firstResponse, resolution, calendar, calendarChosen, businessHours,
-                 pauseOnWaitingClient, pauseOnUat, firstResponseClock, resolutionClock]
+                 pauseOnWaitingClient, pauseOnUat, firstResponseClock, resolutionClock, hold]
       description: |
         The targets for the current priority, from the project's SLA when the ticket was opened,
         and the live clocks (null until the SLA engine has run for the ticket, within a minute).
@@ -3852,6 +3907,24 @@ components:
         pauseOnUat: { type: boolean }
         firstResponseClock: { allOf: [{ $ref: "#/components/schemas/SlaClock" }], nullable: true }
         resolutionClock: { allOf: [{ $ref: "#/components/schemas/SlaClock" }], nullable: true }
+        hold:
+          allOf: [{ $ref: "#/components/schemas/SlaHold" }]
+          nullable: true
+          description: Set while the SLA is on hold. Past holds are in the activity log.
+
+    SlaHold:
+      type: object
+      required: [since, by, reason]
+      description: A hold in progress. Both clocks are stopped until someone resumes them.
+      properties:
+        since: { type: string, format: date-time }
+        by: { type: string, nullable: true, description: Who put the SLA on hold. }
+        reason: { type: string, nullable: true, description: "Why, when staff put it on hold." }
+
+    SlaHoldInput:
+      type: object
+      properties:
+        reason: { type: string, maxLength: 500, description: Staff only; the client sees it. }
 
     SlaPhase:
       type: string
@@ -3910,13 +3983,14 @@ components:
 
     BoardCardSla:
       type: object
-      required: [clock, phase, remainingMs, dayMs]
+      required: [clock, phase, remainingMs, dayMs, onHold]
       description: The clock a card shows (an open ticket's first response until it is sent, then resolution).
       properties:
         clock: { $ref: "#/components/schemas/SlaClockName" }
         phase: { $ref: "#/components/schemas/SlaPhase" }
         remainingMs: { type: integer, format: int64, description: Negative once over the target. }
         dayMs: { type: integer, format: int64 }
+        onHold: { type: boolean, description: Someone put the SLA on hold. }
 
     BoardCard:
       type: object

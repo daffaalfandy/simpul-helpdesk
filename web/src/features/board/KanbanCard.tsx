@@ -66,7 +66,8 @@ export function KanbanCard({ card }: { card: BoardCard }) {
                 : t('agent.board.uatChipNoLimit', { day: card.uat.day })}
             </Pill>
           )}
-          {card.sla && !(card.uat && card.sla.phase === 'paused') && <SlaChip sla={card.sla} />}
+          {/* The test chip already says why the clock is paused; a hold is someone's decision and always shows. */}
+          {card.sla && !(card.uat && card.sla.phase === 'paused' && !card.sla.onHold) && <SlaChip sla={card.sla} />}
           <Avatar
             name={card.assignee?.name}
             seed={card.assignee?.id}

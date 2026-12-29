@@ -124,6 +124,24 @@ func TestRoute(t *testing.T) {
 			want:    []got{{requester, EventReply, KindNone, 0}, {colleague, EventReply, KindNone, 0}},
 		},
 		{
+			name:    "the client holds the SLA: the assignee, and colleagues who follow",
+			setup:   []func(*Input){by(requester, false)},
+			changes: []Change{{AuditID: auditA, Kind: ChangeSLAHeld}},
+			want:    []got{{agent, EventStatus, KindOnHold, 0}, {colleague, EventColleague, KindOnHold, 0}},
+		},
+		{
+			name:    "the client resumes the SLA of a ticket nobody is on: the supervisors",
+			setup:   []func(*Input){by(requester, false), unassigned, func(in *Input) { in.Watchers = nil }},
+			changes: []Change{{AuditID: auditA, Kind: ChangeSLAResumed}},
+			want:    []got{{supervisor, EventStatus, KindResumed, 0}, {boss2, EventStatus, KindResumed, 0}},
+		},
+		{
+			name:    "staff hold the SLA: the client side and the assignee",
+			setup:   []func(*Input){by(agent2, true)},
+			changes: []Change{{AuditID: auditA, Kind: ChangeSLAHeld, Reason: "Waiting for server access"}},
+			want:    []got{{agent, EventStatus, KindOnHold, 0}, {requester, EventStatus, KindOnHold, 0}, {colleague, EventStatus, KindOnHold, 0}},
+		},
+		{
 			name:    "internal note: team only",
 			setup:   []func(*Input){by(agent2, true)},
 			changes: []Change{note},
@@ -522,6 +540,24 @@ func TestRouteUrgencyAndReasons(t *testing.T) {
 		}
 		if d.UserID == agent && d.Urgent {
 			t.Fatalf("a P3 status change is urgent: %+v", d)
+		}
+	}
+}
+
+// The client is told why its SLA is on hold; every other staff reason stays with the team.
+func TestHoldReasonReachesTheClient(t *testing.T) {
+	for kind, want := range map[ChangeKind]string{ChangeSLAHeld: "Waiting for server access", ChangeStatus: ""} {
+		in := base()
+		by(agent, true)(&in)
+		in.Changes = []Change{{AuditID: auditA, Kind: kind, Reason: "Waiting for server access", StatusTo: ticket.StatusInProgress}}
+		out, _ := Route(in)
+		if len(out) == 0 {
+			t.Fatalf("%s: nobody was told", kind)
+		}
+		for _, d := range out {
+			if d.Change.Reason != want {
+				t.Errorf("%s: %s reads reason %q, want %q", kind, d.UserID, d.Change.Reason, want)
+			}
 		}
 	}
 }

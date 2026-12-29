@@ -12,6 +12,7 @@ import (
 const (
 	constraintClientHoursClientFK = "client_business_hours_client_id_fkey"
 	constraintClientHoursWindow   = "client_business_hours_window"
+	constraintTicketHoldOpen      = "tickets_sla_hold_open"
 	sqlInsertClientHours          = `INSERT INTO client_business_hours (organization_id, client_id, weekday, open_minute, close_minute)
 		VALUES ($1, $2, $3, $4, $5)`
 )
@@ -45,5 +46,19 @@ func TestClientBusinessHoursSchema(t *testing.T) {
 	var left int
 	if err := f.pool.QueryRow(ctx, `SELECT count(*) FROM client_business_hours`).Scan(&left); err != nil || left != 0 {
 		t.Errorf("hours left after the client = %d, %v", left, err)
+	}
+}
+
+// Only an open ticket's SLA can be on hold.
+func TestHoldOnlyOnOpenTickets(t *testing.T) {
+	ctx := context.Background()
+	f := newTicketFixture(t)
+	tk := f.mustInsert(t, ticket{})
+	if _, err := f.pool.Exec(ctx, `UPDATE tickets SET sla_held_since = now() WHERE id = $1`, tk); err != nil {
+		t.Fatal(err)
+	}
+	_, err := f.pool.Exec(ctx, `UPDATE tickets SET status = 'resolved', resolved_at = now() WHERE id = $1`, tk)
+	if !store.IsViolation(err, store.SQLStateCheckViolation, constraintTicketHoldOpen) {
+		t.Errorf("resolved while on hold: err = %v", err)
 	}
 }

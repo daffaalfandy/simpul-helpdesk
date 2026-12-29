@@ -16,7 +16,7 @@ WITH board AS (
          coalesce((SELECT array_agg(i.item ORDER BY i.item) FROM ticket_dod_items i WHERE i.ticket_id = t.id),
                   '{}')::text[] AS dod_done,
          (@columns::text[])[array_position(@statuses::text[], t.status)]::text AS column_id,
-         s.ticket_id AS sla_ticket_id,
+         s.ticket_id AS sla_ticket_id, (t.sla_held_since IS NOT NULL)::boolean AS sla_on_hold,
          s.first_response_budget_ms, s.first_response_calendar, s.first_response_elapsed_ms,
          s.first_response_running_since, s.first_response_due_at, s.first_response_at_risk_flagged_at,
          s.first_response_breached_at, s.first_response_met_at,
@@ -58,7 +58,7 @@ WITH board AS (
 )
 SELECT id, key, type, status, priority, subject, client_id, client_name, assignee_id, assignee_name,
        status_changed_at, dod_config, dod_mandatory, has_repository, dod_override, dod_done,
-       column_id, column_total::bigint AS column_total, sla_ticket_id,
+       column_id, column_total::bigint AS column_total, sla_ticket_id, sla_on_hold,
        first_response_budget_ms, first_response_calendar, first_response_elapsed_ms,
        first_response_running_since, first_response_due_at, first_response_at_risk_flagged_at,
        first_response_breached_at, first_response_met_at,

@@ -113,6 +113,7 @@ type Ticket struct {
 	SLA               ticket.EffectiveSLA
 	Hours             sla.Hours  // the client's working hours, which working time counts in
 	SLAClocks         *SLAClocks // nil until the SLA engine has run for the ticket
+	SLAHold           *SLAHold   // set while the SLA is on hold
 	SLATargets        []sla.ProjectTarget
 	FirstResponseAt   *time.Time
 	ClosedAt          *time.Time

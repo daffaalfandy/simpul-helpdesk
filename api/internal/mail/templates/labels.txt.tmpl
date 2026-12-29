@@ -10,6 +10,8 @@
 {{- else if eq .Event "question"}}We're waiting for your reply
 {{- else if eq .Event "new_ticket"}}New ticket
 {{- else if eq .Event "resolved"}}{{if eq .StatusTo "closed"}}Closed{{else}}Resolved{{end}}
+{{- else if eq .Kind "on_hold"}}SLA on hold
+{{- else if eq .Kind "resumed"}}SLA resumed
 {{- else if eq .Event "status"}}{{if and .Portal (eq .StatusTo "in_uat")}}Ready for your test{{else}}Status changed{{end}}
 {{- else if eq .Event "assignment"}}{{if eq .Kind "unassigned"}}Unassigned{{else}}Assigned to you{{end}}
 {{- else if eq .Event "priority"}}Priority changed
@@ -30,6 +32,8 @@
 {{- else if eq .Event "internal_note"}}{{template "notice.actor" .}} added an internal note
 {{- else if eq .Event "question"}}{{template "notice.actor" .}} needs your reply or confirmation to continue
 {{- else if eq .Event "new_ticket"}}{{template "notice.actor" .}} opened this ticket; nobody is assigned yet
+{{- else if eq .Kind "on_hold"}}{{template "notice.actor" .}} put the ticket's SLA on hold: no SLA time is counted until someone resumes it.{{if .Reason}} Reason: {{.Reason}}{{end}}
+{{- else if eq .Kind "resumed"}}{{template "notice.actor" .}} resumed the ticket's SLA
 {{- else if or (eq .Event "status") (eq .Event "resolved")}}Status changed: {{status .StatusFrom .Portal}} → {{status .StatusTo .Portal}}
 {{- else if eq .Event "assignment"}}{{if eq .Kind "unassigned"}}{{template "notice.actor" .}} unassigned you from this ticket{{else}}{{template "notice.actor" .}} assigned this ticket to you{{end}}
 {{- else if eq .Event "priority"}}{{template "notice.actor" .}} changed priority: {{.PriorityFrom}} → {{.PriorityTo}}{{if .Reason}} ({{.Reason}}){{end}}
@@ -64,6 +68,8 @@
 {{- else if eq .Change "message"}}New message
 {{- else if eq .Change "watcher_added"}}A colleague was added
 {{- else if eq .Change "code"}}Code activity
+{{- else if eq .Change "sla_held"}}SLA put on hold
+{{- else if eq .Change "sla_resumed"}}SLA resumed
 {{- else}}Ticket updated{{end}}
 {{- end}}
 

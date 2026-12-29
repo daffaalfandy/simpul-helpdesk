@@ -53,7 +53,7 @@ LIMIT @row_limit;
 
 -- name: GetTicket :one
 SELECT t.id, t.organization_id, t.key, t.type, t.status, t.priority, t.channel, t.subject, t.description, t.sla_snapshot,
-       t.first_response_at, t.resolved_at, t.closed_at, t.created_at, t.updated_at,
+       t.first_response_at, t.resolved_at, t.closed_at, t.created_at, t.updated_at, t.sla_held_since,
        t.client_id, c.name AS client_name,
        t.requester_id, r.name AS requester_name, r.job_title AS requester_job_title,
        t.assignee_id, a.name AS assignee_name,
@@ -86,7 +86,7 @@ WHERE t.key = @key
 -- name: GetTicketForUpdate :one
 -- Locks the ticket only; the project's Definition of Done and the override are read as they are.
 SELECT t.id, t.organization_id, t.key, t.type, t.status, t.priority, t.client_id, t.project_id, t.requester_id,
-       t.assignee_id, a.name AS assignee_name, t.first_response_at, t.resolved_at, t.status_changed_at,
+       t.assignee_id, a.name AS assignee_name, t.first_response_at, t.resolved_at, t.status_changed_at, t.sla_held_since,
        p.dod_config, p.dod_mandatory, p.allow_ticket_override, p.repository_id,
        o.config AS dod_override, o.reason AS dod_override_reason
 FROM tickets t
@@ -114,6 +114,13 @@ SET status = @status,
     resolved_at = CASE WHEN @resolved::boolean THEN coalesce(resolved_at, now()) END,
     closed_at = CASE WHEN @closed::boolean THEN coalesce(closed_at, now()) END
 WHERE id = @id;
+
+-- name: HoldTicketSLA :exec
+-- The same instant as the hold's audit entry: both are the transaction's start.
+UPDATE tickets SET sla_held_since = now() WHERE id = @id;
+
+-- name: EndTicketSLAHold :execrows
+UPDATE tickets SET sla_held_since = NULL WHERE id = @id AND sla_held_since IS NOT NULL;
 
 -- name: UpdateTicketAssignee :exec
 -- One statement, so the assignee CHECKs never see a half-done change.
