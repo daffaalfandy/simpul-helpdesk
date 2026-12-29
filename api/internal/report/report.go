@@ -45,6 +45,9 @@ type Figures struct {
 	Tickets   int
 	Incidents int
 	Requests  int
+	// Done tickets were finished by the team, Closed ones ended by the client; the rest are open.
+	Done   int
+	Closed int
 	// Breaches counts tickets, not clocks: a ticket that missed both targets is one breach.
 	Breaches int
 	// WithinPercent is the share of tickets with no breach; nil without tickets.
@@ -75,6 +78,12 @@ func Summarize(rows []Ticket) Figures {
 			f.Incidents++
 		case ticket.TypeRequest:
 			f.Requests++
+		}
+		switch r.State {
+		case StateDone:
+			f.Done++
+		case StateClosed:
+			f.Closed++
 		}
 		if r.Breached() {
 			f.Breaches++

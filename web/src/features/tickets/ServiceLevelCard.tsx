@@ -1,10 +1,11 @@
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
-import type { SlaClock, SlaClockName, SlaPhase, Ticket } from '../../api/client'
+import type { SlaClock, SlaClockName, SlaPhase, Ticket, TicketStatus } from '../../api/client'
 import { Card } from '../../components/Card'
 import { formatTarget, formatTargetCompact } from '../../lib/formatDuration'
 import { cx } from '../../lib/text'
+import { requesterStatus } from './labels'
 import type { Audience } from './MessageThread'
 import { compactSpan, shownPhase } from './slaFormat'
 import { SlaHold } from './SlaHold'
@@ -48,11 +49,11 @@ function agentClockText(t: TFunction, clock: SlaClockName, c: SlaClock, onHold: 
 }
 
 /** The requester's view of the fix clock: no deadlines, just where it stands (Portal mock). */
-function requesterFixText(t: TFunction, c: SlaClock, onHold: boolean): string | null {
+function requesterFixText(t: TFunction, c: SlaClock, status: TicketStatus, onHold: boolean): string | null {
   switch (c.phase) {
     case 'met':
     case 'missed':
-      return t('ticket.sla.resolved')
+      return requesterStatus(t, status) // Done or Closed
     case 'paused':
       return t(onHold ? 'ticket.sla.onHoldState' : 'ticket.sla.pausedState')
     case 'stopped':
@@ -83,7 +84,7 @@ export function ServiceLevelCard({ ticket, audience }: ServiceLevelCardProps) {
 
   if (audience === 'requester') {
     const fr = sla.firstResponseClock
-    const fix = sla.resolutionClock && requesterFixText(t, sla.resolutionClock, sla.hold !== null)
+    const fix = sla.resolutionClock && requesterFixText(t, sla.resolutionClock, ticket.status, sla.hold !== null)
     const firstReply =
       fr?.phase === 'met'
         ? t('ticket.sla.metAfter', { span: compactSpan(t, fr.usedMs, fr.dayMs) })

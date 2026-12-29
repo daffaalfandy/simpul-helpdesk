@@ -6,7 +6,8 @@
 
 **For your clients**
 - A portal to report incidents and request services from your catalogue, follow every ticket and reply to the team
-- Fixes go to the client for approval (UAT) in the portal or straight from the email; a ticket can be reopened for 3 working days, then it closes by itself
+- Fixes go to the client for approval (UAT) in the portal or straight from the email; a finished ticket can be reopened for 3 working days
+- The client can close a ticket at any step. Done means your team finished it, Closed means the client ended it, and the SLA report counts them apart
 - Requesters see only the projects they are linked to, and can add colleagues to a ticket's "People notified"
 
 **In Bahasa Indonesia and English**

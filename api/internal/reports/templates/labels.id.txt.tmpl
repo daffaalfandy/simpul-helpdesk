@@ -22,8 +22,9 @@
 {{define "report.waiting.none"}}Waktu SLA tetap berjalan saat tiket menunggu klien.{{end}}
 {{define "report.heldNote"}}SLA {{.Tickets}} tiket pernah ditangguhkan, total {{.Span}} menurut jam SLA setiap tiket. Waktu itu tidak dihitung dalam SLA.{{end}}
 {{define "report.minutesNote"}}Menit dihitung menurut jam SLA setiap tiket, tanpa waktu jeda dan penangguhan. Selisih adalah target dikurangi waktu yang terpakai; angka negatif berarti terlambat.{{end}}
-{{define "report.closedNote"}}Kolom Selesai berisi waktu tiket diselesaikan. Durasi dihitung menurut kalender sejak tiket dibuat sampai selesai, termasuk malam dan hari libur.{{end}}
-{{define "report.stateNote"}}Selesai: tiket sudah selesai atau ditutup. Ditangguhkan: tiket terbuka yang SLA-nya sedang ditangguhkan saat laporan ini dibuat. Dalam proses: semua tiket terbuka lainnya.{{end}}
+{{define "report.completedNote"}}Tanggal Selesai adalah waktu tiket berakhir, baik diselesaikan tim maupun ditutup klien. Jika klien menutup tiket yang sudah selesai, yang dipakai tetap waktu selesainya. Durasi dihitung menurut kalender sejak tiket dibuat sampai Tanggal Selesai, termasuk malam dan hari libur.{{end}}
+{{define "report.endingNote"}}Selesai: dituntaskan oleh tim dukungan. Ditutup: diakhiri oleh klien.{{end}}
+{{define "report.stateNote"}}{{template "report.endingNote"}} Ditangguhkan: tiket terbuka yang SLA-nya sedang ditangguhkan saat laporan ini dibuat. Dalam proses: semua tiket terbuka lainnya.{{end}}
 {{define "report.evaluationNote"}}Tiket dihitung melewati SLA jika target respons pertama atau target penyelesaiannya terlewati. Tiket yang masih terbuka dihitung sesuai SLA selama belum ada target yang terlewati.{{end}}
 {{define "report.firstResponseNote"}}Rata-rata respons pertama hanya mencakup tiket dari portal, karena tiket yang dicatat tim langsung dianggap sudah direspons.{{end}}
 
@@ -48,7 +49,7 @@
 {{define "value.status"}}{{if eq . "new"}}Baru{{else if eq . "assigned"}}Ditugaskan{{else if eq . "in_progress"}}Dikerjakan{{else if eq . "waiting_on_client"}}Menunggu klien{{else if eq . "in_uat"}}Dalam UAT{{else if eq . "resolved"}}Selesai{{else if eq . "closed"}}Ditutup{{else}}{{.}}{{end}}{{end}}
 
 {{define "summary.total"}}Total tiket{{end}}
-{{define "summary.state"}}{{if eq . "done"}}Selesai{{else if eq . "on_hold"}}Ditangguhkan{{else}}Dalam proses{{end}}{{end}}
+{{define "summary.state"}}{{if eq . "done"}}Selesai{{else if eq . "closed"}}Ditutup{{else if eq . "on_hold"}}Ditangguhkan{{else}}Dalam proses{{end}}{{end}}
 
 {{define "evaluation.priority"}}Prioritas{{end}}
 {{define "evaluation.tickets"}}Total tiket{{end}}
@@ -68,9 +69,9 @@
 {{define "list.firstResponse"}}Respons Pertama{{end}}
 {{define "list.firstResponseMinutes"}}Respons Pertama (Menit){{end}}
 {{define "list.firstResponseDiff"}}Selisih Respons (Menit){{end}}
-{{define "list.closed"}}Selesai{{end}}
-{{define "list.closeMinutes"}}Waktu Selesai (Menit){{end}}
-{{define "list.closeDiff"}}Selisih Selesai (Menit){{end}}
+{{define "list.completed"}}Tanggal Selesai{{end}}
+{{define "list.completedMinutes"}}Waktu Selesai (Menit){{end}}
+{{define "list.completedDiff"}}Selisih Selesai (Menit){{end}}
 {{define "list.duration"}}Durasi{{end}}
 
 {{define "sheet.summary"}}Ringkasan{{end}}
@@ -82,6 +83,8 @@
 {{define "col.tickets"}}Tiket{{end}}
 {{define "col.incidents"}}Insiden{{end}}
 {{define "col.requests"}}Permintaan{{end}}
+{{define "col.done"}}Selesai{{end}}
+{{define "col.closed"}}Ditutup{{end}}
 {{define "col.avgFirstResponseMinutes"}}Rata-rata respons pertama (menit){{end}}
 {{define "col.within"}}Sesuai SLA{{end}}
 {{define "col.breaches"}}Melewati SLA{{end}}
@@ -97,6 +100,6 @@
 {{define "col.reportedAt"}}Dilaporkan ({{.}}){{end}}
 {{define "col.firstResponseAt"}}Respons pertama ({{.}}){{end}}
 {{define "col.timeToFirstResponse"}}Waktu respons pertama (menit){{end}}
-{{define "col.resolvedAt"}}Selesai ({{.}}){{end}}
+{{define "col.completedAt"}}Tanggal selesai ({{.}}){{end}}
 {{define "col.firstResponseSla"}}SLA respons pertama{{end}}
 {{define "col.resolutionSla"}}SLA penyelesaian{{end}}

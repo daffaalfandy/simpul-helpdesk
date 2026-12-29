@@ -22,12 +22,12 @@ VALUES (@ticket_id, @item, @code_event_id)
 ON CONFLICT (ticket_id, item) DO NOTHING;
 
 -- name: ListBranchSyncTickets :many
--- A project's tickets that follow its Definition of Done (no override) and aren't closed, with a
+-- A project's open tickets that follow its Definition of Done (no override), with a
 -- commit linked from @repository_id that reached @branch and the item not met yet: the ones a
 -- new branch condition may tick. Keyset pages by id.
 SELECT t.id
 FROM tickets t
-WHERE t.organization_id = @organization_id AND t.project_id = @project_id AND t.status <> @closed_status
+WHERE t.organization_id = @organization_id AND t.project_id = @project_id AND t.status = ANY(@open_statuses::text[])
   AND NOT EXISTS (SELECT 1 FROM ticket_dod_overrides o WHERE o.ticket_id = t.id)
   AND NOT EXISTS (SELECT 1 FROM ticket_dod_items i WHERE i.ticket_id = t.id AND i.item = @item)
   AND EXISTS (SELECT 1 FROM code_event_links l JOIN code_events e ON e.id = l.code_event_id
@@ -67,21 +67,21 @@ ORDER BY t.status_changed_at, t.id
 LIMIT @row_limit;
 
 -- name: ListLifecycleCandidates :many
--- Tickets that may be past a client deadline: In UAT or resolved since before @changed_before
--- (a deadline is at least one working day of business time, which never passes faster than
+-- Tickets that may be past their test's deadline: In UAT (@status) since before @changed_before
+-- (the deadline is at least one working day of business time, which never passes faster than
 -- real time), with what the deadline is computed from. Read without locks; keyset pages by id.
-SELECT t.id, t.client_id, t.status, t.resolved_at, t.status_changed_at, p.dod_config, o.config AS dod_override
+SELECT t.id, t.client_id, t.status_changed_at, p.dod_config, o.config AS dod_override
 FROM tickets t
 JOIN projects p ON p.id = t.project_id
 LEFT JOIN ticket_dod_overrides o ON o.ticket_id = t.id
 WHERE t.organization_id = @organization_id
-  AND t.status = ANY(@statuses::text[]) AND t.status_changed_at <= @changed_before
+  AND t.status = @status AND t.status_changed_at <= @changed_before
   AND (sqlc.narg(after)::uuid IS NULL OR t.id > sqlc.narg(after)::uuid)
 ORDER BY t.id
 LIMIT @row_limit;
 
 -- name: GetTicketForLifecycle :one
-SELECT t.id, t.organization_id, t.client_id, t.status, t.assignee_id, t.resolved_at, t.status_changed_at, p.dod_config,
+SELECT t.id, t.organization_id, t.client_id, t.status, t.assignee_id, t.status_changed_at, p.dod_config,
        o.config AS dod_override
 FROM tickets t
 JOIN projects p ON p.id = t.project_id

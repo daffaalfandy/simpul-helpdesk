@@ -40,7 +40,7 @@ func TestClientActivity(t *testing.T) {
 func TestClientReadsOnlyItsOwnCauses(t *testing.T) {
 	visible := map[ticket.Cause]bool{
 		ticket.CauseRequesterReply: true, ticket.CauseUATApproved: true, ticket.CauseUATRejected: true,
-		ticket.CauseUATAutoApproved: true, ticket.CauseReopened: true, ticket.CauseAutoClosed: true,
+		ticket.CauseUATAutoApproved: true, ticket.CauseReopened: true, ticket.CauseClosedByClient: true,
 	}
 	for _, c := range ticket.Causes {
 		cause := c

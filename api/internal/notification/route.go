@@ -55,12 +55,14 @@ const (
 	KindOverride     Kind = "override"      // the ticket got a Definition of Done of its own
 	KindOnHold       Kind = "on_hold"       // someone put the ticket's SLA on hold
 	KindResumed      Kind = "resumed"       // someone resumed it
+	KindClosed       Kind = "closed"        // the client ended the ticket for good
 )
 
 // Kinds lists every kind a notification can carry (KindNone is stored as no kind).
 var Kinds = []Kind{
 	KindAssigned, KindUnassigned, KindReply, KindStatus, KindAdded, KindAtRisk, KindBreached,
 	KindApproved, KindRejected, KindAutoApproved, KindSkipped, KindOverride, KindOnHold, KindResumed,
+	KindClosed,
 }
 
 // uatKinds name the client's answer behind a status change.
@@ -273,6 +275,13 @@ func (in Input) candidates(c Change) []candidate {
 			each(in.clientSide(), EventColleague, KindReply)
 		}
 	case ChangeStatus:
+		// Only the client closes a ticket, and it is final: everyone else on it hears who did it,
+		// the client's people as their ticket's end, not as any change by a colleague.
+		if c.StatusTo == ticket.StatusClosed {
+			each(in.team(), EventStatus, KindClosed)
+			each(in.clientSide(), EventResolved, KindClosed)
+			break
+		}
 		if k, ok := uatKinds[c.Cause]; ok {
 			each(in.team(), EventUATResult, k)
 		} else {
@@ -370,14 +379,14 @@ func (in Input) clientSide() []uuid.UUID {
 
 // portalStatusEvent is the portal event for a move by the team or the system: a move to Waiting
 // on client is a question for the requester (HANDOFF §13 Q8), a move In UAT asks for their test,
-// and a move to Resolved or Closed is its own event.
+// and a move to Resolved is its own event.
 func portalStatusEvent(to ticket.Status) Event {
 	switch to {
 	case ticket.StatusWaitingOnClient:
 		return EventQuestion
 	case ticket.StatusInUAT:
 		return EventUATRequested
-	case ticket.StatusResolved, ticket.StatusClosed:
+	case ticket.StatusResolved:
 		return EventResolved
 	}
 	return EventStatus

@@ -112,7 +112,7 @@ describe('projects', () => {
     const card = dodCard()
     expect(card).toHaveTextContent('Done means: the client approves UAT (auto-approved after 3 working days).')
     const flow = within(card).getByRole('list', { name: 'Status flow' })
-    expect(within(flow).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['In progress', 'In UAT', 'Resolved'])
+    expect(within(flow).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['In progress', 'In UAT', 'Done'])
     expect(card).toHaveTextContent('Agents may set a different Definition of Done on a single ticket, with a reason.')
   })
 

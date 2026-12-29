@@ -245,11 +245,23 @@ func TestRoute(t *testing.T) {
 			},
 		},
 		{
-			name:    "reopen window ends: closed for everyone",
-			changes: []Change{moveFor(ticket.StatusResolved, ticket.StatusClosed, ticket.CauseAutoClosed)},
+			name:    "requester closes: the assignee and the colleague hear it",
+			setup:   []func(*Input){by(requester, false)},
+			changes: []Change{moveFor(ticket.StatusInProgress, ticket.StatusClosed, ticket.CauseClosedByClient)},
+			want:    []got{{agent, EventStatus, KindClosed, 0}, {colleague, EventResolved, KindClosed, 0}},
+		},
+		{
+			name:    "a colleague closes a done ticket: the requester hears it as its end",
+			setup:   []func(*Input){by(colleague, false)},
+			changes: []Change{moveFor(ticket.StatusResolved, ticket.StatusClosed, ticket.CauseClosedByClient)},
+			want:    []got{{agent, EventStatus, KindClosed, 0}, {requester, EventResolved, KindClosed, 0}},
+		},
+		{
+			name:    "requester closes while unassigned: the supervisors hear it",
+			setup:   []func(*Input){by(requester, false), unassigned},
+			changes: []Change{moveFor(ticket.StatusNew, ticket.StatusClosed, ticket.CauseClosedByClient)},
 			want: []got{
-				{agent, EventStatus, KindNone, 0}, {requester, EventResolved, KindNone, 0},
-				{colleague, EventResolved, KindNone, 0},
+				{supervisor, EventStatus, KindClosed, 0}, {boss2, EventStatus, KindClosed, 0}, {colleague, EventResolved, KindClosed, 0},
 			},
 		},
 		{

@@ -24,7 +24,7 @@ describe('activity log lines', () => {
     expect(line({ action: 'sla_held' })).toBe('SLA put on hold by Budi')
     expect(line({ action: 'sla_held', reason: 'waiting for server access' })).toBe('SLA put on hold by Budi: waiting for server access')
     expect(line({ action: 'sla_resumed' })).toBe('SLA resumed by Budi')
-    expect(line({ action: 'sla_hold_ended' })).toBe('SLA hold ended when the ticket was resolved')
+    expect(line({ action: 'sla_hold_ended' })).toBe('SLA hold ended when the ticket was done or closed')
   })
 
   it('says how a ticket was opened: its hours and files', () => {
@@ -45,6 +45,12 @@ describe('activity log lines', () => {
       "Definition of Done ticked: the client's UAT approval and the requester's confirmation",
     )
     expect(line({ action: 'dod_items_cleared', items: ['uat_approved'] })).toBe("Definition of Done cleared: the client's UAT approval")
+  })
+
+  it('says who closed the ticket, to both sides', () => {
+    const closed = { action: 'status_changed', from: 'resolved', to: 'closed', cause: 'closed_by_client' } as const
+    expect(line(closed)).toBe('Status changed from Done to Closed: Budi closed the ticket')
+    expect(line(closed, 'requester')).toBe('Status changed from Done to Closed: Budi closed the ticket')
   })
 
   it('uses the status names each audience knows', () => {

@@ -45,7 +45,7 @@ type keyInput struct {
 
 type searchInput struct {
 	Query    string   `json:"query,omitempty" jsonschema:"Words from the subject or the client's name, or a ticket key"`
-	Statuses []string `json:"statuses,omitempty" jsonschema:"Only tickets in these statuses: new, assigned, in_progress, waiting_on_client, in_uat, resolved, closed"`
+	Statuses []string `json:"statuses,omitempty" jsonschema:"Only tickets in these statuses: new, assigned, in_progress, waiting_on_client, in_uat, resolved (Done: the team finished it), closed (the client ended it, for good)"`
 	Assignee string   `json:"assignee,omitempty" jsonschema:"me, unassigned, or any (the default)"`
 	Limit    int      `json:"limit,omitempty" jsonschema:"How many tickets to return, 1 to 50 (default 20), most recently updated first"`
 }

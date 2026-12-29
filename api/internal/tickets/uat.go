@@ -32,7 +32,7 @@ type TicketUAT struct {
 
 // TicketReopen is the reopen window of a resolved ticket.
 type TicketReopen struct {
-	Until     time.Time // the ticket can be reopened until then, and closes after it
+	Until     time.Time // the ticket can be reopened until then; after it the ticket stays resolved
 	CanReopen bool      // the viewer may reopen it now
 }
 
@@ -126,6 +126,25 @@ func (s *Service) Reopen(ctx context.Context, p *auth.Principal, key string) (Ti
 	return s.Get(ctx, p, key)
 }
 
+// Close ends a ticket for good, whatever its status (owner, 29 Dec). Any requester of the ticket's
+// client may close it; staff never do. The Definition of Done doesn't apply: its unmet items stay
+// unmet. A ticket the team had already finished keeps its resolve time, so its SLA result stands.
+func (s *Service) Close(ctx context.Context, p *auth.Principal, key string) (Ticket, error) {
+	err := s.clientAction(ctx, p, key, func(tx store.Tx, row db.GetTicketForUpdateRow, cs *changeSet) error {
+		from := ticket.Status(row.Status)
+		if !ticket.CanClientClose(from) {
+			return errTicketClosed()
+		}
+		return s.writeStatus(ctx, tx, cs, p.AuditActor(), statusMove{
+			from: from, to: ticket.StatusClosed, cause: ticket.CauseClosedByClient,
+		})
+	})
+	if err != nil {
+		return Ticket{}, err
+	}
+	return s.Get(ctx, p, key)
+}
+
 // UATRequests lists the tests waiting on a requester: tickets of their client In UAT that they
 // reported, or follow on a project they are linked to, oldest first. Colleagues' other tests
 // stay answerable from their pages.
@@ -179,9 +198,10 @@ func autoApproveAt(sd storedDoD, enteredAt time.Time, s sla.Schedules) *time.Tim
 	return &at
 }
 
-// clientState fills a ticket's UAT and reopen state for its status: the test while In UAT,
-// the reopen window while resolved.
+// clientState fills what the client can do with a ticket in its status: the test while In UAT,
+// the reopen window while resolved, and closing it.
 func (s *Service) clientState(ctx context.Context, q *db.Queries, t *Ticket, r db.GetTicketRow, requester bool, schedules sla.Schedules) error {
+	t.CanClose = requester && ticket.CanClientClose(t.Status)
 	switch t.Status {
 	case ticket.StatusInUAT:
 		sd, err := parseDoD(r.DodConfig, r.DodOverride)

@@ -74,6 +74,19 @@ describe('SLA report', () => {
     expect(screen.getByText('Time spent waiting on the client is excluded from SLA.')).toBeInTheDocument()
   })
 
+  it('counts done and closed tickets apart, per project and in total', async () => {
+    renderApp('/reports')
+    const table = await screen.findByRole('table', { name: 'SLA by project' })
+    expect(within(table).getByRole('columnheader', { name: 'Done / Closed' })).toBeInTheDocument()
+    expect(projectRow('e-Office').getByText('18 / 5')).toBeInTheDocument()
+    expect(projectRow('Website').getByText('4 / 1')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Done: finished by the support team (22 in total). Closed: ended by the client (6 in total). The rest are still open.',
+      ),
+    ).toBeInTheDocument()
+  })
+
   it('shows the time tickets spent on hold, and says it is not SLA time', async () => {
     const user = userEvent.setup()
     renderApp('/reports')

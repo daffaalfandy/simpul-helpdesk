@@ -25,13 +25,13 @@ const RIAU = { id: 'c-riau', name: 'Bappeda Prov. Riau' }
 const SETDA = { id: 'c-setda', name: 'Setda Kab. Muaro Jambi' }
 
 const NO_TICKETS: SlaFigures = {
-  tickets: 0, incidents: 0, requests: 0, breaches: 0, withinSlaPercent: null, avgFirstResponseMs: null, heldTickets: 0, heldMs: 0,
+  tickets: 0, incidents: 0, requests: 0, done: 0, closed: 0, breaches: 0, withinSlaPercent: null, avgFirstResponseMs: null, heldTickets: 0, heldMs: 0,
 }
 
 /** A month's figures for a project: the share within SLA follows from tickets and breaches. */
 function figures(tickets: number, incidents: number, breaches: number, avgFirstResponseMinutes: number | null): SlaFigures {
   return {
-    tickets, incidents, requests: tickets - incidents, breaches, withinSlaPercent: within(tickets, breaches),
+    tickets, incidents, requests: tickets - incidents, done: 0, closed: 0, breaches, withinSlaPercent: within(tickets, breaches),
     avgFirstResponseMs: avgFirstResponseMinutes === null ? null : avgFirstResponseMinutes * MINUTE_MS,
     heldTickets: 0,
     heldMs: 0,
@@ -69,8 +69,8 @@ function emptyMonth(): SlaReportProject[] {
 function fixtures() {
   const months: Record<string, SlaReportProject[]> = {
     '2026-11': [
-      project(REPORT_PROJECT_IDS.eOffice, 'e-Office', JAMBI, { ...figures(30, 21, 2, 14), heldTickets: 2, heldMs: 320 * MINUTE_MS }),
-      project(REPORT_PROJECT_IDS.website, 'Website', RIAU, figures(7, 5, 2, 83)),
+      project(REPORT_PROJECT_IDS.eOffice, 'e-Office', JAMBI, { ...figures(30, 21, 2, 14), done: 18, closed: 5, heldTickets: 2, heldMs: 320 * MINUTE_MS }),
+      project(REPORT_PROJECT_IDS.website, 'Website', RIAU, { ...figures(7, 5, 2, 83), done: 4, closed: 1 }),
       // Hidden from the report form, listed because it has a ticket this month.
       project(REPORT_PROJECT_IDS.legacy, 'Legacy portal', RIAU, figures(1, 0, 0, null), { active: false }),
       project(REPORT_PROJECT_IDS.network, 'Network & infra support', SETDA, NO_TICKETS),
@@ -105,6 +105,7 @@ function add(a: SlaFigures, b: SlaFigures): SlaFigures {
   const weight = timed.reduce((n, f) => n + f.tickets, 0)
   return {
     tickets, breaches, incidents: a.incidents + b.incidents, requests: a.requests + b.requests,
+    done: a.done + b.done, closed: a.closed + b.closed,
     withinSlaPercent: within(tickets, breaches),
     heldTickets: a.heldTickets + b.heldTickets,
     heldMs: a.heldMs + b.heldMs,

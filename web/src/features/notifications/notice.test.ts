@@ -56,18 +56,26 @@ describe('UAT and Definition of Done notices', () => {
     )
     const resolved = notice({ event: 'resolved', statusFrom: 'in_uat', statusTo: 'resolved', reopenUntil: '2026-11-18T08:00:00Z' })
     expect(noticeText(t, resolved, 'portal', times)).toBe(
-      'Status changed: Ready for your test → Resolved. You can reopen it until 18 Nov.',
+      'Status changed: Ready for your test → Done. You can reopen it until 18 Nov.',
     )
   })
 
   it("tells the team the client's answer", () => {
     const result = notice({ event: 'uat_result', statusFrom: 'in_uat', statusTo: 'resolved' })
-    expect(noticeText(t, { ...result, kind: 'approved' }, 'team', times)).toBe('Hendra Gunawan approved UAT: In UAT → Resolved')
+    expect(noticeText(t, { ...result, kind: 'approved' }, 'team', times)).toBe('Hendra Gunawan approved UAT: In UAT → Done')
     expect(noticeText(t, { ...result, kind: 'rejected', statusTo: 'in_progress' }, 'team', times)).toBe(
       'Hendra Gunawan rejected UAT: In UAT → In progress',
     )
     expect(noticeText(t, { ...result, kind: 'auto_approved', actorName: null }, 'team', times)).toBe(
-      'UAT approved automatically, nobody answered in time: In UAT → Resolved',
+      'UAT approved automatically, nobody answered in time: In UAT → Done',
+    )
+  })
+
+  it('says who closed the ticket, and that it is final, to both sides', () => {
+    const closed = notice({ kind: 'closed', cause: 'closed_by_client', statusFrom: 'in_uat', statusTo: 'closed' })
+    expect(noticeText(t, closed, 'team', times)).toBe("Hendra Gunawan closed this ticket: In UAT → Closed. It can't be reopened.")
+    expect(noticeText(t, { ...closed, event: 'resolved' }, 'portal', times)).toBe(
+      "Hendra Gunawan closed this ticket: Ready for your test → Closed. It can't be reopened.",
     )
   })
 

@@ -82,6 +82,11 @@ func TestProgress(t *testing.T) {
 			want:    []st{{StateDone, 0}, {StateDone, 2}, {StateDone, 10}, {StateDone, 60}, {StateDone, 500}},
 		},
 		{
+			name: "closed by the client before anyone took it", current: cl,
+			history: []StatusChange{{nw, at(0)}, {cl, at(15)}},
+			want:    []st{{StateDone, 0}, {StateSkipped, none}, {StateSkipped, none}, {StateSkipped, none}, {StateDone, 15}},
+		},
+		{
 			name: "reopened after resolve", current: ip,
 			history: []StatusChange{{nw, at(0)}, {as, at(2)}, {ip, at(10)}, {ua, at(60)}, {rs, at(90)}, {ip, at(120)}},
 			want:    []st{{StateDone, 0}, {StateDone, 2}, {StateCurrent, 120}, {StateUpcoming, none}, {StateUpcoming, none}},

@@ -245,6 +245,32 @@ func TestNumbersPerLanguage(t *testing.T) {
 	}
 }
 
+// A header may wrap between words, never inside one ("Complete / d At").
+func TestHeadersKeepWordsWhole(t *testing.T) {
+	for _, l := range lang.Languages {
+		w, err := newPDFWriter(l)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, table := range []*pdfTable{
+			w.table(pageMargin, contentWidth, ticketListColumns, sizeHead, sizeTicket),
+			w.table(pageMargin, halfWidth, evaluationColumns, sizeTotals, sizeTotals),
+		} {
+			w.font(familyBold, table.headSize)
+			for i, col := range table.cols {
+				for _, word := range strings.Fields(w.c.text(col.label, nil)) {
+					if width, room := w.measure(word), table.textWidth(i); width > room {
+						t.Errorf("%s %s: %q is %.1f pt wide, the column has room for %.1f", l, col.label, word, width, room)
+					}
+				}
+			}
+		}
+		if w.err != nil || w.c.err != nil {
+			t.Fatal(w.err, w.c.err)
+		}
+	}
+}
+
 // The ticket list shows what each ticket has so far: minutes only for a clock that is met, and
 // minutes left below zero in the alert style.
 func TestTicketCells(t *testing.T) {

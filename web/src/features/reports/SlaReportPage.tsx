@@ -96,6 +96,9 @@ export function SlaReportPage({ search, onRangeChange }: SlaReportPageProps) {
                 {t('reports.footnote.held', { count: report.totals.heldTickets, span: reportSpan(t, report.totals.heldMs) })}
               </p>
             )}
+            {report.totals.tickets > 0 && (
+              <p>{t('reports.footnote.endings', { done: report.totals.done, closed: report.totals.closed })}</p>
+            )}
             <p>{t('reports.footnote.firstResponse')}</p>
           </div>
         </Card>

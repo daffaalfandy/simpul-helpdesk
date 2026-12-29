@@ -15,7 +15,7 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/tickets"
 )
 
-// History: closed tickets over the two months before this one and this month so far, so the
+// History: finished tickets over the two months before this one and this month so far, so the
 // SLA report has months to compare. Nothing here notifies anyone: the notification replay reads
 // the demo tickets only, and the SLA scan backfills these clocks silently.
 
@@ -25,8 +25,8 @@ const historyMonths = 2
 // historyFirstNumber numbers history tickets below the demo tickets (HD-24826 and up).
 const historyFirstNumber = 24000
 
-// historyQuiet keeps history this far from now, so its tickets are closed before the seed runs
-// and never reach the board or the reopen window.
+// historyQuiet keeps history this far from now, so its tickets are finished before the seed runs
+// and never reach the reopen window.
 const historyQuiet = 24 * time.Hour
 
 // Business hours the history is created in (the demo calendar opens 08:00 to 17:00).
@@ -60,12 +60,17 @@ var (
 	}
 )
 
-// testLead is how long a client takes to approve a test; closeAfter is past the 3-working-day
-// reopen window, when the lifecycle scan would have closed the ticket.
+// testLead is how long a client takes to approve a test; settledAfter is past the 3-working-day
+// reopen window; closeLead is how long after a ticket was done its client closes it.
 const (
-	testLead   = 2 * time.Hour
-	closeAfter = 5 * historyDay
+	testLead     = 2 * time.Hour
+	settledAfter = 5 * historyDay
+	closeLead    = historyDay
 )
+
+// closeEvery makes the client close every third ticket, so the report has both endings: in turn
+// while the team still works on it, and after the team finished it. The others stay done.
+const closeEvery = 3
 
 // historyPriorities repeats over each client's month: mostly P2, some P1, a rare P0, P3 and P4.
 var historyPriorities = []sla.Priority{sla.P2, sla.P1, sla.P2, sla.P3, sla.P2, sla.P2, sla.P1, sla.P2, sla.P0, sla.P4}
@@ -117,7 +122,7 @@ const (
 	historyFixed       = "This is fixed now. Please let us know if anything still looks wrong."
 )
 
-// seedHistory adds the closed history tickets that don't exist yet.
+// seedHistory adds the finished history tickets that don't exist yet.
 func seedHistory(ctx context.Context, q *db.Queries, now time.Time, r refs) error {
 	org, err := q.GetOrganization(ctx, r.org)
 	if err != nil {
@@ -216,22 +221,33 @@ func historyFor(hc historyClient, monthIndex int, start, end, now time.Time, r r
 			t.Channel, t.CreatedBy, replyAt = loggedChannels[i%len(loggedChannels)], agent, created
 		}
 		t.Steps = append(t.Steps, tickets.SeedStep{At: replyAt, Actor: agent, Assignee: &agent, Status: ticket.StatusInProgress})
-		t.Messages = append(t.Messages, tickets.SeedMessage{
-			At: resolveAt, Author: agent, FromSupport: true, Visibility: ticket.VisibilityPublic, Body: historyFixed,
-		})
-		if len(dod.ClientRequired(proj.dod)) > 0 {
-			t.Steps = append(t.Steps,
-				tickets.SeedStep{At: resolveAt, Actor: agent, Status: ticket.StatusInUAT},
-				tickets.SeedStep{At: resolveAt.Add(testLead), Actor: requester, Status: ticket.StatusResolved, Cause: ticket.CauseUATApproved})
-			resolveAt = resolveAt.Add(testLead)
-		} else {
-			t.Steps = append(t.Steps, tickets.SeedStep{At: resolveAt, Actor: agent, Status: ticket.StatusResolved})
+		closed := (i+1)%closeEvery == 0
+		closedEarly := closed && (i/closeEvery)%2 == 0
+		if !closedEarly {
+			t.Messages = append(t.Messages, tickets.SeedMessage{
+				At: resolveAt, Author: agent, FromSupport: true, Visibility: ticket.VisibilityPublic, Body: historyFixed,
+			})
+			if len(dod.ClientRequired(proj.dod)) > 0 {
+				t.Steps = append(t.Steps,
+					tickets.SeedStep{At: resolveAt, Actor: agent, Status: ticket.StatusInUAT},
+					tickets.SeedStep{At: resolveAt.Add(testLead), Actor: requester, Status: ticket.StatusResolved, Cause: ticket.CauseUATApproved})
+				resolveAt = resolveAt.Add(testLead)
+			} else {
+				t.Steps = append(t.Steps, tickets.SeedStep{At: resolveAt, Actor: agent, Status: ticket.StatusResolved})
+			}
 		}
-		closedAt := resolveAt.Add(closeAfter)
-		if closedAt.After(now.Add(-historyQuiet)) {
-			continue // still inside its reopen window: it would sit on the board
+		if resolveAt.Add(settledAfter).After(now.Add(-historyQuiet)) {
+			continue // too recent to be history
 		}
-		t.Steps = append(t.Steps, tickets.SeedStep{At: closedAt, Status: ticket.StatusClosed, Cause: ticket.CauseAutoClosed})
+		if closed {
+			closedAt := resolveAt
+			if !closedEarly {
+				closedAt = resolveAt.Add(closeLead)
+			}
+			t.Steps = append(t.Steps, tickets.SeedStep{
+				At: closedAt, Actor: requester, Status: ticket.StatusClosed, Cause: ticket.CauseClosedByClient,
+			})
+		}
 		out = append(out, t)
 	}
 	return out

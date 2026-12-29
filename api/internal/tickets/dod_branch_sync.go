@@ -22,8 +22,8 @@ const branchSyncBatchSize = 100
 // DoDBranchSyncer ticks "code on the branch" on a project's tickets whose linked commits already
 // reached the branch its Definition of Done now names (projects.DoDBranchSyncArgs). It reads the
 // project's current Definition of Done, and each ticket again under its lock, so running it twice
-// or late changes nothing more. Tickets with their own Definition of Done are re-checked when it
-// is set.
+// or late changes nothing more. Only open tickets: finished ones keep the result they had. Tickets
+// with their own Definition of Done are re-checked when it is set.
 type DoDBranchSyncer struct {
 	river.WorkerDefaults[projects.DoDBranchSyncArgs]
 	svc *Service
@@ -57,7 +57,7 @@ func (s *Service) syncBranch(ctx context.Context, log *slog.Logger, orgID, proje
 	var after *uuid.UUID
 	for {
 		ids, err := q.ListBranchSyncTickets(ctx, db.ListBranchSyncTicketsParams{
-			OrganizationID: orgID, ProjectID: projectID, ClosedStatus: string(ticket.StatusClosed),
+			OrganizationID: orgID, ProjectID: projectID, OpenStatuses: statusStrings(ticket.OpenStatuses),
 			Item: string(dod.ItemCodeOnBranch), LinkedOutcome: string(CodeLinked), RepositoryID: *p.RepositoryID,
 			Branch: cfg.CodeOnBranch.Branch, After: after, RowLimit: branchSyncBatchSize,
 		})
@@ -89,7 +89,7 @@ func (s *Service) syncTicketBranch(ctx context.Context, ticketID uuid.UUID) erro
 		if err != nil {
 			return err
 		}
-		if row.RepositoryID == nil || row.DodOverride != nil || ticket.Status(row.Status).Locked() {
+		if row.RepositoryID == nil || row.DodOverride != nil || !ticket.Status(row.Status).IsOpen() {
 			return nil
 		}
 		sd, err := parseDoD(row.DodConfig, nil)

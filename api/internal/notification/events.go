@@ -26,7 +26,7 @@ const (
 const (
 	EventReply        Event = "reply"         // public replies from the support team
 	EventQuestion     Event = "question"      // the team moved the ticket to Waiting on client; always on
-	EventResolved     Event = "resolved"      // resolved or closed
+	EventResolved     Event = "resolved"      // done, or closed by a colleague
 	EventColleague    Event = "colleague"     // a colleague's change on a ticket you follow
 	EventTicketLogged Event = "ticket_logged" // an agent logged a ticket for you
 	EventUATRequested Event = "uat_requested" // a fix is ready for the client's test

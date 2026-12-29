@@ -199,7 +199,7 @@ describe('agent ticket detail', () => {
   it('guards resolving with the Definition of Done unmet', async () => {
     const user = await open()
     await user.click(screen.getByRole('button', { name: /Status$/ }))
-    await user.click(await screen.findByRole('option', { name: /^Resolved/ }))
+    await user.click(await screen.findByRole('option', { name: /^Done/ }))
     const guard = await screen.findByRole('alertdialog', { name: 'Resolve HD-24871 without meeting its Definition of Done?' })
     expect(guard).toHaveTextContent("This ticket's project needs the client's UAT approval before it resolves.")
     expect(within(guard).getByRole('button', { name: 'Resolve anyway' })).toBeDisabled()
@@ -236,9 +236,21 @@ describe('agent ticket detail', () => {
     expect(screen.queryByRole('button', { name: 'Resolve without DoD…' })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /Status$/ }))
-    await user.click(await screen.findByRole('option', { name: /^Resolved/ }))
+    await user.click(await screen.findByRole('option', { name: /^Done/ }))
     await waitFor(() => expect(lastRequest('PUT', '/tickets/HD-24871/status')?.body).toEqual({ status: 'resolved', from: 'in_progress' }))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('says the client closed the ticket instead of asking for a test, and takes no changes', async () => {
+    const t = tickets.tickets.find((x) => x.key === 'HD-24871')
+    if (!t) throw new Error('fixture missing')
+    Object.assign(t, { status: 'closed', allowedStatuses: [], closedAt: t.updatedAt, resolvedAt: t.updatedAt })
+    await open()
+    const card = screen.getByRole('region', { name: 'Definition of Done' })
+    expect(card).toHaveTextContent('The client closed this ticket, so its Definition of Done no longer applies.')
+    expect(card).not.toHaveTextContent('Move the ticket to In UAT')
+    expect(screen.getByRole('button', { name: /Status$/ })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Close ticket' })).not.toBeInTheDocument()
   })
 
   it('shows the commit that put the code on the branch, and what is still waiting', async () => {

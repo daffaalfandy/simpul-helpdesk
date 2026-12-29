@@ -8,6 +8,7 @@ import (
 
 	"github.com/riverqueue/river"
 
+	"github.com/daffaalfandy/simpul-helpdesk/api/internal/apperr"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/dod"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/httpapi/gen"
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/notification"
@@ -21,7 +22,6 @@ const monthLater = 30 * 24 * time.Hour
 const (
 	sqlBreakDoD     = `UPDATE projects SET dod_config = '{"uat": "yes"}' WHERE id = $1`
 	sqlSystemItems  = `SELECT count(*) FROM ticket_dod_items i JOIN tickets t ON t.id = i.ticket_id WHERE t.key = $1 AND i.done_by IS NULL`
-	sqlClosedAtSet  = `SELECT closed_at IS NOT NULL FROM tickets WHERE key = $1`
 	sqlLifecycleNum = `SELECT count(*) FROM audit_log WHERE actor_name = $1`
 )
 
@@ -92,21 +92,16 @@ func TestLifecycleScan(t *testing.T) {
 	}
 	te.notificationFor(t, te.requesterID, id, string(notification.EventResolved))
 
-	// Resolved only just now: the window is still open.
-	te.lifecycleAt(t, time.Now().Add(time.Hour))
-	if s := te.agent.ticket(t, tested.Key).Status; s != gen.TicketStatusResolved {
-		t.Fatalf("closed inside the window: %s", s)
-	}
-	// After it, the ticket closes.
+	// Done stays done: long after the reopen window nothing closes the ticket or locks it.
+	te.exec(t, sqlAgeResolved, tested.Key)
 	te.lifecycleAt(t, time.Now().Add(monthLater))
-	closed := te.requester.ticket(t, tested.Key)
-	if closed.Status != gen.TicketStatusClosed || closed.ClosedAt == nil || closed.Reopen != nil {
-		t.Fatalf("closed = %s %v %+v", closed.Status, closed.ClosedAt, closed.Reopen)
+	done := te.requester.ticket(t, tested.Key)
+	if done.Status != gen.TicketStatusResolved || done.ClosedAt != nil || done.Reopen == nil || done.Reopen.CanReopen || !done.CanClose {
+		t.Fatalf("a month after = %s, closed %v, reopen %+v, can close %v", done.Status, done.ClosedAt, done.Reopen, done.CanClose)
 	}
-	te.fanout(t)
-	if n := te.notificationFor(t, te.requesterID, id, string(notification.EventResolved)); n.kind != nil {
-		t.Fatalf("closed notice = %+v", n)
-	}
+	decode[gen.TicketMessage](t, te.requester.message(tested.Key, gen.MessageVisibilityPublic, "Thanks again"), http.StatusCreated)
+	expectProblem(t, te.requester.reopen(tested.Key), http.StatusConflict, apperr.CodeReopenNotAllowed)
+	decode[gen.Ticket](t, te.agent.setStatus(tested.Key, gen.TicketStatusInProgress, ""), http.StatusOK)
 }
 
 // One ticket that can't be read never holds back the others.
@@ -116,16 +111,13 @@ func TestLifecycleScanSkipsBrokenTickets(t *testing.T) {
 	broken := te.requester.report(t, incident(te.projectA, "Letters show the wrong date"))
 	te.toUAT(t, broken.Key)
 	te.exec(t, sqlBreakDoD, te.projectA)
+	testdb.SetProjectDoD(t, te.st, te.projectA2, uatDoD())
 	fine := te.requester.report(t, incident(te.projectA2, "Mailbox quota"))
-	te.move(t, fine.Key, gen.TicketStatusResolved)
+	te.toUAT(t, fine.Key)
 
 	te.lifecycleAt(t, time.Now().Add(monthLater))
-	if s := te.admin.ticket(t, fine.Key).Status; s != gen.TicketStatusClosed {
+	if s := te.admin.ticket(t, fine.Key).Status; s != gen.TicketStatusResolved {
 		t.Fatalf("healthy ticket = %s", s)
-	}
-	var closedAt bool
-	if err := te.st.Pool().QueryRow(context.Background(), sqlClosedAtSet, fine.Key).Scan(&closedAt); err != nil || !closedAt {
-		t.Fatalf("closed_at set = %v, %v", closedAt, err)
 	}
 	if n := te.count(t, `SELECT count(*) FROM tickets WHERE key = $1 AND status = 'in_uat'`, broken.Key); n != 1 {
 		t.Fatal("the broken ticket moved")

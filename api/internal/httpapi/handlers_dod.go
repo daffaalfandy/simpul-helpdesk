@@ -100,6 +100,19 @@ func (s *server) ReopenTicket(ctx context.Context, req gen.ReopenTicketRequestOb
 	return gen.ReopenTicket200JSONResponse(apiTicket(t)), nil
 }
 
+// CloseTicket is for client staff: only the client ends a ticket for good.
+func (s *server) CloseTicket(ctx context.Context, req gen.CloseTicketRequestObject) (gen.CloseTicketResponseObject, error) {
+	p, err := auth.Require(ctx, auth.CapPortal)
+	if err != nil {
+		return nil, err
+	}
+	t, err := s.tickets.Close(ctx, p, req.TicketKey)
+	if err != nil {
+		return nil, err
+	}
+	return gen.CloseTicket200JSONResponse(apiTicket(t)), nil
+}
+
 func (s *server) ListUatRequests(ctx context.Context, _ gen.ListUatRequestsRequestObject) (gen.ListUatRequestsResponseObject, error) {
 	p, err := auth.Require(ctx, auth.CapPortal)
 	if err != nil {

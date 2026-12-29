@@ -1,11 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { delay, http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { PROJECT_IDS, projectsApi } from '../../test/projectsApi'
 import { renderApp } from '../../test/renderApp'
 import { writeRichText } from '../../test/richText'
-import { PASSWORD, state, USERS } from '../../test/server'
+import { PASSWORD, problem, server, state, USERS } from '../../test/server'
 import { IDS, settings } from '../../test/settingsApi'
 import { TICKET_IDS, ticket, tickets } from '../../test/ticketsApi'
 
@@ -42,10 +43,10 @@ describe('portal home', () => {
     expect(within(card).queryByText('Install a PDF reader')).not.toBeInTheDocument()
     expect(within(card).queryByText('SIPD export times out')).not.toBeInTheDocument()
 
-    await user.click(within(card).getByRole('button', { name: 'Resolved' }))
+    await user.click(within(card).getByRole('button', { name: 'Completed' }))
     await waitFor(() => expect(router.state.location.search).toEqual({ filter: 'resolved' }))
     // This month by default: the ticket reported in October isn't in it, and the empty list says so.
-    expect(await within(card).findByText('No resolved tickets reported 1–30 Nov 2026.')).toBeInTheDocument()
+    expect(await within(card).findByText('No done or closed tickets reported 1–30 Nov 2026.')).toBeInTheDocument()
     expect(within(card).getByText('Pick earlier dates to see older ones.')).toBeInTheDocument()
     expect(lastRequest('GET', '/tickets')?.search).toBe('?status=resolved&status=closed&from=2026-11-01&to=2026-11-30&limit=50')
 
@@ -485,7 +486,7 @@ describe('client tests (UAT) and reopening', () => {
     await user.click(within(card).getByRole('button', { name: 'Approve, it works' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Approve the fix for HD-24830?' })
     await user.click(within(dialog).getByRole('button', { name: 'Yes, approve' }))
-    expect(await screen.findByText('Thank you. HD-24830 is now resolved.')).toBeInTheDocument()
+    expect(await screen.findByText('Thank you. HD-24830 is now done.')).toBeInTheDocument()
     expect(lastRequest('POST', '/tickets/HD-24830/uat')?.body).toEqual({ answer: 'approve' })
     await waitFor(() => expect(within(section).queryByRole('listitem')).not.toBeInTheDocument())
   })
@@ -541,7 +542,7 @@ describe('client tests (UAT) and reopening', () => {
     addResolved()
     const user = userEvent.setup()
     renderApp('/portal/tickets/HD-24834')
-    expect(await screen.findByText(/^Resolved\. You can reopen this ticket until \d+ \w+ if the problem comes back\.$/)).toBeInTheDocument()
+    expect(await screen.findByText(/^Done\. You can reopen this ticket until \d+ \w+ if the problem comes back\.$/)).toBeInTheDocument()
     expect(screen.getByText("Replying doesn't reopen the ticket. Use Reopen ticket if the problem is back.")).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Reopen ticket' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Reopen HD-24834?' })
@@ -549,5 +550,115 @@ describe('client tests (UAT) and reopening', () => {
     expect(await screen.findByText('HD-24834 is back with the support team.')).toBeInTheDocument()
     expect(lastRequest('POST', '/tickets/HD-24834/reopen')).toBeDefined()
     expect(screen.queryByRole('button', { name: 'Reopen ticket' })).not.toBeInTheDocument()
+  })
+})
+
+/** Refetches take a moment, as over a network: the ticket has changed on screen before they end. */
+function slowRefetch() {
+  server.use(
+    http.get('*/api/v1/tickets/:key/messages', async () => {
+      await delay(REFETCH_MS)
+      return HttpResponse.json([])
+    }),
+  )
+}
+const REFETCH_MS = 60
+
+describe('closing a ticket', () => {
+  beforeEach(() => {
+    state.me = REQUESTER
+  })
+
+  const closeRequest = (key: string) => lastRequest('POST', `/tickets/${key}/close`)
+  const openDialog = async (user: ReturnType<typeof userEvent.setup>, key: string) => {
+    await user.click(await screen.findByRole('button', { name: 'Close ticket' }))
+    return screen.findByRole('alertdialog', { name: `Close ${key}?` })
+  }
+
+  it('explains Closed and Done in the info button beside it', async () => {
+    const user = userEvent.setup()
+    renderApp('/portal/tickets/HD-24871')
+    await user.click(await screen.findByRole('button', { name: 'About closing a ticket' }))
+    const tip = await screen.findByRole('dialog', { name: 'About closing a ticket' })
+    expect(tip).toHaveTextContent('Closed means you ended the ticket; Done means the support team finished it.')
+    expect(closeRequest('HD-24871')).toBeUndefined()
+  })
+
+  it('closes an open ticket only once confirmed, and then says why it takes no replies', async () => {
+    const user = userEvent.setup()
+    renderApp('/portal/tickets/HD-24871')
+    let dialog = await openDialog(user, 'HD-24871')
+    expect(dialog).toHaveTextContent("This can't be undone: nobody can reopen the ticket or reply to it.")
+    expect(dialog).not.toHaveTextContent('choose Approve instead')
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(dialog).not.toBeInTheDocument())
+    dialog = await openDialog(user, 'HD-24871')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(dialog).not.toBeInTheDocument())
+    expect(closeRequest('HD-24871')).toBeUndefined()
+    expect(screen.getByRole('textbox', { name: 'Add a reply' })).toBeInTheDocument()
+
+    dialog = await openDialog(user, 'HD-24871')
+    await user.click(within(dialog).getByRole('button', { name: 'Close ticket' }))
+    expect(await screen.findByText('HD-24871 is closed.')).toBeInTheDocument()
+    expect(closeRequest('HD-24871')).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Close ticket' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Add a reply' })).not.toBeInTheDocument()
+    const note = screen.getByText(/^This ticket is closed, so nobody can reply to it or reopen it\./).parentElement as HTMLElement
+    expect(within(note).getByRole('link', { name: 'Report an issue' })).toHaveAttribute('href', '/portal/new')
+    // The tracker ends in Closed, not Done.
+    const last = within(screen.getByRole('list', { name: 'Progress' })).getAllByRole('listitem').at(-1)
+    expect(last).toHaveTextContent('Closed')
+    expect(last).not.toHaveTextContent('Done')
+  })
+
+  it('confirms the close and the reopen while the page still refetches', async () => {
+    addResolved()
+    const user = userEvent.setup()
+    renderApp('/portal/tickets/HD-24834')
+    await user.click(await screen.findByRole('button', { name: 'Reopen ticket' }))
+    slowRefetch()
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Reopen' }))
+    expect(await screen.findByText('HD-24834 is back with the support team.')).toBeInTheDocument()
+
+    const dialog = await openDialog(user, 'HD-24834')
+    await user.click(within(dialog).getByRole('button', { name: 'Close ticket' }))
+    expect(await screen.findByText('HD-24834 is closed.')).toBeInTheDocument()
+  })
+
+  it('keeps the dialog open with the error when closing fails', async () => {
+    server.use(http.post('*/api/v1/tickets/:key/close', () => problem(500, 'internal')))
+    const user = userEvent.setup()
+    renderApp('/portal/tickets/HD-24871')
+    const dialog = await openDialog(user, 'HD-24871')
+    await user.click(within(dialog).getByRole('button', { name: 'Close ticket' }))
+    expect(await within(dialog).findByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByText('HD-24871 is closed.')).not.toBeInTheDocument()
+  })
+
+  it('points to Approve while the ticket waits for a test, and still closes it', async () => {
+    addTestRequest()
+    const user = userEvent.setup()
+    renderApp('/portal/tickets/HD-24830')
+    const dialog = await openDialog(user, 'HD-24830')
+    expect(dialog).toHaveTextContent('If the fix works, choose Approve instead.')
+    await user.click(within(dialog).getByRole('button', { name: 'Close ticket' }))
+    expect(await screen.findByText('HD-24830 is closed.')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Your test is needed' })).not.toBeInTheDocument()
+  })
+
+  it('closes a done ticket, also after the time to reopen it', async () => {
+    addResolved()
+    const done = tickets.tickets.find((x) => x.key === 'HD-24834')
+    if (done) done.reopen = { until: '2026-11-13T03:00:00Z', canReopen: false }
+    const user = userEvent.setup()
+    renderApp('/portal/tickets/HD-24834')
+    expect(await screen.findByText(/^Done\. The time to reopen this ticket ended on 13 Nov\. If the problem comes back, report a new issue\.$/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reopen ticket' })).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Add a reply' })).toBeInTheDocument()
+    const dialog = await openDialog(user, 'HD-24834')
+    await user.click(within(dialog).getByRole('button', { name: 'Close ticket' }))
+    expect(await screen.findByText('HD-24834 is closed.')).toBeInTheDocument()
+    expect(screen.queryByText(/^Done\. The time to reopen/)).not.toBeInTheDocument()
   })
 })

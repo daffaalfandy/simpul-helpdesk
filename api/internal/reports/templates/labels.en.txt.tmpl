@@ -23,8 +23,9 @@
 {{define "report.waiting.none"}}The SLA clock keeps running while a ticket waits on the client.{{end}}
 {{define "report.heldNote"}}{{.Tickets}} {{if eq .Tickets 1}}ticket was{{else}}tickets were{{end}} on hold for {{.Span}} in total, counted on each ticket's own SLA hours. That time isn't part of the SLA.{{end}}
 {{define "report.minutesNote"}}Minutes are counted on each ticket's own SLA hours, without pauses and holds. Diff is the target minus the time used: a negative number is late.{{end}}
-{{define "report.closedNote"}}Closed At is when the ticket was resolved. Duration is the calendar time from Created At to Closed At, nights and days off included.{{end}}
-{{define "report.stateNote"}}Done: resolved or closed. On hold: open, with its SLA on hold when this report was made. In progress: every other open ticket.{{end}}
+{{define "report.completedNote"}}Completed At is when the ticket was finished: done by the team or closed by the client. If the client closes a ticket that was already done, the earlier time stays. Duration is the calendar time from Created At to Completed At, nights and days off included.{{end}}
+{{define "report.endingNote"}}Done: finished by the support team. Closed: ended by the client.{{end}}
+{{define "report.stateNote"}}{{template "report.endingNote"}} On hold: open, with its SLA on hold when this report was made. In progress: every other open ticket.{{end}}
 {{define "report.evaluationNote"}}A ticket breaches its SLA when it misses its first response or its resolution target. An open ticket counts as within SLA until then.{{end}}
 {{define "report.firstResponseNote"}}Average first response covers tickets reported in the portal; tickets the team logs are answered when logged.{{end}}
 
@@ -46,10 +47,10 @@
 {{define "value.outcome"}}{{if eq . "met"}}Met{{else if eq . "breached"}}Breached{{else}}Running{{end}}{{end}}
 {{define "value.type"}}{{if eq . "incident"}}Incident{{else}}Service request{{end}}{{end}}
 {{define "value.channel"}}{{if eq . "portal"}}Portal{{else if eq . "phone"}}Phone{{else if eq . "email"}}Email{{else if eq . "whatsapp"}}WhatsApp{{else if eq . "in_person"}}In person{{else}}{{.}}{{end}}{{end}}
-{{define "value.status"}}{{if eq . "new"}}New{{else if eq . "assigned"}}Assigned{{else if eq . "in_progress"}}In progress{{else if eq . "waiting_on_client"}}Waiting on client{{else if eq . "in_uat"}}In UAT{{else if eq . "resolved"}}Resolved{{else if eq . "closed"}}Closed{{else}}{{.}}{{end}}{{end}}
+{{define "value.status"}}{{if eq . "new"}}New{{else if eq . "assigned"}}Assigned{{else if eq . "in_progress"}}In progress{{else if eq . "waiting_on_client"}}Waiting on client{{else if eq . "in_uat"}}In UAT{{else if eq . "resolved"}}Done{{else if eq . "closed"}}Closed{{else}}{{.}}{{end}}{{end}}
 
 {{define "summary.total"}}Total tickets{{end}}
-{{define "summary.state"}}{{if eq . "done"}}Done{{else if eq . "on_hold"}}On hold{{else}}In progress{{end}}{{end}}
+{{define "summary.state"}}{{if eq . "done"}}Done{{else if eq . "closed"}}Closed{{else if eq . "on_hold"}}On hold{{else}}In progress{{end}}{{end}}
 
 {{define "evaluation.priority"}}Priority{{end}}
 {{define "evaluation.tickets"}}Total tickets{{end}}
@@ -69,9 +70,9 @@
 {{define "list.firstResponse"}}First Response At{{end}}
 {{define "list.firstResponseMinutes"}}First Response In Min{{end}}
 {{define "list.firstResponseDiff"}}First Response Diff In Min{{end}}
-{{define "list.closed"}}Closed At{{end}}
-{{define "list.closeMinutes"}}Close In Min{{end}}
-{{define "list.closeDiff"}}Close Diff In Min{{end}}
+{{define "list.completed"}}Completed At{{end}}
+{{define "list.completedMinutes"}}Completed In Min{{end}}
+{{define "list.completedDiff"}}Completed Diff In Min{{end}}
 {{define "list.duration"}}Duration{{end}}
 
 {{define "sheet.summary"}}Summary{{end}}
@@ -83,6 +84,8 @@
 {{define "col.tickets"}}Tickets{{end}}
 {{define "col.incidents"}}Incidents{{end}}
 {{define "col.requests"}}Requests{{end}}
+{{define "col.done"}}Done{{end}}
+{{define "col.closed"}}Closed{{end}}
 {{define "col.avgFirstResponseMinutes"}}Avg first response (min){{end}}
 {{define "col.within"}}Within SLA{{end}}
 {{define "col.breaches"}}Breaches{{end}}
@@ -98,6 +101,6 @@
 {{define "col.reportedAt"}}Reported ({{.}}){{end}}
 {{define "col.firstResponseAt"}}First response ({{.}}){{end}}
 {{define "col.timeToFirstResponse"}}Time to first response (min){{end}}
-{{define "col.resolvedAt"}}Resolved ({{.}}){{end}}
+{{define "col.completedAt"}}Completed ({{.}}){{end}}
 {{define "col.firstResponseSla"}}First response SLA{{end}}
 {{define "col.resolutionSla"}}Resolution SLA{{end}}

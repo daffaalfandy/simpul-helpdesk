@@ -1238,7 +1238,7 @@ export interface paths {
          * The agent board (staff)
          * @description Five columns, left to right: new (new and assigned), in progress, waiting on client,
          *     in UAT, and resolved. Open tickets always show, whenever they were reported; the
-         *     resolved column holds the resolved and closed tickets reported between `from` and `to`,
+         *     resolved column holds the done and closed tickets reported between `from` and `to`,
          *     both days included, in the organisation's time zone. With neither date it covers the
          *     current month; give both or neither (`invalid_date_range`, 400, also when `to` comes
          *     before `from`). `doneFrom` and `doneTo` name the days it covers. Each column holds at
@@ -1508,7 +1508,8 @@ export interface paths {
         put?: never;
         /**
          * Approve or reject the fix while the ticket waits In UAT (client staff)
-         * @description Any requester of the ticket's client may answer. Approval resolves the ticket; a rejection
+         * @description Any requester of the ticket's client may answer. Approval makes the ticket `resolved`
+         *     (done), not `closed`; a rejection
          *     needs a `message` (`invalid_message`, or `text_too_complex` past the rich-text limits), posted as a public reply, and hands the ticket back to
          *     the team. A ticket no longer In UAT fails with `uat_not_waiting` (409).
          */
@@ -1535,9 +1536,35 @@ export interface paths {
          * Reopen a resolved ticket while its reopen window lasts (client staff)
          * @description Any requester of the ticket's client may reopen it, within 3 working days of its
          *     resolution; it goes back to the team with the same priority. Otherwise
-         *     `reopen_not_allowed`, or `ticket_closed` once closed (409).
+         *     `reopen_not_allowed`, or `ticket_closed` for a ticket the client closed (409).
          */
         post: operations["reopenTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{ticketKey}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A ticket key such as HD-24871 (case-insensitive). */
+                ticketKey: components["parameters"]["TicketKey"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close the ticket for good, at any step (client staff)
+         * @description Any requester of the ticket's client may close it, whatever its status, `resolved`
+         *     included. The Definition of Done doesn't apply. Both SLA clocks stop and a hold ends; a
+         *     ticket that was already resolved keeps its `resolvedAt`. Closing is final: nobody can
+         *     reopen, change or reply to the ticket. Fails with `ticket_closed` (409) once closed.
+         */
+        post: operations["closeTicket"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2477,10 +2504,11 @@ export interface components {
         /**
          * @description Tells apart notifications of one event: assigned or unassigned; what a colleague did; SLA
          *     at risk or breached; the test approved, rejected or approved automatically; resolved
-         *     without the Definition of Done, or a ticket given its own; the SLA put on hold or resumed.
+         *     without the Definition of Done, or a ticket given its own; the SLA put on hold or resumed;
+         *     the client closed the ticket.
          * @enum {string}
          */
-        NotificationKind: "assigned" | "unassigned" | "reply" | "status" | "added" | "at_risk" | "breached" | "approved" | "rejected" | "auto_approved" | "skipped" | "override" | "on_hold" | "resumed";
+        NotificationKind: "assigned" | "unassigned" | "reply" | "status" | "added" | "at_risk" | "breached" | "approved" | "rejected" | "auto_approved" | "skipped" | "override" | "on_hold" | "resumed" | "closed";
         /**
          * @description `comments` = replies and internal notes (team); `replies` = replies and questions (portal); `status` includes resolved and closed; `assigned` = assignments and new tickets nobody is assigned to (team); `code` = code activity (team).
          * @enum {string}
@@ -2626,7 +2654,7 @@ export interface components {
         TicketReopen: {
             /**
              * Format: date-time
-             * @description The ticket can be reopened until then, and closes after it.
+             * @description The ticket can be reopened until then; after it the ticket stays resolved.
              */
             until: string;
             /** @description The viewer may reopen the ticket now. */
@@ -2763,7 +2791,11 @@ export interface components {
         };
         /** @enum {string} */
         TicketType: "incident" | "request";
-        /** @enum {string} */
+        /**
+         * @description `resolved` (shown as Done) is work the team finished: an agent resolved it, or the client's
+         *     test was approved. `closed` is a ticket the client ended; it is final.
+         * @enum {string}
+         */
         TicketStatus: "new" | "assigned" | "in_progress" | "waiting_on_client" | "in_uat" | "resolved" | "closed";
         /** @enum {string} */
         TicketChannel: "portal" | "phone" | "email" | "whatsapp" | "in_person";
@@ -2811,13 +2843,13 @@ export interface components {
         TicketActivityAction: "created" | "status_changed" | "assignee_changed" | "priority_changed" | "reply_added" | "note_added" | "first_responded" | "sla_at_risk" | "sla_breached" | "dod_changed" | "code_linked" | "follower_added" | "follower_removed" | "dod_items_done" | "dod_items_cleared" | "sla_held" | "sla_resumed" | "sla_hold_ended";
         /**
          * @description Why the status changed when it wasn't a plain move by hand: the system moved it
-         *     (assignment, requester_reply, uat_auto_approved, auto_closed), the client answered
-         *     (uat_approved, uat_rejected, reopened), an agent resolved with the Definition of Done
-         *     unmet (dod_skipped, with the reason). `code_activity`, `code_done` and `code_reopened`
+         *     (assignment, requester_reply, uat_auto_approved), the client answered or ended it
+         *     (uat_approved, uat_rejected, reopened, closed_by_client), an agent resolved with the
+         *     Definition of Done unmet (dod_skipped, with the reason). `code_activity`, `code_done` and `code_reopened`
          *     appear in history only: GitHub/GitLab moved tickets until 17 Nov.
          * @enum {string}
          */
-        TicketStatusCause: "assignment" | "requester_reply" | "uat_approved" | "uat_rejected" | "uat_auto_approved" | "reopened" | "auto_closed" | "dod_skipped" | "code_activity" | "code_done" | "code_reopened";
+        TicketStatusCause: "assignment" | "requester_reply" | "uat_approved" | "uat_rejected" | "uat_auto_approved" | "reopened" | "closed_by_client" | "dod_skipped" | "code_activity" | "code_done" | "code_reopened";
         /**
          * @description `code_on_branch` is ticked by Git; the others by the client's answer to the test.
          * @enum {string}
@@ -3157,8 +3189,10 @@ export interface components {
             dod: components["schemas"]["TicketDod"] | null;
             /** @description Set while the ticket waits In UAT for the client's test. */
             uat: components["schemas"]["TicketUat"] | null;
-            /** @description Set while the ticket is resolved. */
+            /** @description Set while the ticket is resolved, also after the window has ended. */
             reopen: components["schemas"]["TicketReopen"] | null;
+            /** @description The viewer may close the ticket now; always false for staff. */
+            canClose: boolean;
         };
         TicketInput: {
             type: components["schemas"]["TicketType"];
@@ -3316,6 +3350,10 @@ export interface components {
             tickets: number;
             incidents: number;
             requests: number;
+            /** @description Tickets the team finished (`resolved`). */
+            done: number;
+            /** @description Tickets the client closed. */
+            closed: number;
             /** @description Tickets that missed a target */
             breaches: number;
             /**
@@ -5862,6 +5900,34 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Reopened */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ticket"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    closeTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A ticket key such as HD-24871 (case-insensitive). */
+                ticketKey: components["parameters"]["TicketKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Closed */
             200: {
                 headers: {
                     [name: string]: unknown;

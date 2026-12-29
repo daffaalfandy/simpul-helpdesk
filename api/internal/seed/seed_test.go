@@ -23,6 +23,10 @@ import (
 
 func TestMain(m *testing.M) { os.Exit(testdb.Main(m)) }
 
+// sqlClosedByRequester matches a ticket t whose own requester closed it.
+const sqlClosedByRequester = `EXISTS (SELECT 1 FROM audit_log a WHERE a.target_id = t.id AND a.action = 'ticket.status_changed'
+	AND a.data->>'cause' = 'closed_by_client' AND a.actor_user_id = t.requester_id)`
+
 var cheapParams = auth.Params{Memory: 64, Time: 1, Threads: 1, SaltLen: 16, KeyLen: 32}
 
 func testBox(t *testing.T) *secretbox.Box {
@@ -50,7 +54,7 @@ func TestSeedIsIdempotent(t *testing.T) {
 		}
 		return n
 	}
-	// The demo tickets from the mock; the closed history below them is checked on its own.
+	// The demo tickets from the mock; the finished history below them is checked on its own.
 	const demo = "t.number >= 24826"
 	// Demo Vendor and PT Mitra Data each keep their own holiday calendar.
 	const organizations = 2
@@ -139,13 +143,23 @@ func TestSeedIsIdempotent(t *testing.T) {
 		t.Error("the second organization has no tickets")
 	}
 
-	// History: closed tickets over more than one month, closed after they were resolved.
-	history := count(`SELECT count(*) FROM tickets t WHERE NOT ` + demo)
-	if history == 0 {
-		t.Error("no history tickets")
+	// History: finished tickets over more than one month, most of them done and some closed by the
+	// client, before the team finished them or after.
+	for ending, where := range map[string]string{
+		"done":                 `status = 'resolved'`,
+		"closed while open":    `status = 'closed' AND closed_at = resolved_at`,
+		"closed after done":    `status = 'closed' AND closed_at > resolved_at`,
+		"closed by the client": sqlClosedByRequester,
+	} {
+		if n := count(`SELECT count(*) FROM tickets t WHERE NOT ` + demo + ` AND ` + where); n == 0 {
+			t.Errorf("no history ticket %s", ending)
+		}
 	}
-	if n := count(`SELECT count(*) FROM tickets t WHERE NOT ` + demo + ` AND (status <> 'closed' OR closed_at < resolved_at)`); n != 0 {
-		t.Errorf("%d history tickets are not closed after being resolved", n)
+	if n := count(`SELECT count(*) FROM tickets t WHERE NOT ` + demo + ` AND status NOT IN ('resolved', 'closed')`); n != 0 {
+		t.Errorf("%d history tickets are still open", n)
+	}
+	if n := count(`SELECT count(*) FROM tickets t WHERE status = 'closed' AND NOT ` + sqlClosedByRequester); n != 0 {
+		t.Errorf("%d tickets were closed by someone else than their requester", n)
 	}
 	if n := count(`SELECT count(DISTINCT date_trunc('month', created_at AT TIME ZONE 'Asia/Jakarta')) FROM tickets t WHERE NOT ` + demo); n < 2 {
 		t.Errorf("history spans %d months, want at least 2", n)

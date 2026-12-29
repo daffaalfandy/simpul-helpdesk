@@ -18,7 +18,7 @@
 
 {{define "powered"}}Powered by SimDesk{{end}}
 
-{{define "label.status"}}{{if eq .Status "new"}}New{{else if eq .Status "assigned"}}Assigned{{else if eq .Status "in_progress"}}In progress{{else if eq .Status "waiting_on_client"}}{{if .Portal}}Waiting on you{{else}}Waiting on client{{end}}{{else if eq .Status "in_uat"}}{{if .Portal}}Ready for your test{{else}}In UAT{{end}}{{else if eq .Status "resolved"}}Resolved{{else if eq .Status "closed"}}Closed{{else}}{{.Status}}{{end}}{{end}}
+{{define "label.status"}}{{if eq .Status "new"}}New{{else if eq .Status "assigned"}}Assigned{{else if eq .Status "in_progress"}}In progress{{else if eq .Status "waiting_on_client"}}{{if .Portal}}Waiting on you{{else}}Waiting on client{{end}}{{else if eq .Status "in_uat"}}{{if .Portal}}Ready for your test{{else}}In UAT{{end}}{{else if eq .Status "resolved"}}Done{{else if eq .Status "closed"}}Closed{{else}}{{.Status}}{{end}}{{end}}
 
 {{define "label.sla_clock"}}{{if eq . "first_response"}}first response{{else}}resolve{{end}}{{end}}
 
@@ -27,7 +27,8 @@
 {{- else if eq .Event "internal_note"}}Internal note
 {{- else if eq .Event "question"}}We're waiting for your reply
 {{- else if eq .Event "new_ticket"}}New ticket
-{{- else if eq .Event "resolved"}}{{if eq .StatusTo "closed"}}Closed{{else}}Resolved{{end}}
+{{- else if eq .Event "resolved"}}{{if eq .StatusTo "closed"}}Closed{{else}}Done{{end}}
+{{- else if eq .Kind "closed"}}Closed by the client
 {{- else if eq .Kind "on_hold"}}SLA on hold
 {{- else if eq .Kind "resumed"}}SLA resumed
 {{- else if eq .Event "status"}}{{if and .Portal (eq .StatusTo "in_uat")}}Ready for your test{{else}}Status changed{{end}}
@@ -52,6 +53,7 @@
 {{- else if eq .Event "new_ticket"}}{{template "notice.actor" .}} opened this ticket; nobody is assigned yet
 {{- else if eq .Kind "on_hold"}}{{template "notice.actor" .}} put the ticket's SLA on hold: no SLA time is counted until someone resumes it.{{if .Reason}} Reason: {{.Reason}}{{end}}
 {{- else if eq .Kind "resumed"}}{{template "notice.actor" .}} resumed the ticket's SLA
+{{- else if eq .Kind "closed"}}{{template "notice.actor" .}} closed this ticket. It can't be reopened.
 {{- else if or (eq .Event "status") (eq .Event "resolved")}}Status changed: {{status .StatusFrom .Portal}} → {{status .StatusTo .Portal}}
 {{- else if eq .Event "assignment"}}{{if eq .Kind "unassigned"}}{{template "notice.actor" .}} unassigned you from this ticket{{else}}{{template "notice.actor" .}} assigned this ticket to you{{end}}
 {{- else if eq .Event "priority"}}{{template "notice.actor" .}} changed priority: {{.PriorityFrom}} → {{.PriorityTo}}{{if .Reason}} ({{.Reason}}){{end}}

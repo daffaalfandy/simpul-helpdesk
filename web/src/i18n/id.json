@@ -250,7 +250,7 @@
       "title": "Tiket selesai dan ditutup yang dilaporkan di tanggal lain",
       "description": "Hasil pencarian Anda yang tidak tampil di papan.",
       "loading": "Mencari tiket yang selesai dan ditutup…",
-      "resolvedOn": "Selesai {{when}}",
+      "resolvedOn": "Berakhir {{when}}",
       "ticket": "{{key}} · {{subject}}"
     },
     "projects": {
@@ -280,14 +280,14 @@
       "viewDetailsLabel": "Lihat rincian {{key}}",
       "empty": {
         "open": "Tidak ada tiket terbuka yang dilaporkan pada {{range}}.",
-        "resolved": "Tidak ada tiket selesai yang dilaporkan pada {{range}}.",
+        "resolved": "Tidak ada tiket selesai atau ditutup yang dilaporkan pada {{range}}.",
         "all": "Tidak ada tiket yang dilaporkan pada {{range}}."
       },
       "emptyEarlier": "Pilih tanggal yang lebih awal untuk melihat tiket lama.",
       "emptyLater": "Pilih tanggal yang lebih baru untuk melihat tiket terkini.",
       "reportedBy": "Dilaporkan oleh {{name}}",
       "updated": "Diperbarui {{when}}",
-      "resolvedOn": "Selesai {{when}}",
+      "resolvedOn": "Berakhir {{when}}",
       "waiting_other": "Ada {{count}} perbaikan yang menunggu Anda uji."
     },
     "new": {
@@ -403,6 +403,7 @@
     "reopen": {
       "banner": "Tiket selesai. Jika masalahnya muncul lagi, Anda bisa membukanya kembali sampai {{date}}.",
       "bannerAfterTest": "Tiket selesai. Terima kasih sudah menguji. Jika masalahnya muncul lagi, Anda bisa membukanya kembali sampai {{date}}.",
+      "bannerEnded": "Tiket selesai. Batas waktu untuk membukanya kembali berakhir pada {{date}}. Jika masalahnya muncul lagi, laporkan sebagai masalah baru.",
       "button": "Buka kembali tiket",
       "dialog": {
         "title": "Buka kembali {{key}}?",
@@ -410,6 +411,19 @@
         "confirm": "Buka kembali"
       },
       "reopened": "{{key}} kembali ditangani tim dukungan."
+    },
+    "close": {
+      "button": "Tutup tiket",
+      "tipLabel": "Tentang menutup tiket",
+      "tip": "Tutup tiket jika Anda sudah tidak memerlukan bantuan, di tahap mana pun. Ditutup berarti Anda yang mengakhiri tiket; Selesai berarti tim dukungan yang menuntaskannya. Tiket yang sudah ditutup tidak bisa dibuka kembali.",
+      "dialog": {
+        "title": "Tutup {{key}}?",
+        "body": "Tim dukungan akan berhenti menangani “{{title}}”. Tindakan ini tidak bisa dibatalkan: tiket tidak bisa dibuka kembali atau dibalas. Jika masalahnya muncul lagi, laporkan sebagai masalah baru.",
+        "duringTest": "Jika perbaikannya sudah berfungsi, pilih Setujui. Dengan begitu tiket masih bisa Anda buka kembali dalam 3 hari kerja.",
+        "confirm": "Tutup tiket"
+      },
+      "closed": "{{key}} sudah ditutup.",
+      "ended": "Tiket ini sudah ditutup, jadi tidak bisa dibalas atau dibuka kembali. Jika masalahnya muncul lagi, laporkan sebagai masalah baru."
     }
   },
   "footer": {
@@ -883,7 +897,8 @@
           "can": {
             "report": "Mengirim tiket lewat portal",
             "reply": "Melihat dan membalas tiket organisasinya",
-            "reopen": "Membuka kembali tiket dalam 3 hari kerja setelah selesai"
+            "reopen": "Membuka kembali tiket dalam 3 hari kerja setelah selesai",
+            "close": "Menutup tiket di tahap mana pun, untuk seterusnya"
           }
         },
         "agent": {
@@ -1300,8 +1315,7 @@
       "atRisk": "Hampir terlewati · sisa {{span}}",
       "repliedLate": "Terlambat dibalas",
       "resolvedLate": "Terlambat diselesaikan",
-      "stopped": "Berhenti saat tiket selesai",
-      "resolved": "Selesai",
+      "stopped": "Berhenti saat tiket berakhir",
       "inProgress": "Berjalan",
       "pausedState": "Dijeda",
       "onHoldState": "Ditangguhkan",
@@ -1384,7 +1398,7 @@
       "statusByUatRejected": "Status berubah dari {{from}} ke {{to}}: {{actor}} mengembalikan perbaikan",
       "statusByUatAutoApproved": "Status berubah dari {{from}} ke {{to}}: perbaikan disetujui otomatis",
       "statusByReopen": "Status berubah dari {{from}} ke {{to}}: {{actor}} membuka kembali tiket",
-      "statusByAutoClose": "Status berubah dari {{from}} ke {{to}} setelah masa buka kembali berakhir",
+      "statusByClientClose": "Status berubah dari {{from}} ke {{to}}: {{actor}} menutup tiket",
       "statusByDoDSkipped": "Diselesaikan oleh {{actor}} tanpa memenuhi kriteria selesai: {{reason}}",
       "assigned": "Ditugaskan kepada {{to}} oleh {{actor}}",
       "reassigned": "Dialihkan dari {{from}} ke {{to}} oleh {{actor}}",
@@ -1418,7 +1432,7 @@
       "slaHeld": "SLA ditangguhkan oleh {{actor}}",
       "slaHeldReason": "SLA ditangguhkan oleh {{actor}}: {{reason}}",
       "slaResumed": "SLA dilanjutkan oleh {{actor}}",
-      "slaHoldEnded": "Penangguhan SLA berakhir karena tiket selesai",
+      "slaHoldEnded": "Penangguhan SLA berakhir karena tiket selesai atau ditutup",
       "dodItemsDone": "Kriteria selesai tercentang: {{items}}",
       "dodItemsCleared": "Centang kriteria selesai dihapus: {{items}}"
     },
@@ -1460,7 +1474,8 @@
         "waitingAuto": "Tiket selesai setelah klien menyetujuinya, atau dengan sendirinya pada {{date}}.",
         "askClient": "Pindahkan tiket ke Dalam UAT setelah perbaikan siap; klien akan diminta menguji.",
         "code": "Selesaikan secara manual setelah commit yang menyebut tiket ini masuk ke {{branch}}.",
-        "guidance": "Hanya panduan: siapa pun bisa menyelesaikan tiket ini tanpa memenuhinya."
+        "guidance": "Hanya panduan: siapa pun bisa menyelesaikan tiket ini tanpa memenuhinya.",
+        "closed": "Klien sudah menutup tiket ini, jadi kriteria selesainya tidak berlaku lagi."
       },
       "dialog": {
         "title": "Kriteria selesai untuk {{key}}",
@@ -1799,6 +1814,7 @@
       "uatAutoApproved": "UAT disetujui otomatis karena tidak dijawab sampai batas waktunya: {{from}} → {{to}}",
       "dodSkipped": "{{actor}} menyelesaikan tiket ini tanpa memenuhi kriteria selesainya",
       "dodOverride": "{{actor}} menetapkan kriteria selesai khusus untuk tiket ini",
+      "closed": "{{actor}} menutup tiket ini: {{from}} → {{to}}. Tiket tidak bisa dibuka kembali.",
       "assigned": "{{actor}} menugaskan tiket ini kepada Anda",
       "unassigned": "{{actor}} melepas Anda dari tiket ini",
       "priority": "{{actor}} mengubah prioritas: {{from}} → {{to}}",
@@ -1970,6 +1986,8 @@
       "tickets": "Tiket",
       "split": "Insiden / Permintaan",
       "splitValue": "{{incidents}} / {{requests}}",
+      "endings": "Selesai / Ditutup",
+      "endingsValue": "{{done}} / {{closed}}",
       "avgFirstResponse": "Rata-rata respons pertama",
       "within": "Sesuai SLA",
       "breaches": "Melewati SLA",
@@ -1991,6 +2009,7 @@
         "none": "Waktu SLA tetap berjalan saat tiket menunggu klien."
       },
       "firstResponse": "Rata-rata respons pertama hanya mencakup tiket dari portal, karena tiket yang dicatat tim langsung dianggap sudah direspons.",
+      "endings": "Selesai: dituntaskan oleh tim dukungan (total {{done}}). Ditutup: diakhiri oleh klien (total {{closed}}). Sisanya masih terbuka.",
       "held_other": "SLA {{count}} tiket pernah ditangguhkan, total {{span}}. Waktu itu tidak dihitung dalam SLA."
     },
     "empty": {

@@ -112,9 +112,9 @@ var ticketListColumns = []pdfColumn{
 	{label: labelListFirstResponse, width: 48},
 	{label: labelListFirstResponseMinutes, width: 43, numeric: true},
 	{label: labelListFirstResponseDiff, width: 43, numeric: true},
-	{label: labelListClosed, width: 48},
-	{label: labelListCloseMinutes, width: 43, numeric: true},
-	{label: labelListCloseDiff, width: 43, numeric: true},
+	{label: labelListCompleted, width: 48},
+	{label: labelListCompletedMinutes, width: 46, numeric: true},
+	{label: labelListCompletedDiff, width: 46, numeric: true},
 	{label: labelListDuration, width: 43},
 }
 
@@ -126,7 +126,7 @@ var evaluationColumns = []pdfColumn{
 }
 
 // states lists the summary's states in order.
-var states = []report.State{report.StateDone, report.StateInProgress, report.StateOnHold}
+var states = []report.State{report.StateDone, report.StateClosed, report.StateInProgress, report.StateOnHold}
 
 // pdfCell is one cell's text and look.
 type pdfCell struct {
@@ -194,7 +194,7 @@ func renderPDF(d exportData, project db.ListReportProjectsRow, priorities map[sl
 	}
 	w.totals(report.OverviewOf(tickets), priorities)
 	w.notes([]string{
-		c.text(labelMinutesNote, nil), c.text(labelClosedNote, nil), c.text(labelStateNote, nil), c.text(labelEvaluationNote, nil),
+		c.text(labelMinutesNote, nil), c.text(labelCompletedNote, nil), c.text(labelStateNote, nil), c.text(labelEvaluationNote, nil),
 		c.waiting(tickets), c.held(report.Summarize(tickets)),
 	})
 
@@ -259,7 +259,7 @@ func (w *pdfWriter) ticketCells(row db.ListReportTicketsRow, t report.Ticket, d 
 		return plain(localTime(v, d.Location))
 	}
 	answered, answerLeft := w.clockCells(row.FirstResponseMetAt, row.FirstResponseElapsedMs, row.FirstResponseBudgetMs)
-	closed, closeLeft := w.clockCells(row.ResolutionMetAt, row.ResolutionElapsedMs, row.ResolutionBudgetMs)
+	completed, completedLeft := w.clockCells(row.ResolutionMetAt, row.ResolutionElapsedMs, row.ResolutionBudgetMs)
 	duration := missing
 	if row.ResolvedAt != nil {
 		duration = plain(c.calendarSpan(row.ResolvedAt.Sub(row.CreatedAt)))
@@ -277,7 +277,7 @@ func (w *pdfWriter) ticketCells(row db.ListReportTicketsRow, t report.Ticket, d 
 		at(row.FirstResponseAt),
 		answered, answerLeft,
 		at(row.ResolvedAt),
-		closed, closeLeft,
+		completed, completedLeft,
 		duration,
 	}
 }

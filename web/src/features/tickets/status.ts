@@ -12,7 +12,7 @@ export const TICKET_STATUSES: readonly TicketStatus[] = [
   'closed',
 ]
 
-/** Work is finished in these; everything else is open. */
+/** Finished: done by the team, or closed by the client. Everything else is open. */
 export const DONE_STATUSES: readonly TicketStatus[] = ['resolved', 'closed']
 export const OPEN_STATUSES: readonly TicketStatus[] = TICKET_STATUSES.filter((s) => !DONE_STATUSES.includes(s))
 

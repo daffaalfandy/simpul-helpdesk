@@ -8,6 +8,7 @@ All notable changes to SimDesk are listed here. The format follows [Keep a Chang
 
 ### Added
 
+- Clients can close a ticket in the portal at any step, with a confirmation first. A closed ticket is final: nobody can reopen, change or reply to it. The support team and the client's other people on the ticket are notified.
 - Bahasa Indonesia, next to English, for the app, emails and exports. Each person picks a language in the account menu or on the sign-in page. Settings › General sets the default for everyone else, invitations and emails to a client's contact person; it starts as Bahasa Indonesia.
 - A fifth priority level. Priorities now run from P0 (most urgent) to P4: the old P1 is P0, P2 is P1, P3 is P2 and P4 is P3. The new P4 is for cosmetic issues, with 1 working day to respond and 10 to fix by default. AI clients using the MCP server set priorities with the new codes.
 - Anyone on a ticket, client or support team, can put its SLA on hold and resume it. A hold stops the first response and resolution clocks until someone resumes them or the ticket is resolved. Staff give a reason, which the client sees. The other side is notified.
@@ -15,13 +16,20 @@ All notable changes to SimDesk are listed here. The format follows [Keep a Chang
 - Whoever creates a ticket picks the hours its SLA counts: working hours or 24 hours. The project's usual clock is preselected, and the choice can't be changed after the ticket is created. On 24 hours, a target of 2 working days becomes 2 full days.
 - Clients see an activity log on their tickets in the portal, without the team's internal work.
 - The SLA report shows how many tickets were on hold and for how long, on the page and in the Excel file.
+- The SLA report counts tickets the team finished (Done) apart from tickets the client ended (Closed), on the page, in the Excel file and in the PDFs.
 
 ### Changed
 
+- The status says who finished a ticket. Done, called Resolved before, means the support team finished it, also when the client approved the test. Closed means the client ended it; agents can't set it.
+- A finished ticket no longer closes by itself after 3 working days. It stays Done and takes replies, and an agent can reopen it at any time. The client can still reopen it for 3 working days.
 - The SLA report covers any range of days instead of whole months, on the page, in the Excel file and in the PDFs.
-- A project's SLA report PDF lists every ticket with its first response and closing times, the minutes used and how far each was from its target. A summary and an SLA evaluation per priority follow. It replaces the figures and the table per priority at the top; the report page keeps those.
+- A project's SLA report PDF lists every ticket with its first response and completion times, the minutes used and how far each was from its target. A summary and an SLA evaluation per priority follow. It replaces the figures and the table per priority at the top; the report page keeps those.
 - Priority names and descriptions can be left empty to use the built-in text, which everyone reads in their own language.
 - The activity log shows every action on a ticket. Followers added or removed and Definition of Done items ticked or cleared were recorded but not shown; they now show on existing tickets too.
+
+### Fixed
+
+- Reopening a ticket in the portal now shows its confirmation message.
 
 ## [1.1.0] - 2026-12-28
 

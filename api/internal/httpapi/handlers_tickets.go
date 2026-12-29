@@ -264,7 +264,7 @@ func apiTicket(t tickets.Ticket) gen.Ticket {
 		Description: t.Description, RequesterJobTitle: t.RequesterJobTitle, Project: apiRef(t.Project),
 		CatalogItem: apiRefPtr(t.CatalogItem), CreatedBy: apiRef(t.CreatedBy), LoggedByStaff: t.LoggedByStaff,
 		Attachments: apiAttachments(t.Attachments), SlaTargets: apiProjectTargets(t.SLATargets),
-		FirstResponseAt: t.FirstResponseAt, ClosedAt: t.ClosedAt,
+		FirstResponseAt: t.FirstResponseAt, ClosedAt: t.ClosedAt, CanClose: t.CanClose,
 		Sla: gen.TicketSla{
 			Priority: gen.Priority(t.SLA.Priority), FirstResponse: apiDuration(t.SLA.FirstResponse),
 			Resolution: apiDuration(t.SLA.Resolution), Calendar: gen.SlaCalendar(t.SLA.Calendar),

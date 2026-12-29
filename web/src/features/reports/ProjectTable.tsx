@@ -27,6 +27,7 @@ export function ProjectTable({ projects, target, downloading, onDownload }: Proj
           <Th>{t('reports.table.project')}</Th>
           <Th>{t('reports.table.tickets')}</Th>
           <Th>{t('reports.table.split')}</Th>
+          <Th>{t('reports.table.endings')}</Th>
           <Th>{t('reports.table.avgFirstResponse')}</Th>
           <Th className="w-[30%]">{t('reports.table.within')}</Th>
           <Th>{t('reports.table.breaches')}</Th>
@@ -59,6 +60,7 @@ export function ProjectTable({ projects, target, downloading, onDownload }: Proj
               <Td className="text-ink-2 tabular-nums">
                 {t('reports.table.splitValue', { incidents: f.incidents, requests: f.requests })}
               </Td>
+              <Td className="text-ink-2 tabular-nums">{t('reports.table.endingsValue', { done: f.done, closed: f.closed })}</Td>
               <Td className={f.avgFirstResponseMs == null ? 'text-muted' : 'tabular-nums'}>
                 {f.avgFirstResponseMs == null ? t('common.none') : reportSpan(t, f.avgFirstResponseMs)}
               </Td>

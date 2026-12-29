@@ -146,6 +146,7 @@ export function ticket(over: Partial<Ticket> & Pick<Ticket, 'id' | 'key' | 'subj
     dod: null,
     uat: null,
     reopen: null,
+    canClose: false,
     ...over,
   }
 }
@@ -332,7 +333,7 @@ const REOPEN_WINDOW_MS = 3 * 24 * HOUR_MS
 
 /**
  * A ticket as the signed-in user gets it: client staff never see the Definition of Done, and
- * only they answer tests and reopen.
+ * only they answer tests, reopen and close.
  */
 function asViewer(t: Ticket): Ticket {
   const requester = isRequester()
@@ -341,18 +342,20 @@ function asViewer(t: Ticket): Ticket {
     dod: requester ? null : t.dod,
     uat: t.uat ? { ...t.uat, canAnswer: requester } : null,
     reopen: t.reopen ? { ...t.reopen, canReopen: requester && t.reopen.canReopen } : null,
+    canClose: requester && t.status !== 'closed',
   }
 }
 
 /** Marks a progress step and moves "current" along, roughly as ticket.Progress does. */
 function progressAfter(t: Ticket, status: TicketStatus): Ticket['progress'] {
   const now = new Date().toISOString()
-  const reached = status === 'resolved' ? 'resolved' : 'in_progress'
+  const finished = status === 'resolved' || status === 'closed'
+  const reached = finished ? 'resolved' : 'in_progress'
   const order = t.progress.map((p) => p.step)
   const at = order.indexOf(reached)
   return t.progress.map((p, i) => {
     if (i < at) return { ...p, state: p.state === 'upcoming' && p.step === 'ready_for_test' ? 'skipped' : 'done', at: p.at ?? now }
-    if (i === at) return { ...p, state: status === 'resolved' ? 'done' : 'current', at: now }
+    if (i === at) return { ...p, state: finished ? 'done' : 'current', at: now }
     return { ...p, state: 'upcoming', at: null }
   })
 }
@@ -555,6 +558,23 @@ export const ticketsHandlers = [
     t.status = t.assignee ? 'in_progress' : 'new'
     t.resolvedAt = null
     t.reopen = null
+    t.progress = progressAfter(t, t.status)
+    return HttpResponse.json(asViewer(t))
+  }),
+  http.post(`${API}/tickets/:key/close`, async ({ request, params }) => {
+    await record(request)
+    const t = find(params.key)
+    if (!t || !visible(t)) return problem(404, 'not_found')
+    if (!isRequester()) return problem(403, 'forbidden')
+    if (t.status === 'closed') return problem(409, 'ticket_closed')
+    const now = new Date().toISOString()
+    logged(t.key, { action: 'status_changed', from: t.status, to: 'closed', cause: 'closed_by_client' })
+    t.status = 'closed'
+    t.resolvedAt = t.resolvedAt ?? now
+    t.closedAt = now
+    t.uat = null
+    t.reopen = null
+    t.allowedStatuses = []
     t.progress = progressAfter(t, t.status)
     return HttpResponse.json(asViewer(t))
   }),

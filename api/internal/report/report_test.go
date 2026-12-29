@@ -3,6 +3,7 @@ package report
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"testing"
 	"time"
@@ -132,6 +133,12 @@ func TestSummarize(t *testing.T) {
 	bothLate := portal(minutes(50))
 	bothLate.FirstResponseBreached, bothLate.ResolutionBreached = true, true
 
+	inState := func(s State) Ticket {
+		t := portal(nil)
+		t.State = s
+		return t
+	}
+
 	tests := []struct {
 		name string
 		rows []Ticket
@@ -164,6 +171,11 @@ func TestSummarize(t *testing.T) {
 			name: "holds add up, and change nothing else",
 			rows: []Ticket{held(240), held(80), held(0), portal(nil)},
 			want: Figures{Tickets: 4, Incidents: 4, WithinPercent: pct(100), HeldTickets: 3, HeldTime: 320 * time.Minute},
+		},
+		{
+			name: "finished by the team and ended by the client are counted apart, open ones in neither",
+			rows: []Ticket{inState(StateDone), inState(StateDone), inState(StateClosed), inState(StateInProgress), inState(StateOnHold)},
+			want: Figures{Tickets: 5, Incidents: 5, Done: 2, Closed: 1, WithinPercent: pct(100)},
 		},
 	}
 	for _, tt := range tests {
@@ -281,8 +293,11 @@ func TestBuild(t *testing.T) {
 func TestStateOf(t *testing.T) {
 	for _, s := range ticket.Statuses {
 		want := StateInProgress
-		if s == ticket.StatusResolved || s == ticket.StatusClosed {
+		switch s {
+		case ticket.StatusResolved:
 			want = StateDone
+		case ticket.StatusClosed:
+			want = StateClosed
 		}
 		if got := StateOf(s, false); got != want {
 			t.Errorf("StateOf(%s) = %s, want %s", s, got, want)
@@ -305,20 +320,20 @@ func TestOverviewOf(t *testing.T) {
 		return out
 	}
 	tests := []struct {
-		name                   string
-		rows                   []Ticket
-		total                  Evaluation
-		rowsWant               []string
-		done, progress, onHold int
+		name     string
+		rows     []Ticket
+		total    Evaluation
+		rowsWant []string
+		states   map[State]int
 	}{
 		{name: "no tickets: every priority, all zero", rowsWant: []string{"P0 0/0/0", "P1 0/0/0", "P2 0/0/0", "P3 0/0/0", "P4 0/0/0"}},
 		{
 			name: "P0 first whatever the row order",
 			rows: slices.Concat(at(sla.P4, StateOnHold, 1, 0), at(sla.P0, StateDone, 2, 1), at(sla.P2, StateInProgress, 3, 0),
-				at(sla.P2, StateDone, 2, 2)),
-			total:    Evaluation{Tickets: 8, Within: 5, Breached: 3},
-			rowsWant: []string{"P0 2/1/1", "P1 0/0/0", "P2 5/3/2", "P3 0/0/0", "P4 1/1/0"},
-			done:     4, progress: 3, onHold: 1,
+				at(sla.P2, StateDone, 2, 2), at(sla.P1, StateClosed, 2, 1)),
+			total:    Evaluation{Tickets: 10, Within: 6, Breached: 4},
+			rowsWant: []string{"P0 2/1/1", "P1 2/1/1", "P2 5/3/2", "P3 0/0/0", "P4 1/1/0"},
+			states:   map[State]int{StateDone: 4, StateClosed: 2, StateInProgress: 3, StateOnHold: 1},
 		},
 	}
 	for _, tt := range tests {
@@ -334,10 +349,14 @@ func TestOverviewOf(t *testing.T) {
 			if !slices.Equal(got, tt.rowsWant) {
 				t.Errorf("rows = %v, want %v", got, tt.rowsWant)
 			}
-			if o.States[StateDone] != tt.done || o.States[StateInProgress] != tt.progress || o.States[StateOnHold] != tt.onHold {
-				t.Errorf("states = %v", o.States)
+			if !maps.Equal(o.States, tt.states) {
+				t.Errorf("states = %v, want %v", o.States, tt.states)
 			}
-			if sum := o.States[StateDone] + o.States[StateInProgress] + o.States[StateOnHold]; sum != o.Total.Tickets {
+			sum := 0
+			for _, n := range o.States {
+				sum += n
+			}
+			if sum != o.Total.Tickets {
 				t.Errorf("states add up to %d of %d tickets", sum, o.Total.Tickets)
 			}
 		})
@@ -425,6 +444,7 @@ func TestHoursMinutes(t *testing.T) {
 
 func sameFigures(a, b Figures) bool {
 	return a.Tickets == b.Tickets && a.Incidents == b.Incidents && a.Requests == b.Requests &&
+		a.Done == b.Done && a.Closed == b.Closed &&
 		a.Breaches == b.Breaches && deref(a.WithinPercent) == deref(b.WithinPercent) &&
 		(a.WithinPercent == nil) == (b.WithinPercent == nil) &&
 		(a.AvgFirstResponse == nil) == (b.AvgFirstResponse == nil) &&
@@ -440,8 +460,8 @@ func deref[T any](p *T) any {
 }
 
 func show(f Figures) string {
-	return fmt.Sprintf("{tickets %d, incidents %d, requests %d, breaches %d, within %v, avg %v, held %d for %s}",
-		f.Tickets, f.Incidents, f.Requests, f.Breaches, deref(f.WithinPercent), deref(f.AvgFirstResponse), f.HeldTickets, f.HeldTime)
+	return fmt.Sprintf("{tickets %d, incidents %d, requests %d, done %d, closed %d, breaches %d, within %v, avg %v, held %d for %s}",
+		f.Tickets, f.Incidents, f.Requests, f.Done, f.Closed, f.Breaches, deref(f.WithinPercent), deref(f.AvgFirstResponse), f.HeldTickets, f.HeldTime)
 }
 
 func TestClockOutcome(t *testing.T) {

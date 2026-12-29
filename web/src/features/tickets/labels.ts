@@ -72,8 +72,8 @@ export function activityText(
           return t('ticket.activity.statusByUatAutoApproved', values)
         case 'reopened':
           return t('ticket.activity.statusByReopen', values)
-        case 'auto_closed':
-          return t('ticket.activity.statusByAutoClose', values)
+        case 'closed_by_client':
+          return t('ticket.activity.statusByClientClose', values)
         case 'dod_skipped':
           return t('ticket.activity.statusByDoDSkipped', { actor, reason: entry.reason ?? '' })
         case 'code_activity':

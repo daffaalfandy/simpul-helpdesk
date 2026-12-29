@@ -18,8 +18,8 @@ var (
 	ErrNotReopenable   = errors.New("the ticket can no longer be reopened")
 )
 
-// manualMoves are an agent's hand moves (HANDOFF §6). Closed is system-only; the client's
-// answers and reopen have their own checks below. CheckManualMove adds the assignee rules for
+// manualMoves are an agent's hand moves (HANDOFF §6). Only the client closes a ticket; closing,
+// the client's answers and reopen have their own checks below. CheckManualMove adds the assignee rules for
 // new and assigned.
 var manualMoves = map[Status][]Status{
 	StatusNew:             {StatusInProgress, StatusWaitingOnClient, StatusResolved},
@@ -85,11 +85,11 @@ func StatusAfterRequesterReply(cur Status, hasAssignee bool) (Status, bool) {
 // MarksResolved reports whether a ticket in status s counts as resolved.
 func MarksResolved(s Status) bool { return slices.Contains(DoneStatuses, s) }
 
-// ReopenWorkingDays is how long the client can reopen a resolved ticket; then it closes.
+// ReopenWorkingDays is how long the client can reopen a resolved ticket.
 const ReopenWorkingDays = 3
 
 // ReopenUntil is the end of the reopen window for a ticket resolved at resolvedAt. The ticket
-// can be reopened up to and including that instant and closes after it.
+// can be reopened up to and including that instant; after it only an agent can.
 func ReopenUntil(resolvedAt time.Time, s sla.Schedules) time.Time {
 	return s.AddWorkingDays(resolvedAt, ReopenWorkingDays)
 }
@@ -127,8 +127,12 @@ func CheckReopen(s Status, until, now time.Time) error {
 	return nil
 }
 
+// CanClientClose reports whether the client can end a ticket in status s: at any step, once (owner,
+// 29 Dec).
+func CanClientClose(s Status) bool { return s.Valid() && !s.Locked() }
+
 // StatusAfterUATAnswer is where the client's answer takes the ticket: approval resolves it
-// (HANDOFF §6), a rejection hands it back to its assignee, or to the New queue without one.
+// like any finished work (HANDOFF §6), a rejection hands it back to its assignee, or to the New queue without one.
 func StatusAfterUATAnswer(a UATAnswer, hasAssignee bool) Status {
 	if a == UATApprove {
 		return StatusResolved

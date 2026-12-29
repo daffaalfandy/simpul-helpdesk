@@ -17,8 +17,7 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/ticket"
 )
 
-// Lifecycle scan: the client's deadlines (HANDOFF §6). A test nobody answered is approved, and a
-// resolved ticket nobody reopened closes.
+// Lifecycle scan: the client's test deadline (HANDOFF §6). A test nobody answered is approved.
 const (
 	// ActorNameLifecycle names the scan in audit entries.
 	ActorNameLifecycle = "lifecycle"
@@ -31,10 +30,7 @@ const (
 	lifecycleMaxBatches = 50
 )
 
-// lifecycleStatuses are the statuses with a client deadline.
-var lifecycleStatuses = []ticket.Status{ticket.StatusInUAT, ticket.StatusResolved}
-
-// LifecycleScanArgs approves overdue tests and closes tickets whose reopen window ended.
+// LifecycleScanArgs approves overdue tests.
 type LifecycleScanArgs struct{}
 
 func (LifecycleScanArgs) Kind() string { return JobKindLifecycleScan }
@@ -51,7 +47,7 @@ func LifecycleScanJob() *river.PeriodicJob {
 		&river.PeriodicJobOpts{ID: JobKindLifecycleScan, RunOnStart: true})
 }
 
-// LifecycleScanner moves tickets past a client deadline, each in its own transaction with its
+// LifecycleScanner approves tests past their deadline, each in its own transaction with its
 // audit entries, SLA replay and notifications, like a change by hand. It reads the candidates
 // without locks and locks only those that are due, re-checking there. Each ticket runs on its
 // client's working hours. One run reads at most lifecycleMaxBatches pages per organization; the next
@@ -90,7 +86,7 @@ func (w *LifecycleScanner) Work(ctx context.Context, _ *river.Job[LifecycleScanA
 	return nil
 }
 
-// scan moves one organization's overdue tickets, from where its last run stopped.
+// scan approves one organization's overdue tests, from where its last run stopped.
 func (w *LifecycleScanner) scan(ctx context.Context, orgID uuid.UUID, now time.Time) error {
 	schedules, err := w.svc.sla.Schedules(ctx, orgID)
 	if err != nil {
@@ -99,14 +95,14 @@ func (w *LifecycleScanner) scan(ctx context.Context, orgID uuid.UUID, now time.T
 	after := w.next[orgID]
 	for range lifecycleMaxBatches {
 		rows, err := w.svc.store.Q().ListLifecycleCandidates(ctx, db.ListLifecycleCandidatesParams{
-			OrganizationID: orgID, Statuses: statusStrings(lifecycleStatuses), ChangedBefore: now.Add(-schedules.ShortestWorkingDay()),
+			OrganizationID: orgID, Status: string(ticket.StatusInUAT), ChangedBefore: now.Add(-schedules.ShortestWorkingDay()),
 			After: after, RowLimit: lifecycleBatchSize,
 		})
 		if err != nil {
 			return err
 		}
 		for _, r := range rows {
-			due, err := deadlinePassed(ticket.Status(r.Status), r.ResolvedAt, r.StatusChangedAt, r.DodConfig, r.DodOverride, schedules.For(r.ClientID), now)
+			due, err := deadlinePassed(r.StatusChangedAt, r.DodConfig, r.DodOverride, schedules.For(r.ClientID), now)
 			if err == nil && due {
 				err = w.svc.passDeadline(ctx, schedules.For(r.ClientID), r.ID, now)
 			}
@@ -126,26 +122,19 @@ func (w *LifecycleScanner) scan(ctx context.Context, orgID uuid.UUID, now time.T
 	return nil
 }
 
-// deadlinePassed reports whether a ticket is past its client deadline: In UAT past its
-// auto-approve time, or resolved past its reopen window. Both are strictly after the instant.
-func deadlinePassed(status ticket.Status, resolvedAt *time.Time, statusChangedAt time.Time, projectDoD, override []byte,
-	schedules sla.Schedules, now time.Time) (bool, error) {
-	switch status {
-	case ticket.StatusInUAT:
-		eff, _, err := dod.ParseEffective(projectDoD, override)
-		if err != nil {
-			return false, err
-		}
-		at, ok := dod.AutoApproveAt(eff, statusChangedAt, schedules)
-		return ok && now.After(at), nil
-	case ticket.StatusResolved:
-		return resolvedAt != nil && now.After(ticket.ReopenUntil(*resolvedAt, schedules)), nil
+// deadlinePassed reports whether a ticket In UAT since enteredAt is past its auto-approve time,
+// strictly after the instant.
+func deadlinePassed(enteredAt time.Time, projectDoD, override []byte, schedules sla.Schedules, now time.Time) (bool, error) {
+	eff, _, err := dod.ParseEffective(projectDoD, override)
+	if err != nil {
+		return false, err
 	}
-	return false, nil
+	at, ok := dod.AutoApproveAt(eff, enteredAt, schedules)
+	return ok && now.After(at), nil
 }
 
-// passDeadline re-checks one ticket under its lock and moves it if a client deadline has
-// passed: an overdue test is approved, an ended reopen window closes the ticket.
+// passDeadline re-checks one ticket under its lock and approves its test if the deadline has
+// passed. The ticket is then resolved, like after the client's own approval.
 func (s *Service) passDeadline(ctx context.Context, schedules sla.Schedules, id uuid.UUID, now time.Time) error {
 	return s.store.Tx(ctx, func(tx store.Tx) error {
 		row, err := tx.Q.GetTicketForLifecycle(ctx, id)
@@ -153,24 +142,25 @@ func (s *Service) passDeadline(ctx context.Context, schedules sla.Schedules, id 
 			return err
 		}
 		from := ticket.Status(row.Status)
-		due, err := deadlinePassed(from, row.ResolvedAt, row.StatusChangedAt, row.DodConfig, row.DodOverride, schedules, now)
+		if from != ticket.StatusInUAT {
+			return nil // the ticket moved on since it was listed
+		}
+		due, err := deadlinePassed(row.StatusChangedAt, row.DodConfig, row.DodOverride, schedules, now)
 		if err != nil || !due {
-			return err // the ticket moved on since it was listed, or its deadline moved
+			return err // it went back In UAT, or its deadline moved
+		}
+		eff, _, err := dod.ParseEffective(row.DodConfig, row.DodOverride)
+		if err != nil {
+			return err
 		}
 		cs := newChangeSet(row.ID)
 		actor := audit.SystemActor(ActorNameLifecycle).In(row.OrganizationID)
-		move := statusMove{from: from, to: ticket.StatusClosed, cause: ticket.CauseAutoClosed}
-		if from == ticket.StatusInUAT {
-			eff, _, err := dod.ParseEffective(row.DodConfig, row.DodOverride)
-			if err != nil {
-				return err
-			}
-			if err := tickClientItems(ctx, tx.Q, cs, actor, eff, nil); err != nil {
-				return err
-			}
-			move = statusMove{from: from, to: ticket.StatusResolved, cause: ticket.CauseUATAutoApproved}
+		if err := tickClientItems(ctx, tx.Q, cs, actor, eff, nil); err != nil {
+			return err
 		}
-		if err := s.writeStatus(ctx, tx, cs, actor, move); err != nil {
+		if err := s.writeStatus(ctx, tx, cs, actor, statusMove{
+			from: from, to: ticket.StatusResolved, cause: ticket.CauseUATAutoApproved,
+		}); err != nil {
 			return err
 		}
 		return s.commit(ctx, tx, cs)

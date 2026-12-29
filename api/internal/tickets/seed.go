@@ -51,8 +51,7 @@ type SeedCode struct {
 
 // SeedStep is a change after creation: an assignee change, a status change, or both. A move
 // with CauseUATApproved is the client approving the test, which meets the client items of the
-// project's Definition of Done. A move with CauseAutoClosed is written by the lifecycle scan
-// (Actor is then ignored).
+// project's Definition of Done.
 type SeedStep struct {
 	At       time.Time
 	Actor    Ref
@@ -75,7 +74,7 @@ type seedEntry struct {
 	action string
 	data   map[string]any
 	git    bool   // code activity: a git actor, the member when ID is set
-	system string // a system actor's name (the lifecycle scan, a commit reaching the branch)
+	system string // a system actor's name (a commit reaching the branch)
 }
 
 // InsertSeed writes the ticket, its messages and its audit history. It reports false and
@@ -312,11 +311,7 @@ func statusEntry(at time.Time, actor Ref, from, to ticket.Status, cause ticket.C
 	if cause != "" {
 		data[dataCause] = cause
 	}
-	e := seedEntry{at: at, actor: actor, action: ActionStatusChanged, data: data}
-	if cause == ticket.CauseAutoClosed {
-		e.system = ActorNameLifecycle
-	}
-	return e
+	return seedEntry{at: at, actor: actor, action: ActionStatusChanged, data: data}
 }
 
 func refDataPtr(r *Ref) any {

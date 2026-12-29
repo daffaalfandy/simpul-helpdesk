@@ -124,8 +124,10 @@ type Ticket struct {
 	DoD *TicketDoD
 	// UAT is set while the ticket waits In UAT for the client's test.
 	UAT *TicketUAT
-	// Reopen is set while the ticket is resolved.
+	// Reopen is set while the ticket is resolved, also after the window has ended.
 	Reopen *TicketReopen
+	// CanClose says the viewer may end the ticket now; only the client's people ever may.
+	CanClose bool
 }
 
 // Message is one entry of a ticket's conversation.

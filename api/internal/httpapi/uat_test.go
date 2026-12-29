@@ -24,7 +24,6 @@ const (
 	rejectMessage    = "The date is still one day behind on letters created after 16:00."
 	internalPlan     = "Rollback plan if the client says no."
 	sqlAgeResolved   = `UPDATE tickets SET resolved_at = resolved_at - interval '30 days' WHERE key = $1`
-	sqlCloseTicket   = `UPDATE tickets SET status = 'closed', closed_at = now() WHERE key = $1`
 	sqlStatusData    = `SELECT data::text FROM audit_log WHERE action = $1 AND target_id = $2 ORDER BY at DESC, id DESC LIMIT 1`
 )
 
@@ -38,6 +37,10 @@ func (s session) answer(key string, a gen.UatAnswer, message string) *httptest.R
 
 func (s session) reopen(key string) *httptest.ResponseRecorder {
 	return s.do(http.MethodPost, "/tickets/"+key+"/reopen", nil)
+}
+
+func (s session) close(key string) *httptest.ResponseRecorder {
+	return s.do(http.MethodPost, "/tickets/"+key+"/close", nil)
 }
 
 func (s session) uatRequests(t *testing.T) []gen.UatRequest {
@@ -128,14 +131,14 @@ func TestReopen(t *testing.T) {
 	}
 	expectProblem(t, te.requester.reopen(tk.Key), http.StatusConflict, apperr.CodeReopenNotAllowed)
 
-	// After the window it stays resolved; once closed it takes no changes.
+	// After the window it stays resolved; once the client closes it, it takes no changes.
 	decode[gen.Ticket](t, te.agent.setStatus(tk.Key, gen.TicketStatusResolved, ""), http.StatusOK)
 	te.exec(t, sqlAgeResolved, tk.Key)
 	if r := te.requester.ticket(t, tk.Key).Reopen; r == nil || r.CanReopen {
 		t.Fatalf("reopen after the window = %+v", r)
 	}
 	expectProblem(t, te.requester.reopen(tk.Key), http.StatusConflict, apperr.CodeReopenNotAllowed)
-	te.exec(t, sqlCloseTicket, tk.Key)
+	decode[gen.Ticket](t, te.requester.close(tk.Key), http.StatusOK)
 	expectProblem(t, te.requester.reopen(tk.Key), http.StatusConflict, apperr.CodeTicketClosed)
 }
 

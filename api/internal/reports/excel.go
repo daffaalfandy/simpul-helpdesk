@@ -71,6 +71,8 @@ var summaryColumns = []column{
 	{label: labelColTickets, width: 10},
 	{label: labelColIncidents, width: 11},
 	{label: labelColRequests, width: 11},
+	{label: labelColDone, width: 10},
+	{label: labelColClosed, width: 10},
 	{label: labelColAvgFirstMinutes, width: 24},
 	{label: labelColWithin, width: 13, format: cellPercent},
 	{label: labelColBreaches, width: 11},
@@ -83,6 +85,8 @@ var kpiColumns = []column{
 	{label: labelKPITickets},
 	{label: labelColIncidents},
 	{label: labelColRequests},
+	{label: labelColDone},
+	{label: labelColClosed},
 	{label: labelKPIWithin, format: cellPercent},
 	{label: labelKPIBreaches},
 	{label: labelKPIBelowTarget},
@@ -105,7 +109,7 @@ func ticketColumns(zone string) []column {
 		{label: labelColReportedAt, arg: zone, width: 24, format: cellDateTime},
 		{label: labelColFirstResponseAt, arg: zone, width: 28, format: cellDateTime},
 		{label: labelColTimeToFirst, width: 26},
-		{label: labelColResolvedAt, arg: zone, width: 24, format: cellDateTime},
+		{label: labelColCompletedAt, arg: zone, width: 24, format: cellDateTime},
 		{label: labelColFirstResponseSLA, width: 18},
 		{label: labelColResolutionSLA, width: 16},
 		{label: labelColWithin, width: 11},
@@ -142,7 +146,7 @@ func buildExcel(d exportData) (Export, error) {
 
 	summary.header(c, rowKPILabels, kpiColumns)
 	t := rep.Totals
-	summary.row(rowKPIValues, t.Tickets, t.Incidents, t.Requests, excelPercent(c, t.WithinPercent), t.Breaches,
+	summary.row(rowKPIValues, t.Tickets, t.Incidents, t.Requests, t.Done, t.Closed, excelPercent(c, t.WithinPercent), t.Breaches,
 		rep.ProjectsBelowTarget, excelMinutes(t.AvgFirstResponse), t.HeldTickets, excelMinutes(&t.HeldTime))
 	summary.formats(kpiColumns, rowKPIValues, rowKPIValues)
 
@@ -154,7 +158,7 @@ func buildExcel(d exportData) (Export, error) {
 		if no := contracts[g.ID]; no != nil {
 			contract = *no
 		}
-		summary.row(r, g.Client.Name, g.Name, contract, g.Tickets, g.Incidents, g.Requests, excelMinutes(g.AvgFirstResponse),
+		summary.row(r, g.Client.Name, g.Name, contract, g.Tickets, g.Incidents, g.Requests, g.Done, g.Closed, excelMinutes(g.AvgFirstResponse),
 			excelPercent(c, g.WithinPercent), g.Breaches, g.HeldTickets, excelMinutes(&g.HeldTime), c.yesNo(g.BelowTarget()))
 		if g.BelowTarget() {
 			summary.style(r, len(summaryColumns), len(summaryColumns), styles.alert)
@@ -171,6 +175,7 @@ func buildExcel(d exportData) (Export, error) {
 		}
 	}
 	summary.row(r, c.text(labelFirstResponseNote, nil))
+	summary.row(r+1, c.text(labelEndingNote, nil))
 	summary.widths(summaryColumns)
 
 	list := &sheet{f: f, name: c.text(labelSheetTickets, nil), styles: styles}

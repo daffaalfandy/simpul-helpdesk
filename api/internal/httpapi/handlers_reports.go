@@ -89,7 +89,7 @@ func reportDays(from *gen.ReportFrom, to *gen.ReportTo) reports.Days {
 
 func apiSlaFigures(f report.Figures) gen.SlaFigures {
 	out := gen.SlaFigures{
-		Tickets: f.Tickets, Incidents: f.Incidents, Requests: f.Requests, Breaches: f.Breaches,
+		Tickets: f.Tickets, Incidents: f.Incidents, Requests: f.Requests, Done: f.Done, Closed: f.Closed, Breaches: f.Breaches,
 		WithinSlaPercent: f.WithinPercent, HeldTickets: f.HeldTickets, HeldMs: f.HeldTime.Milliseconds(),
 	}
 	if f.AvgFirstResponse != nil {

@@ -32,6 +32,7 @@ const ROLE_CARDS = [
       'settings.members.roles.requester.can.report',
       'settings.members.roles.requester.can.reply',
       'settings.members.roles.requester.can.reopen',
+      'settings.members.roles.requester.can.close',
     ],
   },
   {

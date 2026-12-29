@@ -19,9 +19,8 @@ const (
 // Columns lists the board's columns from left to right.
 var Columns = []Column{ColumnNew, ColumnInProgress, ColumnWaitingOnClient, ColumnInUAT, ColumnResolved}
 
-// columnStatuses: New holds the work nobody has started yet, owned or not. Resolved holds
-// closed tickets too: a resolved ticket closes by itself after the reopen window, and the column
-// covers a date range, not a day. The first status is the one a drop sets.
+// columnStatuses: New holds the work nobody has started yet, owned or not. Resolved holds every
+// finished ticket, the ones the client closed too. The first status is the one a drop sets.
 var columnStatuses = map[Column][]Status{
 	ColumnNew:             {StatusNew, StatusAssigned},
 	ColumnInProgress:      {StatusInProgress},

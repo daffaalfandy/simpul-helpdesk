@@ -202,8 +202,7 @@ type statusMove struct {
 }
 
 // writeStatus stores a status change and its audit entry, ends an SLA hold when the ticket is
-// resolved, and forgets the Definition of Done
-// items the move clears (dod.Cleared): the client's answer when a done ticket opens again, the
+// resolved or closed, and forgets the Definition of Done items the move clears (dod.Cleared): the client's answer when a done ticket opens again, the
 // code items when the ticket goes back to work.
 func (s *Service) writeStatus(ctx context.Context, tx store.Tx, cs *changeSet, actor audit.Actor, m statusMove) error {
 	if ticket.MarksResolved(m.to) {

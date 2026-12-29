@@ -70,6 +70,7 @@ export function noticeText(t: TFunction, n: Notification, audience: Audience, ti
   // Under Status changes for whoever it reaches, or a colleague's change.
   if (n.kind === 'on_hold') return t('notifications.text.slaOnHold', { actor })
   if (n.kind === 'resumed') return t('notifications.text.slaResumed', { actor })
+  if (n.kind === 'closed') return t('notifications.text.closed', { actor, from, to })
   switch (n.event) {
     case 'comment':
     case 'internal_note':

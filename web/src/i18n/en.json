@@ -160,7 +160,7 @@
       "createdAssigned": "{{key}} created and assigned to you. The requester gets an email copy.",
       "openTicket": "Open {{key}}",
       "columnNote": {
-        "in_uat": "Client is testing. Resolves when they approve.",
+        "in_uat": "Client is testing. Done when they approve.",
         "resolved": "Reported {{range}}"
       },
       "uatChip": "Client testing · day {{day}} of {{days}}",
@@ -215,7 +215,7 @@
       "in_progress": "In progress",
       "waiting_on_client": "Waiting on client",
       "in_uat": "In UAT",
-      "resolved": "Resolved"
+      "resolved": "Done"
     },
     "columnCount_one": "{{count}} ticket",
     "columnCount_other": "{{count}} tickets",
@@ -230,11 +230,11 @@
     },
     "stats": {
       "openTickets": "Open tickets",
-      "resolvedThisWeek": "Resolved this week",
+      "resolvedThisWeek": "Completed this week",
       "avgFirstResponse": "Avg first response",
       "withinSla": "Within SLA (this month)",
       "noFirstReplies": "No first replies yet",
-      "noResolved": "No resolved tickets yet",
+      "noResolved": "No completed tickets yet",
       "percent": "{{value}}%"
     },
     "hint": "Drag a card to another column to change its status. Every move is saved to the ticket's activity log.",
@@ -246,16 +246,16 @@
       "in_progress": "In progress",
       "waiting_on_client": "Waiting on client",
       "in_uat": "In UAT",
-      "resolved": "Resolved"
+      "resolved": "Done"
     },
     "movedPaused": "{{key}} moved to {{column}} · SLA clock paused.",
     "movedUat": "{{key}} moved to In UAT · client asked to test",
-    "movedSkipped": "{{key}} moved to Resolved · reason saved to the audit log",
+    "movedSkipped": "{{key}} moved to Done · reason saved to the audit log",
     "earlier": {
-      "title": "Resolved and closed, reported on other days",
+      "title": "Done and closed, reported on other days",
       "description": "Matches for your search that are off the board.",
-      "loading": "Searching resolved and closed tickets…",
-      "resolvedOn": "Resolved {{when}}",
+      "loading": "Searching done and closed tickets…",
+      "resolvedOn": "Completed {{when}}",
       "ticket": "{{key}} · {{subject}}"
     },
     "projects": {
@@ -265,7 +265,7 @@
       "hint": "Saved for you in {{org}}: the board, its numbers and ticket lists. Notifications and reports still cover every project.",
       "showAll": "Show all projects"
     },
-    "dateRangeHint": "Open tickets always show. Resolved and closed tickets show when they were reported on these days."
+    "dateRangeHint": "Open tickets always show. Done and closed tickets show when they were reported on these days."
   },
   "portal": {
     "support": "{{org}} Support",
@@ -278,21 +278,21 @@
       "dateRangeHint": "Shows the tickets reported on these days.",
       "filters": {
         "open": "Open",
-        "resolved": "Resolved",
+        "resolved": "Completed",
         "all": "All"
       },
       "viewDetails": "View details",
       "viewDetailsLabel": "View details of {{key}}",
       "empty": {
         "open": "No open tickets reported {{range}}.",
-        "resolved": "No resolved tickets reported {{range}}.",
+        "resolved": "No done or closed tickets reported {{range}}.",
         "all": "No tickets reported {{range}}."
       },
       "emptyEarlier": "Pick earlier dates to see older ones.",
       "emptyLater": "Pick later dates to see newer ones.",
       "reportedBy": "Reported by {{name}}",
       "updated": "Updated {{when}}",
-      "resolvedOn": "Resolved {{when}}",
+      "resolvedOn": "Completed {{when}}",
       "waiting_one": "{{count}} fix is waiting for you to test.",
       "waiting_other": "{{count}} fixes are waiting for you to test."
     },
@@ -354,7 +354,7 @@
         "assigned": "Assigned",
         "in_progress": "In progress",
         "ready_for_test": "Ready for your test",
-        "resolved": "Resolved"
+        "resolved": "Done"
       },
       "waitingForYou": "Waiting for your reply",
       "assignedTo": "{{name}} · {{when}}",
@@ -384,12 +384,12 @@
       "noInstructions": "The fix is ready. Please check it works for you.",
       "approve": "Approve, it works",
       "reject": "Still a problem",
-      "approved": "Thank you. {{key}} is now resolved.",
+      "approved": "Thank you. {{key}} is now done.",
       "rejected": "Sent back to the team with what you saw.",
       "reportedBy": "Reported by {{name}}",
       "approveDialog": {
         "title": "Approve the fix for {{key}}?",
-        "body": "“{{title}}” will be marked as resolved and the SLA closed. You can still reopen it within 3 working days.",
+        "body": "“{{title}}” will be marked as done and its SLA ends. You can still reopen it within 3 working days.",
         "confirm": "Yes, approve"
       },
       "rejectDialog": {
@@ -407,8 +407,9 @@
       "gone": "This ticket isn't waiting for your test any more. Someone may have answered already."
     },
     "reopen": {
-      "banner": "Resolved. You can reopen this ticket until {{date}} if the problem comes back.",
-      "bannerAfterTest": "Resolved. Thank you for testing. You can reopen this ticket until {{date}} if the problem comes back.",
+      "banner": "Done. You can reopen this ticket until {{date}} if the problem comes back.",
+      "bannerAfterTest": "Done. Thank you for testing. You can reopen this ticket until {{date}} if the problem comes back.",
+      "bannerEnded": "Done. The time to reopen this ticket ended on {{date}}. If the problem comes back, report a new issue.",
       "button": "Reopen ticket",
       "dialog": {
         "title": "Reopen {{key}}?",
@@ -416,6 +417,19 @@
         "confirm": "Reopen"
       },
       "reopened": "{{key}} is back with the support team."
+    },
+    "close": {
+      "button": "Close ticket",
+      "tipLabel": "About closing a ticket",
+      "tip": "Close the ticket when you no longer need help with it, at any step. Closed means you ended the ticket; Done means the support team finished it. A closed ticket can't be reopened.",
+      "dialog": {
+        "title": "Close {{key}}?",
+        "body": "The support team stops working on “{{title}}”. This can't be undone: nobody can reopen the ticket or reply to it. If the problem comes back, report a new issue.",
+        "duringTest": "If the fix works, choose Approve instead. You can then still reopen the ticket within 3 working days.",
+        "confirm": "Close ticket"
+      },
+      "closed": "{{key}} is closed.",
+      "ended": "This ticket is closed, so nobody can reply to it or reopen it. If the problem comes back, report a new issue."
     }
   },
   "footer": {
@@ -899,7 +913,8 @@
           "can": {
             "report": "Submit tickets on the portal",
             "reply": "See and reply to their client’s tickets",
-            "reopen": "Reopen within 3 working days of resolution"
+            "reopen": "Reopen a done ticket within 3 working days",
+            "close": "Close a ticket at any step, for good"
           }
         },
         "agent": {
@@ -1254,7 +1269,7 @@
         "in_progress": "In progress",
         "waiting_on_client": "Waiting on client",
         "in_uat": "In UAT",
-        "resolved": "Resolved",
+        "resolved": "Done",
         "closed": "Closed"
       },
       "agentHint": {
@@ -1268,7 +1283,7 @@
         "in_progress": "In progress",
         "waiting_on_client": "Waiting on you",
         "in_uat": "Ready for your test",
-        "resolved": "Resolved",
+        "resolved": "Done",
         "closed": "Closed"
       }
     },
@@ -1319,9 +1334,8 @@
       "metAfter": "Met · {{span}}",
       "atRisk": "At risk · {{span}} left",
       "repliedLate": "Replied late",
-      "resolvedLate": "Resolved late",
-      "stopped": "Stopped when resolved",
-      "resolved": "Resolved",
+      "resolvedLate": "Completed late",
+      "stopped": "Stopped when the ticket ended",
       "inProgress": "In progress",
       "pausedState": "Paused",
       "onHoldState": "On hold",
@@ -1404,7 +1418,7 @@
       "statusByUatRejected": "Status changed from {{from}} to {{to}}: {{actor}} sent the fix back",
       "statusByUatAutoApproved": "Status changed from {{from}} to {{to}}: the test was approved automatically",
       "statusByReopen": "Status changed from {{from}} to {{to}}: {{actor}} reopened the ticket",
-      "statusByAutoClose": "Status changed from {{from}} to {{to}} when the reopen window ended",
+      "statusByClientClose": "Status changed from {{from}} to {{to}}: {{actor}} closed the ticket",
       "statusByDoDSkipped": "Resolved by {{actor}} without meeting the Definition of Done: {{reason}}",
       "assigned": "Assigned to {{to}} by {{actor}}",
       "reassigned": "Reassigned from {{from}} to {{to}} by {{actor}}",
@@ -1439,7 +1453,7 @@
       "slaHeld": "SLA put on hold by {{actor}}",
       "slaHeldReason": "SLA put on hold by {{actor}}: {{reason}}",
       "slaResumed": "SLA resumed by {{actor}}",
-      "slaHoldEnded": "SLA hold ended when the ticket was resolved",
+      "slaHoldEnded": "SLA hold ended when the ticket was done or closed",
       "dodItemsDone": "Definition of Done ticked: {{items}}",
       "dodItemsCleared": "Definition of Done cleared: {{items}}"
     },
@@ -1482,7 +1496,8 @@
         "waitingAuto": "It resolves when the client approves, or by itself on {{date}}.",
         "askClient": "Move the ticket to In UAT when the fix is ready; the client is asked to test.",
         "code": "Resolve it by hand once a commit naming it reaches {{branch}}.",
-        "guidance": "Guidance only: anyone can resolve this ticket without meeting it."
+        "guidance": "Guidance only: anyone can resolve this ticket without meeting it.",
+        "closed": "The client closed this ticket, so its Definition of Done no longer applies."
       },
       "dialog": {
         "title": "A Definition of Done for {{key}}",
@@ -1786,7 +1801,7 @@
           },
           "status": {
             "label": "Status changes",
-            "hint": "e.g. In progress, Waiting on you, Resolved"
+            "hint": "e.g. In progress, Waiting on you, Done"
           },
           "uat_requested": {
             "label": "Ready for your test (UAT)",
@@ -1797,7 +1812,7 @@
             "hint": "The team needs your reply or confirmation to continue"
           },
           "resolved": {
-            "label": "Resolved and closed",
+            "label": "Done and closed",
             "hint": "Includes the 3-working-day reopen window"
           },
           "colleague": {
@@ -1821,6 +1836,7 @@
       "uatAutoApproved": "UAT approved automatically, nobody answered in time: {{from}} → {{to}}",
       "dodSkipped": "{{actor}} resolved this ticket without meeting its Definition of Done",
       "dodOverride": "{{actor}} set a Definition of Done for this ticket",
+      "closed": "{{actor}} closed this ticket: {{from}} → {{to}}. It can't be reopened.",
       "assigned": "{{actor}} assigned this ticket to you",
       "unassigned": "{{actor}} unassigned you from this ticket",
       "priority": "{{actor}} changed priority: {{from}} → {{to}}",
@@ -1930,7 +1946,7 @@
       "in_progress": "In progress",
       "in_uat": "In UAT",
       "confirm": "Awaiting confirmation",
-      "resolved": "Resolved"
+      "resolved": "Done"
     },
     "summary": {
       "code": "Code on {{branch}}",
@@ -1996,6 +2012,8 @@
       "tickets": "Tickets",
       "split": "Incidents / Requests",
       "splitValue": "{{incidents}} / {{requests}}",
+      "endings": "Done / Closed",
+      "endingsValue": "{{done}} / {{closed}}",
       "avgFirstResponse": "Avg first response",
       "within": "Within SLA",
       "breaches": "Breaches",
@@ -2018,6 +2036,7 @@
         "none": "The SLA clock keeps running while a ticket waits on the client."
       },
       "firstResponse": "Average first response covers tickets reported in the portal; tickets the team logs are answered when logged.",
+      "endings": "Done: finished by the support team ({{done}} in total). Closed: ended by the client ({{closed}} in total). The rest are still open.",
       "held_one": "{{count}} ticket was on hold for {{span}} in total. That time isn't counted in the SLA.",
       "held_other": "{{count}} tickets were on hold for {{span}} in total. That time isn't counted in the SLA."
     },

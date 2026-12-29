@@ -55,7 +55,7 @@ func (q *Queries) DeleteTicketDoDOverride(ctx context.Context, ticketID uuid.UUI
 }
 
 const getTicketForLifecycle = `-- name: GetTicketForLifecycle :one
-SELECT t.id, t.organization_id, t.client_id, t.status, t.assignee_id, t.resolved_at, t.status_changed_at, p.dod_config,
+SELECT t.id, t.organization_id, t.client_id, t.status, t.assignee_id, t.status_changed_at, p.dod_config,
        o.config AS dod_override
 FROM tickets t
 JOIN projects p ON p.id = t.project_id
@@ -70,7 +70,6 @@ type GetTicketForLifecycleRow struct {
 	ClientID        uuid.UUID
 	Status          string
 	AssigneeID      *uuid.UUID
-	ResolvedAt      *time.Time
 	StatusChangedAt time.Time
 	DodConfig       []byte
 	DodOverride     []byte
@@ -85,7 +84,6 @@ func (q *Queries) GetTicketForLifecycle(ctx context.Context, id uuid.UUID) (GetT
 		&i.ClientID,
 		&i.Status,
 		&i.AssigneeID,
-		&i.ResolvedAt,
 		&i.StatusChangedAt,
 		&i.DodConfig,
 		&i.DodOverride,
@@ -181,7 +179,7 @@ func (q *Queries) InsertTicketDoDItems(ctx context.Context, arg InsertTicketDoDI
 const listBranchSyncTickets = `-- name: ListBranchSyncTickets :many
 SELECT t.id
 FROM tickets t
-WHERE t.organization_id = $1 AND t.project_id = $2 AND t.status <> $3
+WHERE t.organization_id = $1 AND t.project_id = $2 AND t.status = ANY($3::text[])
   AND NOT EXISTS (SELECT 1 FROM ticket_dod_overrides o WHERE o.ticket_id = t.id)
   AND NOT EXISTS (SELECT 1 FROM ticket_dod_items i WHERE i.ticket_id = t.id AND i.item = $4)
   AND EXISTS (SELECT 1 FROM code_event_links l JOIN code_events e ON e.id = l.code_event_id
@@ -195,7 +193,7 @@ LIMIT $9
 type ListBranchSyncTicketsParams struct {
 	OrganizationID uuid.UUID
 	ProjectID      uuid.UUID
-	ClosedStatus   string
+	OpenStatuses   []string
 	Item           string
 	LinkedOutcome  string
 	RepositoryID   uuid.UUID
@@ -204,14 +202,14 @@ type ListBranchSyncTicketsParams struct {
 	RowLimit       int32
 }
 
-// A project's tickets that follow its Definition of Done (no override) and aren't closed, with a
+// A project's open tickets that follow its Definition of Done (no override), with a
 // commit linked from @repository_id that reached @branch and the item not met yet: the ones a
 // new branch condition may tick. Keyset pages by id.
 func (q *Queries) ListBranchSyncTickets(ctx context.Context, arg ListBranchSyncTicketsParams) ([]uuid.UUID, error) {
 	rows, err := q.db.Query(ctx, listBranchSyncTickets,
 		arg.OrganizationID,
 		arg.ProjectID,
-		arg.ClosedStatus,
+		arg.OpenStatuses,
 		arg.Item,
 		arg.LinkedOutcome,
 		arg.RepositoryID,
@@ -238,12 +236,12 @@ func (q *Queries) ListBranchSyncTickets(ctx context.Context, arg ListBranchSyncT
 }
 
 const listLifecycleCandidates = `-- name: ListLifecycleCandidates :many
-SELECT t.id, t.client_id, t.status, t.resolved_at, t.status_changed_at, p.dod_config, o.config AS dod_override
+SELECT t.id, t.client_id, t.status_changed_at, p.dod_config, o.config AS dod_override
 FROM tickets t
 JOIN projects p ON p.id = t.project_id
 LEFT JOIN ticket_dod_overrides o ON o.ticket_id = t.id
 WHERE t.organization_id = $1
-  AND t.status = ANY($2::text[]) AND t.status_changed_at <= $3
+  AND t.status = $2 AND t.status_changed_at <= $3
   AND ($4::uuid IS NULL OR t.id > $4::uuid)
 ORDER BY t.id
 LIMIT $5
@@ -251,7 +249,7 @@ LIMIT $5
 
 type ListLifecycleCandidatesParams struct {
 	OrganizationID uuid.UUID
-	Statuses       []string
+	Status         string
 	ChangedBefore  time.Time
 	After          *uuid.UUID
 	RowLimit       int32
@@ -260,20 +258,18 @@ type ListLifecycleCandidatesParams struct {
 type ListLifecycleCandidatesRow struct {
 	ID              uuid.UUID
 	ClientID        uuid.UUID
-	Status          string
-	ResolvedAt      *time.Time
 	StatusChangedAt time.Time
 	DodConfig       []byte
 	DodOverride     []byte
 }
 
-// Tickets that may be past a client deadline: In UAT or resolved since before @changed_before
-// (a deadline is at least one working day of business time, which never passes faster than
+// Tickets that may be past their test's deadline: In UAT (@status) since before @changed_before
+// (the deadline is at least one working day of business time, which never passes faster than
 // real time), with what the deadline is computed from. Read without locks; keyset pages by id.
 func (q *Queries) ListLifecycleCandidates(ctx context.Context, arg ListLifecycleCandidatesParams) ([]ListLifecycleCandidatesRow, error) {
 	rows, err := q.db.Query(ctx, listLifecycleCandidates,
 		arg.OrganizationID,
-		arg.Statuses,
+		arg.Status,
 		arg.ChangedBefore,
 		arg.After,
 		arg.RowLimit,
@@ -288,8 +284,6 @@ func (q *Queries) ListLifecycleCandidates(ctx context.Context, arg ListLifecycle
 		if err := rows.Scan(
 			&i.ID,
 			&i.ClientID,
-			&i.Status,
-			&i.ResolvedAt,
 			&i.StatusChangedAt,
 			&i.DodConfig,
 			&i.DodOverride,

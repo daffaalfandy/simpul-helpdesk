@@ -248,9 +248,12 @@ func TestCodeBranchSync(t *testing.T) {
 	merged := ce.requester.report(t, incident(ce.projectA, "Login fails"))
 	branchOnly := ce.requester.report(t, incident(ce.projectA, "Archive search"))
 	own := ce.requester.report(t, incident(ce.projectA, "Letterhead"))
+	done := ce.requester.report(t, incident(ce.projectA, "Old banner"))
 	ce.send(t, "push", pushJSON(branchMain,
 		commitJSON(sha(1), "Fix "+merged.Key, agentEmail, "2026-11-16T08:40:00+07:00"),
-		commitJSON(sha(3), "Fix "+own.Key, agentEmail, "2026-11-16T08:45:00+07:00")))
+		commitJSON(sha(3), "Fix "+own.Key, agentEmail, "2026-11-16T08:45:00+07:00"),
+		commitJSON(sha(4), "Fix "+done.Key, agentEmail, "2026-11-16T08:47:00+07:00")))
+	ce.move(t, done.Key, gen.TicketStatusResolved)
 	ce.send(t, "push", pushJSON("fix/x", commitJSON(sha(2), "refs "+branchOnly.Key, agentEmail, "2026-11-16T08:50:00+07:00")))
 	if n := ce.count(t, `SELECT count(*) FROM ticket_dod_items`); n != 0 {
 		t.Fatalf("items before the condition: %d", n)
@@ -271,6 +274,9 @@ func TestCodeBranchSync(t *testing.T) {
 	}
 	if n := ce.count(t, sqlCodeItem, branchOnly.Id); n != 0 {
 		t.Fatal("a commit on another branch ticked")
+	}
+	if n := ce.count(t, sqlCodeItem, done.Id); n != 0 {
+		t.Fatal("a new project setting ticked a ticket that was already done")
 	}
 	// Saving the same again queues nothing; running it twice changes nothing.
 	ce.setProjectDod(t, ce.projectA, codeAndUAT(branchMain), true)

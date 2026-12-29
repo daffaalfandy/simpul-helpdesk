@@ -115,9 +115,7 @@ func TestResolvingEndsTheHold(t *testing.T) {
 	}
 
 	decode[gen.Ticket](t, te.agent.setStatus(tk.Key, gen.TicketStatusResolved, ""), http.StatusOK)
-	if _, err := te.st.Pool().Exec(context.Background(), sqlCloseTicket, tk.Key); err != nil {
-		t.Fatal(err)
-	}
+	decode[gen.Ticket](t, te.requester.close(tk.Key), http.StatusOK)
 	expectProblem(t, te.requester.hold(tk.Key, ""), http.StatusConflict, apperr.CodeTicketClosed)
 }
 

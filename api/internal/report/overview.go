@@ -8,11 +8,12 @@ import (
 )
 
 // State sums up where a ticket stands when the report is made (owner, 29 Dec): every ticket is in
-// exactly one, so the three add up to the total.
+// exactly one, so they add up to the total.
 type State string
 
 const (
-	StateDone       State = "done"        // resolved or closed
+	StateDone       State = "done"        // resolved: the team finished it
+	StateClosed     State = "closed"      // the client ended it
 	StateOnHold     State = "on_hold"     // open, with its SLA on hold
 	StateInProgress State = "in_progress" // every other open ticket, waiting on the client included
 )
@@ -20,6 +21,8 @@ const (
 // StateOf is the state of a ticket with this status, whose SLA is on hold or not.
 func StateOf(s ticket.Status, onHold bool) State {
 	switch {
+	case s == ticket.StatusClosed:
+		return StateClosed
 	case !s.IsOpen():
 		return StateDone
 	case onHold:

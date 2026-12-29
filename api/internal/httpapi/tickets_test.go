@@ -185,6 +185,7 @@ var scopedOps = map[string]struct{ otherRequester, otherAgent int }{
 	"setTicketDod":                {http.StatusForbidden, http.StatusNotFound},
 	"answerTicketUat":             {http.StatusNotFound, http.StatusForbidden},
 	"reopenTicket":                {http.StatusNotFound, http.StatusForbidden},
+	"closeTicket":                 {http.StatusNotFound, http.StatusForbidden},
 	"holdTicketSla":               {http.StatusNotFound, http.StatusNotFound},
 	"resumeTicketSla":             {http.StatusNotFound, http.StatusNotFound},
 	"listTicketActivity":          {http.StatusNotFound, http.StatusNotFound},
@@ -228,6 +229,7 @@ func TestTicketScope(t *testing.T) {
 		"holdTicketSla":      func(s session) *httptest.ResponseRecorder { return s.hold(tk.Key, "") },
 		"resumeTicketSla":    func(s session) *httptest.ResponseRecorder { return s.resume(tk.Key) },
 		"reopenTicket":       func(s session) *httptest.ResponseRecorder { return s.do(http.MethodPost, path+"/reopen", nil) },
+		"closeTicket":        func(s session) *httptest.ResponseRecorder { return s.close(tk.Key) },
 		"listTicketActivity": func(s session) *httptest.ResponseRecorder { return s.do(http.MethodGet, path+"/activity", nil) },
 		"getTicketCode":      func(s session) *httptest.ResponseRecorder { return s.do(http.MethodGet, path+"/code", nil) },
 		"downloadAttachment": func(s session) *httptest.ResponseRecorder {

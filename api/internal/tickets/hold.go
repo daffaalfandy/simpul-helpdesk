@@ -18,7 +18,7 @@ const (
 	ActionSLAHeld    = "ticket.sla_held"
 	ActionSLAResumed = "ticket.sla_resumed"
 
-	// causeResolved marks a hold that ended because the ticket was resolved, not by a person.
+	// causeResolved marks a hold that ended because the ticket was resolved or closed, not by a person.
 	causeResolved = "resolved"
 )
 
@@ -89,7 +89,7 @@ func (s *Service) holdAction(ctx context.Context, p *auth.Principal, key string,
 	return s.Get(ctx, p, key)
 }
 
-// endHold ends a hold the ticket is resolved with, and says so in its log: a reopened ticket's
+// endHold ends a hold the ticket is resolved or closed with, and says so in its log: a reopened ticket's
 // clocks start running again.
 func endHold(ctx context.Context, q *db.Queries, cs *changeSet, actor audit.Actor) error {
 	n, err := q.EndTicketSLAHold(ctx, cs.ticketID)

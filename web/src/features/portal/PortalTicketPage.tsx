@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { Check, RotateCcw, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -10,7 +11,7 @@ import { attachmentPolicyQueryOptions, usePriorityNames } from '../../api/querie
 import { AttachmentPicker } from '../../components/AttachmentPicker'
 import { Pill, PriorityBadge } from '../../components/Badges'
 import { BackLink } from '../../components/BackLink'
-import { Button } from '../../components/Button'
+import { Button, buttonClasses } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { DescriptionList } from '../../components/DescriptionList'
 import { ErrorAlert } from '../../components/ErrorAlert'
@@ -30,6 +31,7 @@ import { ServiceLevelCard } from '../tickets/ServiceLevelCard'
 import { STATUS_TONE } from '../tickets/status'
 import { useTimestamp } from '../tickets/time'
 import { useAttachmentUploads } from '../tickets/useAttachmentUploads'
+import { CloseTicket } from './CloseTicket'
 import { PeopleNotifiedCard } from './PeopleNotifiedCard'
 import { useReopen } from './queries'
 import { UatAnswerDialog } from './UatAnswerDialog'
@@ -42,7 +44,13 @@ type PortalTicketPageProps = {
 }
 
 /** What the last client action did, shown above the page until the next one. */
-type Notice = 'approved' | 'rejected' | 'reopened' | 'gone'
+type Notice = 'approved' | 'rejected' | 'reopened' | 'closed' | 'gone'
+
+const NOTICE_TEXT = {
+  approved: 'portal.uat.approved',
+  reopened: 'portal.reopen.reopened',
+  closed: 'portal.close.closed',
+} as const satisfies Record<Exclude<Notice, 'rejected' | 'gone'>, string>
 
 /** Requester ticket view (HANDOFF §4, PortalTicket.dc.html). */
 export function PortalTicketPage({ ticketKey, answer, onAnswerShown }: PortalTicketPageProps) {
@@ -81,6 +89,8 @@ export function PortalTicketPage({ ticketKey, answer, onAnswerShown }: PortalTic
     }
     return stamp(p.at)
   }
+  const stepLabel = (p: TicketProgress) =>
+    p.step === 'resolved' && ticket.status === 'closed' ? requesterStatus(t, ticket.status) : t(`portal.ticket.steps.${p.step}`)
   const what = ticket.type === 'request' ? ticket.catalogItem : ticket.project
 
   return (
@@ -97,18 +107,17 @@ export function PortalTicketPage({ ticketKey, answer, onAnswerShown }: PortalTic
           </div>
           <h1 className="text-2xl leading-tight font-extrabold tracking-title wrap-break-word">{ticket.subject}</h1>
         </div>
-        <Pill tone={STATUS_TONE[ticket.status]} size="md">
-          {requesterStatus(t, ticket.status)}
-        </Pill>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+          <Pill tone={STATUS_TONE[ticket.status]} size="md">
+            {requesterStatus(t, ticket.status)}
+          </Pill>
+          {ticket.canClose && <CloseTicket ticket={ticket} onClosed={() => setNotice('closed')} />}
+        </div>
       </header>
       {notice === 'gone' && <Alert tone="error">{t('portal.uat.gone')}</Alert>}
-      {(notice === 'approved' || notice === 'rejected' || notice === 'reopened') && (
+      {notice && notice !== 'gone' && (
         <Alert tone="success">
-          {notice === 'approved'
-            ? t('portal.uat.approved', { key: ticket.key })
-            : notice === 'rejected'
-              ? t('portal.uat.rejected')
-              : t('portal.reopen.reopened', { key: ticket.key })}
+          {notice === 'rejected' ? t('portal.uat.rejected') : t(NOTICE_TEXT[notice], { key: ticket.key })}
         </Alert>
       )}
       {ticket.uat && (
@@ -128,7 +137,7 @@ export function PortalTicketPage({ ticketKey, answer, onAnswerShown }: PortalTic
           skippedLabel={t('common.skipped')}
           steps={ticket.progress.map((p) => ({
             id: p.step,
-            label: t(`portal.ticket.steps.${p.step}`),
+            label: stepLabel(p),
             state: p.state,
             detail: detail(p),
           }))}
@@ -137,7 +146,7 @@ export function PortalTicketPage({ ticketKey, answer, onAnswerShown }: PortalTic
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_var(--ticket-aside-w)] lg:items-start">
         <section aria-label={t('ticket.message.conversation')} className="flex min-w-0 flex-col gap-4">
           <MessageThread ticket={ticket} messages={messages} audience="requester" meId={me.id} />
-          {ticket.status !== 'closed' && <ReplyBox ticket={ticket} />}
+          {ticket.status === 'closed' ? <ClosedNote /> : <ReplyBox ticket={ticket} />}
           {ticket.reopen?.canReopen && <p className="text-xs text-muted">{t('portal.ticket.replyResolvedHint')}</p>}
         </section>
         <aside className="flex min-w-0 flex-col gap-4">
@@ -216,12 +225,28 @@ function UatBanner({ ticket, onAnswer }: { ticket: Ticket; onAnswer: (a: UatAnsw
   )
 }
 
-/** The green "Resolved" banner with the reopen window (PortalTicket mock). */
+/** Stands where the reply box was: a closed ticket is final, and this is the way on. */
+function ClosedNote() {
+  const { t } = useTranslation()
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-subtle px-4.5 py-3.5">
+      <p className="max-w-3xl text-sm text-ink-2">{t('portal.close.ended')}</p>
+      <Link to={paths.portalNew} className={buttonClasses('outline')}>
+        {t('portal.home.report')}
+      </Link>
+    </div>
+  )
+}
+
+/** The green "Done" banner: until when the ticket can be reopened, or that the time is over. */
 function ReopenBanner({ ticket, onReopened }: { ticket: Ticket; onReopened: () => void }) {
   const { t } = useTranslation()
   const { day } = useTimestamp()
   const [confirming, setConfirming] = useState(false)
-  const reopen = useReopen(ticket.key)
+  const reopen = useReopen(ticket.key, () => {
+    setConfirming(false)
+    onReopened()
+  })
   const info = ticket.reopen
   if (!info) return null
   // "Thank you for testing" when the ticket went through the client's test.
@@ -229,7 +254,9 @@ function ReopenBanner({ ticket, onReopened }: { ticket: Ticket; onReopened: () =
   return (
     <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success-border bg-success-tint px-4.5 py-3.5 text-success-ink">
       <p className="max-w-3xl text-base font-semibold">
-        {t(tested ? 'portal.reopen.bannerAfterTest' : 'portal.reopen.banner', { date: day(info.until) })}
+        {t(info.canReopen ? (tested ? 'portal.reopen.bannerAfterTest' : 'portal.reopen.banner') : 'portal.reopen.bannerEnded', {
+          date: day(info.until),
+        })}
       </p>
       {info.canReopen && (
         <Button variant="outline" icon={<RotateCcw aria-hidden="true" className="size-(--icon-md)" />} onPress={() => setConfirming(true)}>
@@ -249,14 +276,7 @@ function ReopenBanner({ ticket, onReopened }: { ticket: Ticket; onReopened: () =
           confirmLabel={t('portal.reopen.dialog.confirm')}
           isPending={reopen.isPending}
           error={<ErrorAlert error={reopen.error} />}
-          onConfirm={() =>
-            reopen.mutate(undefined, {
-              onSuccess: () => {
-                setConfirming(false)
-                onReopened()
-              },
-            })
-          }
+          onConfirm={() => reopen.mutate(undefined)}
         >
           {t('portal.reopen.dialog.body')}
         </ConfirmDialog>

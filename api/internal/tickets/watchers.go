@@ -126,7 +126,7 @@ func (s *Service) RemoveWatcher(ctx context.Context, p *auth.Principal, key stri
 	})
 }
 
-// clientAction is agentAction for client staff (watchers, test answers, reopen): it locks a
+// clientAction is agentAction for client staff (watchers, test answers, reopen, close): it locks a
 // ticket of their client that is still open to changes, runs fn, and queues notifications for
 // what fn changed.
 func (s *Service) clientAction(ctx context.Context, p *auth.Principal, key string,

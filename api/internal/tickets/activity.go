@@ -38,7 +38,7 @@ const (
 	ActivityDoDItemsCleared ActivityAction = "dod_items_cleared" // Items
 	ActivitySLAHeld         ActivityAction = "sla_held"
 	ActivitySLAResumed      ActivityAction = "sla_resumed"
-	ActivitySLAHoldEnded    ActivityAction = "sla_hold_ended" // the ticket was resolved on hold
+	ActivitySLAHoldEnded    ActivityAction = "sla_hold_ended" // the ticket was resolved or closed on hold
 )
 
 // ActivityActions lists every action.

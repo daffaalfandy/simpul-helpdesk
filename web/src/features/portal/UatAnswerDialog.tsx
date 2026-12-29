@@ -15,8 +15,8 @@ type UatAnswerDialogProps = {
 }
 
 /**
- * The client's answer to a test (PortalHome and PortalTicket mocks): approving resolves the
- * ticket; "Still a problem" needs what went wrong, which reaches the team as the client's reply.
+ * The client's answer to a test (PortalHome and PortalTicket mocks): approving makes the
+ * ticket done; "Still a problem" needs what went wrong, which reaches the team as the client's reply.
  */
 export function UatAnswerDialog({ ticketKey, subject, answer, onClose, onAnswered }: UatAnswerDialogProps) {
   const { t } = useTranslation()

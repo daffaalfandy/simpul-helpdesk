@@ -167,6 +167,17 @@ func TestCheckReopen(t *testing.T) {
 	}
 }
 
+func TestCanClientClose(t *testing.T) {
+	for _, s := range Statuses {
+		if got, want := CanClientClose(s), s != cl; got != want {
+			t.Errorf("CanClientClose(%s) = %v, want %v", s, got, want)
+		}
+	}
+	if CanClientClose("done") {
+		t.Error("an unknown status can be closed")
+	}
+}
+
 func TestReopenUntil(t *testing.T) {
 	loc, err := time.LoadLocation("Asia/Jakarta")
 	if err != nil {

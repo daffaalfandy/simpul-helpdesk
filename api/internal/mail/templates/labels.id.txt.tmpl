@@ -26,6 +26,7 @@
 {{- else if eq .Event "question"}}Kami menunggu balasan Anda
 {{- else if eq .Event "new_ticket"}}Tiket baru
 {{- else if eq .Event "resolved"}}{{if eq .StatusTo "closed"}}Ditutup{{else}}Selesai{{end}}
+{{- else if eq .Kind "closed"}}Ditutup oleh klien
 {{- else if eq .Kind "on_hold"}}SLA ditangguhkan
 {{- else if eq .Kind "resumed"}}SLA dilanjutkan
 {{- else if eq .Event "status"}}{{if and .Portal (eq .StatusTo "in_uat")}}Siap Anda uji{{else}}Status berubah{{end}}
@@ -50,6 +51,7 @@
 {{- else if eq .Event "new_ticket"}}{{template "notice.actor" .}} membuat tiket ini, dan belum ada penanggung jawabnya
 {{- else if eq .Kind "on_hold"}}{{template "notice.actor" .}} menangguhkan SLA tiket ini. Waktu SLA tidak dihitung sampai ada yang melanjutkannya.{{if .Reason}} Alasan: {{.Reason}}{{end}}
 {{- else if eq .Kind "resumed"}}{{template "notice.actor" .}} melanjutkan SLA tiket ini
+{{- else if eq .Kind "closed"}}{{template "notice.actor" .}} menutup tiket ini. Tiket tidak bisa dibuka kembali.
 {{- else if or (eq .Event "status") (eq .Event "resolved")}}Status berubah: {{status .StatusFrom .Portal}} → {{status .StatusTo .Portal}}
 {{- else if eq .Event "assignment"}}{{if eq .Kind "unassigned"}}{{template "notice.actor" .}} melepas Anda dari tiket ini{{else}}{{template "notice.actor" .}} menugaskan tiket ini kepada Anda{{end}}
 {{- else if eq .Event "priority"}}{{template "notice.actor" .}} mengubah prioritas: {{.PriorityFrom}} → {{.PriorityTo}}{{if .Reason}} ({{.Reason}}){{end}}

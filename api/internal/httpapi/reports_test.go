@@ -126,6 +126,12 @@ func TestSLAReport(t *testing.T) {
 	request := incident(te.projectA2, "New mailbox")
 	request.Type, request.ProjectId = gen.TicketTypeRequest, nil
 	unanswered := te.requester.report(t, request)
+	// The team finishes one, the client ends two: one while it was open, one that was done already.
+	te.move(t, quick.Key, gen.TicketStatusResolved)
+	te.move(t, logged.Key, gen.TicketStatusResolved)
+	for _, k := range []string{logged.Key, unanswered.Key} {
+		decode[gen.Ticket](t, te.requester.close(k), http.StatusOK)
+	}
 	for _, k := range []string{quick.Key, slow.Key, logged.Key, unanswered.Key} {
 		te.reportedAt(t, k, mid)
 	}
@@ -160,6 +166,9 @@ func TestSLAReport(t *testing.T) {
 	if tot.Tickets != 5 || tot.Incidents != 4 || tot.Requests != 1 || tot.Breaches != 1 {
 		t.Errorf("totals = %+v, want 5 tickets (4 incidents, 1 request), 1 breach", tot)
 	}
+	if tot.Done != 1 || tot.Closed != 2 {
+		t.Errorf("done = %d, closed = %d; want 1 and 2", tot.Done, tot.Closed)
+	}
 	if tot.WithinSlaPercent == nil || *tot.WithinSlaPercent != 80 {
 		t.Errorf("within = %v, want 80", tot.WithinSlaPercent)
 	}
@@ -170,7 +179,7 @@ func TestSLAReport(t *testing.T) {
 	// The service request went to the client's default project, e-Office.
 	a := reportProject(t, r, "e-Office")
 	if a.Client.Id != te.clientA || a.Client.Name != requesterClient || !a.Active ||
-		a.Figures.Tickets != 4 || a.Figures.Breaches != 1 || !a.BelowTarget {
+		a.Figures.Tickets != 4 || a.Figures.Breaches != 1 || a.Figures.Done != 1 || a.Figures.Closed != 2 || !a.BelowTarget {
 		t.Errorf("%s = %+v, below target %v; want %s's, 4 tickets, 1 breach, below target", a.Name, a.Figures, a.BelowTarget, requesterClient)
 	}
 	b := reportProject(t, r, "Network & infra support")
@@ -370,6 +379,9 @@ func TestSLAReportExcel(t *testing.T) {
 	formula := te.requester.report(t, incident(te.projectA, `=HYPERLINK("http://evil.test","Click")`))
 	te.reportedAt(t, formula.Key, month.at(15, 9, 0))
 	te.answeredAfter(t, formula.Key, 16*time.Minute)
+	closed := te.requester.report(t, incident(te.projectA, "Printer offline"))
+	te.reportedAt(t, closed.Key, month.at(16, 9, 0))
+	decode[gen.Ticket](t, te.requester.close(closed.Key), http.StatusOK)
 
 	for name, s := range map[string]session{"agent": te.agent, "requester": te.requester} {
 		if rec := s.do(http.MethodGet, "/reports/sla/excel", nil); rec.Code != http.StatusForbidden {
@@ -410,10 +422,16 @@ func TestSLAReportExcel(t *testing.T) {
 	if got := cell("Summary", "A2"); got != "SLA report · "+longDays(month.From, month.To) {
 		t.Errorf("heading = %q", got)
 	}
-	if got := cell("Summary", "F6"); got != "Projects below target" {
+	if got := cell("Summary", "H6"); got != "Projects below target" {
 		t.Errorf("KPI header = %q", got)
 	}
-	header := []string{cell("Summary", "A9"), cell("Summary", "B9"), cell("Summary", "C9"), cell("Summary", "H9")}
+	if got := []string{cell("Summary", "D6"), cell("Summary", "D7"), cell("Summary", "E6"), cell("Summary", "E7")}; !slices.Equal(got, []string{"Done", "0", "Closed", "1"}) {
+		t.Errorf("KPI endings = %v", got)
+	}
+	if got := []string{cell("Summary", "G9"), cell("Summary", "G10"), cell("Summary", "H9"), cell("Summary", "H10")}; !slices.Equal(got, []string{"Done", "0", "Closed", "1"}) {
+		t.Errorf("e-Office's endings = %v", got)
+	}
+	header := []string{cell("Summary", "A9"), cell("Summary", "B9"), cell("Summary", "C9"), cell("Summary", "J9")}
 	if want := []string{"Client", "Project", "Contract no.", "Within SLA"}; !slices.Equal(header, want) {
 		t.Errorf("project header = %v, want %v", header, want)
 	}
@@ -421,7 +439,7 @@ func TestSLAReportExcel(t *testing.T) {
 	var rows []string
 	for r := 10; r <= 13; r++ {
 		row := strconv.Itoa(r)
-		rows = append(rows, cell("Summary", "A"+row)+" / "+cell("Summary", "B"+row)+" / "+cell("Summary", "H"+row))
+		rows = append(rows, cell("Summary", "A"+row)+" / "+cell("Summary", "B"+row)+" / "+cell("Summary", "J"+row))
 	}
 	want := []string{
 		requesterClient + " / e-Office / 100.0%", otherClient + " / Network & infra support / No tickets",
@@ -444,6 +462,12 @@ func TestSLAReportExcel(t *testing.T) {
 	}
 	if got := cell("Tickets", "I2"); got != month.at(15, 9, 0).Format("2006-01-02 15:04") {
 		t.Errorf("reported = %q, want local time", got)
+	}
+	if got := []string{cell("Tickets", "H3"), cell("Tickets", "L1")}; !slices.Equal(got, []string{"Closed", "Completed (Asia/Jakarta)"}) {
+		t.Errorf("closed ticket's status and the completion header = %v", got)
+	}
+	if cell("Tickets", "L3") == "" || cell("Tickets", "L2") != "" {
+		t.Errorf("completed: open ticket %q, closed one %q", cell("Tickets", "L2"), cell("Tickets", "L3"))
 	}
 	if got := cell("Tickets", "K2"); got != "16" {
 		t.Errorf("time to first response = %q, want 16", got)
@@ -583,9 +607,9 @@ func TestSLAReportHolds(t *testing.T) {
 	}
 	defer func() { _ = f.Close() }()
 	want := map[string]string{
-		"Summary!H6": "Tickets on hold", "Summary!I6": "Hold time (min)", "Summary!H7": "3", "Summary!I7": strconv.Itoa(wantMinutes),
-		"Summary!J9": "Tickets on hold", "Summary!K9": "Hold time (min)", "Summary!L9": "Below target",
-		"Summary!A10": requesterClient, "Summary!J10": "2", "Summary!K10": strconv.Itoa(wantMinutes),
+		"Summary!J6": "Tickets on hold", "Summary!K6": "Hold time (min)", "Summary!J7": "3", "Summary!K7": strconv.Itoa(wantMinutes),
+		"Summary!L9": "Tickets on hold", "Summary!M9": "Hold time (min)", "Summary!N9": "Below target",
+		"Summary!A10": requesterClient, "Summary!L10": "2", "Summary!M10": strconv.Itoa(wantMinutes),
 		"Tickets!P1": "Hold time (min)", "Tickets!P2": "80", "Tickets!P3": "180", "Tickets!P4": "", "Tickets!P5": "0",
 	}
 	for ref, w := range want {

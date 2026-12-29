@@ -23,8 +23,8 @@ describe('Definition of Done labels', () => {
     expect(doneMeans(t, with_({ uat: { enabled: true, autoApproveWorkingDays: 1 } }))).toBe(
       'the client approves UAT (auto-approved after 1 working day).',
     )
-    expect(flowSteps(t, c)).toEqual(['In progress', 'In UAT', 'Resolved'])
-    expect(flowSteps(t, with_({ requesterConfirms: true }))).toEqual(['In progress', 'Awaiting confirmation', 'Resolved'])
+    expect(flowSteps(t, c)).toEqual(['In progress', 'In UAT', 'Done'])
+    expect(flowSteps(t, with_({ requesterConfirms: true }))).toEqual(['In progress', 'Awaiting confirmation', 'Done'])
     expect(doneMeans(t, noDod)).toBe('nothing automatic. An agent resolves each ticket by hand.')
   })
 
@@ -32,7 +32,7 @@ describe('Definition of Done labels', () => {
     const c = with_({ codeOnBranch: { enabled: true, branch: 'main' }, uat: { enabled: true, autoApproveWorkingDays: 0 } })
     expect(dodSummary(t, c)).toBe('Code on main + UAT')
     expect(doneMeans(t, c)).toBe('a commit naming the ticket reaches main and the client approves UAT.')
-    expect(flowSteps(t, c)).toEqual(['In progress', 'In UAT', 'Resolved'])
+    expect(flowSteps(t, c)).toEqual(['In progress', 'In UAT', 'Done'])
   })
 
   it('drops code on a branch while the project has no repository', () => {

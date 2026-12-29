@@ -28,8 +28,8 @@ const (
 	StatusInProgress      Status = "in_progress"
 	StatusWaitingOnClient Status = "waiting_on_client"
 	StatusInUAT           Status = "in_uat"
-	StatusResolved        Status = "resolved"
-	StatusClosed          Status = "closed"
+	StatusResolved        Status = "resolved" // done: the team finished it; people read "Done"
+	StatusClosed          Status = "closed"   // the client ended it, for good
 )
 
 // Statuses lists every status in lifecycle order.
@@ -91,7 +91,7 @@ const (
 	CauseUATRejected     Cause = "uat_rejected"      // the client sent the fix back
 	CauseUATAutoApproved Cause = "uat_auto_approved" // the client didn't answer in time
 	CauseReopened        Cause = "reopened"          // the client reopened a resolved ticket
-	CauseAutoClosed      Cause = "auto_closed"       // the reopen window ended
+	CauseClosedByClient  Cause = "closed_by_client"  // the client ended the ticket
 	CauseDoDSkipped      Cause = "dod_skipped"       // an agent resolved with the Definition of Done unmet
 )
 
@@ -106,13 +106,13 @@ const (
 // Causes lists every cause.
 var Causes = []Cause{
 	CauseAssignment, CauseRequesterReply, CauseUATApproved, CauseUATRejected, CauseUATAutoApproved,
-	CauseReopened, CauseAutoClosed, CauseDoDSkipped, CauseCodeActivity, CauseCodeDone, CauseCodeReopened,
+	CauseReopened, CauseClosedByClient, CauseDoDSkipped, CauseCodeActivity, CauseCodeDone, CauseCodeReopened,
 }
 
 // clientCauses are the causes client staff may read: their own actions and the client-facing
 // lifecycle. The Definition of Done being skipped and code moving a ticket stay with the team.
 var clientCauses = []Cause{
-	CauseRequesterReply, CauseUATApproved, CauseUATRejected, CauseUATAutoApproved, CauseReopened, CauseAutoClosed,
+	CauseRequesterReply, CauseUATApproved, CauseUATRejected, CauseUATAutoApproved, CauseReopened, CauseClosedByClient,
 }
 
 // ClientVisible reports whether client staff may read why a status changed.

@@ -113,6 +113,7 @@ function Checklist({ ticket, dod }: { ticket: Ticket; dod: TicketDod }) {
         : t('ticket.dod.how.approvedAuto', { time: stamp(i.doneAt) })
     }
     const name = ticket.requester.name
+    if (ticket.status === 'closed') return null // the footer says why
     if (ticket.status !== 'in_uat') return t('ticket.dod.how.later', { name })
     const auto = ticket.uat?.autoApproveAt
     return auto ? t('ticket.dod.how.askedAuto', { name, date: day(auto) }) : t('ticket.dod.how.asked', { name })
@@ -162,6 +163,7 @@ function Footer({ ticket, dod }: { ticket: Ticket; dod: TicketDod }) {
   const clientCheck = dod.items.some((i) => i.item !== 'code_on_branch')
   let text = t('ticket.dod.foot.askClient')
   if (dod.met) text = t('ticket.dod.foot.met')
+  else if (ticket.status === 'closed') text = t('ticket.dod.foot.closed')
   else if (!clientCheck) text = t('ticket.dod.foot.code', { branch: dod.config.codeOnBranch.branch })
   else if (ticket.status === 'in_uat') {
     const auto = ticket.uat?.autoApproveAt
@@ -170,7 +172,7 @@ function Footer({ ticket, dod }: { ticket: Ticket; dod: TicketDod }) {
   return (
     <div className="flex flex-col gap-1">
       <p className="text-xs text-muted">{text}</p>
-      {!dod.mandatory && !dod.met && <p className="text-xs font-bold text-ink-2">{t('ticket.dod.foot.guidance')}</p>}
+      {!dod.mandatory && !dod.met && ticket.status !== 'closed' && <p className="text-xs font-bold text-ink-2">{t('ticket.dod.foot.guidance')}</p>}
     </div>
   )
 }
