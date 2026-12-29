@@ -7,11 +7,14 @@ import { Card } from '../../components/Card'
 import { ErrorAlert } from '../../components/ErrorAlert'
 import { Spinner } from '../../components/Spinner'
 import { activityText } from './labels'
+import type { Audience } from './MessageThread'
 import { ticketActivityQueryOptions } from './queries'
 import { Timestamp } from './Timestamp'
 
-/** The ticket's audit trail (staff only). */
-export function ActivityLog({ ticketKey, type }: { ticketKey: string; type: TicketType }) {
+type ActivityLogProps = { ticketKey: string; type: TicketType; audience: Audience }
+
+/** Everything done on the ticket, oldest first. The API gives requesters their own version of it. */
+export function ActivityLog({ ticketKey, type, audience }: ActivityLogProps) {
   const { t } = useTranslation()
   const names = usePriorityNames()
   const { data, error, isPending } = useQuery(ticketActivityQueryOptions(ticketKey))
@@ -31,12 +34,12 @@ export function ActivityLog({ ticketKey, type }: { ticketKey: string; type: Tick
               <span className="text-xs whitespace-nowrap text-muted tabular-nums">
                 <Timestamp iso={entry.at} />
               </span>
-              <span className="text-ink">{activityText(t, names, entry, type)}</span>
+              <span className="text-ink">{activityText(t, names, entry, type, audience)}</span>
             </li>
           ))}
         </ol>
       )}
-      <p className="text-xs text-muted">{t('ticket.activity.footer')}</p>
+      <p className="text-xs text-muted">{t(`ticket.activity.footer.${audience}`)}</p>
     </Card>
   )
 }

@@ -108,3 +108,12 @@ var Causes = []Cause{
 	CauseAssignment, CauseRequesterReply, CauseUATApproved, CauseUATRejected, CauseUATAutoApproved,
 	CauseReopened, CauseAutoClosed, CauseDoDSkipped, CauseCodeActivity, CauseCodeDone, CauseCodeReopened,
 }
+
+// clientCauses are the causes client staff may read: their own actions and the client-facing
+// lifecycle. The Definition of Done being skipped and code moving a ticket stay with the team.
+var clientCauses = []Cause{
+	CauseRequesterReply, CauseUATApproved, CauseUATRejected, CauseUATAutoApproved, CauseReopened, CauseAutoClosed,
+}
+
+// ClientVisible reports whether client staff may read why a status changed.
+func (c Cause) ClientVisible() bool { return slices.Contains(clientCauses, c) }

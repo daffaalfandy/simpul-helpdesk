@@ -22,6 +22,7 @@ import { MAX_MESSAGE_LENGTH, paths, SLA_REFRESH_MS } from '../../lib/constants'
 import { megabytesOf } from '../../lib/files'
 import { runeLength } from '../../lib/text'
 import { useSignedInUser } from '../shell/useSignedInUser'
+import { ActivityLog } from '../tickets/ActivityLog'
 import { priorityLong, requesterStatus } from '../tickets/labels'
 import { MessageThread } from '../tickets/MessageThread'
 import { ticketMessagesQueryOptions, ticketQueryOptions, useAddMessage } from '../tickets/queries'
@@ -159,6 +160,7 @@ export function PortalTicketPage({ ticketKey, answer, onAnswerShown }: PortalTic
           </Card>
           <ServiceLevelCard ticket={ticket} audience="requester" />
           <PeopleNotifiedCard ticket={ticket} meId={me.id} />
+          <ActivityLog ticketKey={ticket.key} type={ticket.type} audience="requester" />
         </aside>
       </div>
       {answering && (

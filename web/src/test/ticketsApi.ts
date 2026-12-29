@@ -217,8 +217,8 @@ function fixtures() {
   }
   const activity: Record<string, TicketActivity[]> = {
     'HD-24871': [
-      { id: 'e-1', at: '2026-11-12T01:14:00Z', actorName: 'Hendra Gunawan', action: 'created', from: null, to: null, reason: null, cause: null, channel: 'portal', code: null },
-      { id: 'e-2', at: '2026-11-12T01:16:00Z', actorName: 'Rina Pratiwi', action: 'assignee_changed', from: null, to: 'Rina Pratiwi', reason: null, cause: null, channel: null, code: null },
+      { id: 'e-1', at: '2026-11-12T01:14:00Z', actorName: 'Hendra Gunawan', action: 'created', from: null, to: null, reason: null, cause: null, channel: 'portal', code: null, items: [], fileCount: 1, slaCalendar: null },
+      { id: 'e-2', at: '2026-11-12T01:16:00Z', actorName: 'Rina Pratiwi', action: 'assignee_changed', from: null, to: 'Rina Pratiwi', reason: null, cause: null, channel: null, code: null, items: [], fileCount: 0, slaCalendar: null },
     ],
   }
   const catalogItems: CatalogItem[] = [
@@ -393,6 +393,19 @@ function boardCard(t: Ticket): BoardCard {
   }
 }
 
+/** Activity the API leaves out of the client's version of the log. */
+const STAFF_ONLY_ACTIONS: readonly TicketActivity['action'][] = [
+  'note_added', 'sla_at_risk', 'sla_breached', 'dod_changed', 'dod_items_done', 'dod_items_cleared', 'code_linked',
+]
+
+/** Adds a line by the signed-in user to a ticket's activity log. */
+function logged(key: string, entry: Pick<TicketActivity, 'action'> & Partial<TicketActivity>) {
+  ;(tickets.activity[key] ??= []).push({
+    id: newId('e'), at: new Date().toISOString(), actorName: state.me?.name ?? null, from: null, to: null, reason: null, cause: null,
+    channel: null, code: null, items: [], fileCount: 0, slaCalendar: null, ...entry,
+  })
+}
+
 function startOfToday() {
   const d = new Date()
   d.setHours(0, 0, 0, 0)
@@ -519,6 +532,7 @@ export const ticketsHandlers = [
     if (!isRequester() && !body.reason?.trim()) return problem(400, 'reason_required')
     if (isRequester() && body.reason) return problem(400, 'invalid_request')
     if (t.sla.hold) return problem(409, 'sla_already_on_hold')
+    logged(t.key, { action: 'sla_held', reason: body.reason ?? null })
     t.sla = { ...t.sla, hold: { since: new Date().toISOString(), by: state.me?.name ?? null, reason: body.reason ?? null } }
     return HttpResponse.json(asViewer(t))
   }),
@@ -527,6 +541,7 @@ export const ticketsHandlers = [
     const t = find(params.key)
     if (!t || !visible(t)) return problem(404, 'not_found')
     if (!t.sla.hold) return problem(409, 'sla_not_on_hold')
+    logged(t.key, { action: 'sla_resumed' })
     t.sla = { ...t.sla, hold: null }
     return HttpResponse.json(asViewer(t))
   }),
@@ -695,7 +710,7 @@ export const ticketsHandlers = [
       ...(tickets.activity[t.key] ?? []),
       {
         id: newId('e'), at: new Date().toISOString(), actorName: state.me?.name ?? null, action: 'status_changed', from, to: status,
-        reason: skipped ? (body.reason ?? null) : null, cause: skipped ? 'dod_skipped' : null, channel: null, code: null,
+        reason: skipped ? (body.reason ?? null) : null, cause: skipped ? 'dod_skipped' : null, channel: null, code: null, items: [], fileCount: 0, slaCalendar: null,
       },
     ]
     return HttpResponse.json(t)
@@ -715,7 +730,7 @@ export const ticketsHandlers = [
       {
         id: newId('e'), at: new Date().toISOString(), actorName: state.me?.name ?? null, action: 'dod_changed',
         from: body.dod ? 'project' : 'ticket', to: body.dod ? 'ticket' : 'project', reason: body.reason ?? null, cause: null,
-        channel: null, code: null,
+        channel: null, code: null, items: [], fileCount: 0, slaCalendar: null,
       },
     ]
     return HttpResponse.json(t)
@@ -748,9 +763,9 @@ export const ticketsHandlers = [
     return HttpResponse.json(tickets.code[t.key] ?? { repository: null, requests: [], commits: [] })
   }),
   http.get(`${API}/tickets/:key/activity`, ({ params }) => {
-    if (isRequester()) return problem(403, 'forbidden')
     const t = find(params.key)
-    return t ? HttpResponse.json(tickets.activity[t.key] ?? []) : problem(404, 'not_found')
+    if (!t || !visible(t)) return problem(404, 'not_found')
+    return HttpResponse.json((tickets.activity[t.key] ?? []).filter((e) => !isRequester() || !STAFF_ONLY_ACTIONS.includes(e.action)))
   }),
   http.post(`${API}/attachments`, async ({ request }) => {
     const form = await request.formData()

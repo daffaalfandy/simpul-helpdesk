@@ -1439,7 +1439,11 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** The ticket's activity log, oldest first (staff) */
+        /**
+         * The ticket's activity log, oldest first
+         * @description Staff get every action. Client staff get their own version: no internal notes, code,
+         *     Definition of Done or SLA alerts, and no staff reasons except a hold's.
+         */
         get: operations["listTicketActivity"];
         put?: never;
         post?: never;
@@ -2771,9 +2775,12 @@ export interface components {
         };
         /**
          * @description `sla_at_risk` and `sla_breached` name the clock (first_response or resolution) in `to`.
+         *     `sla_hold_ended` is a hold that ended because the ticket was resolved. Client staff never
+         *     get note_added, sla_at_risk, sla_breached, dod_changed, dod_items_done, dod_items_cleared
+         *     or code_linked.
          * @enum {string}
          */
-        TicketActivityAction: "created" | "status_changed" | "assignee_changed" | "priority_changed" | "reply_added" | "note_added" | "first_responded" | "sla_at_risk" | "sla_breached" | "dod_changed" | "code_linked";
+        TicketActivityAction: "created" | "status_changed" | "assignee_changed" | "priority_changed" | "reply_added" | "note_added" | "first_responded" | "sla_at_risk" | "sla_breached" | "dod_changed" | "code_linked" | "follower_added" | "follower_removed" | "dod_items_done" | "dod_items_cleared" | "sla_held" | "sla_resumed" | "sla_hold_ended";
         /**
          * @description Why the status changed when it wasn't a plain move by hand: the system moved it
          *     (assignment, requester_reply, uat_auto_approved, auto_closed), the client answered
@@ -3200,7 +3207,8 @@ export interface components {
         };
         /**
          * @description One activity-log line. `from`/`to` hold statuses (status_changed), priorities
-         *     (priority_changed) or assignee names (assignee_changed; null = unassigned).
+         *     (priority_changed), assignee names (assignee_changed; null = unassigned) or the colleague
+         *     added (`to`) or removed (`from`) as a follower, null once their account is gone.
          */
         TicketActivity: {
             /** Format: uuid */
@@ -3218,6 +3226,12 @@ export interface components {
             channel: components["schemas"]["TicketChannel"] | null;
             /** @description Set on code_linked. */
             code: components["schemas"]["TicketActivityCode"] | null;
+            /** @description The Definition of Done items ticked or cleared. */
+            items: components["schemas"]["DodItem"][];
+            /** @description How many files came with the ticket, reply or note. */
+            fileCount: number;
+            /** @description Set on created when SLA hours were picked instead of the project's. */
+            slaCalendar: components["schemas"]["SlaCalendar"] | null;
         };
         SlaReport: {
             /** @description The report's first month, e.g. `2026-09`. */

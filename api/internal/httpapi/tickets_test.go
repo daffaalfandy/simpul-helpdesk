@@ -186,7 +186,7 @@ var scopedOps = map[string]struct{ otherRequester, otherAgent int }{
 	"reopenTicket":                {http.StatusNotFound, http.StatusForbidden},
 	"holdTicketSla":               {http.StatusNotFound, http.StatusNotFound},
 	"resumeTicketSla":             {http.StatusNotFound, http.StatusNotFound},
-	"listTicketActivity":          {http.StatusForbidden, http.StatusNotFound},
+	"listTicketActivity":          {http.StatusNotFound, http.StatusNotFound},
 	"getTicketCode":               {http.StatusForbidden, http.StatusNotFound},
 	"downloadAttachment":          {http.StatusNotFound, http.StatusNotFound},
 	"listTicketWatchers":          {http.StatusNotFound, http.StatusNotFound},

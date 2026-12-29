@@ -2,7 +2,10 @@ import type { TFunction } from 'i18next'
 
 import type { Priority, TicketActivity, TicketStatus, TicketType } from '../../api/client'
 import type { PriorityNames } from '../../api/queries'
+import { DATE_LOCALE } from '../../i18n/locale'
 import { codeEventText } from '../code/labels'
+import { itemsPhrase } from '../dod/labels'
+import type { Audience } from './MessageThread'
 
 /**
  * "Critical" (Settings › Priorities), or the report form's request wording, e.g. "Urgent" for a
@@ -25,14 +28,30 @@ export function requesterStatus(t: TFunction, status: TicketStatus): string {
   return t(`ticket.status.requester.${status}`)
 }
 
-/** One activity-log line in plain words. */
-export function activityText(t: TFunction, names: PriorityNames, entry: TicketActivity, type: TicketType): string {
+/** A log line and its details: "Budi replied, with 2 files". */
+function withDetails(t: TFunction, text: string, details: ReadonlyArray<string | false>): string {
+  return details.reduce<string>((line, detail) => (detail ? t('ticket.activity.withDetail', { line, detail }) : line), text)
+}
+
+/** One activity-log line in plain words. Statuses read as each audience knows them. */
+export function activityText(
+  t: TFunction,
+  names: PriorityNames,
+  entry: TicketActivity,
+  type: TicketType,
+  audience: Audience,
+): string {
   const actor = entry.actorName ?? t('ticket.activity.system')
-  const status = (s: string | null) => (s ? agentStatus(t, s as TicketStatus) : '')
+  const statusLabel = audience === 'requester' ? requesterStatus : agentStatus
+  const status = (s: string | null) => (s ? statusLabel(t, s as TicketStatus) : '')
+  const files = entry.fileCount > 0 && t('ticket.activity.files', { count: entry.fileCount })
   const priority = (p: string | null) => (p ? priorityLong(t, names, p as Priority, type) : '')
   switch (entry.action) {
     case 'created':
-      return t('ticket.activity.created', { actor, channel: t(`ticket.channel.${entry.channel ?? 'portal'}`) })
+      return withDetails(t, t('ticket.activity.created', { actor, channel: t(`ticket.channel.${entry.channel ?? 'portal'}`) }), [
+        entry.slaCalendar !== null && t(`ticket.activity.slaHours.${entry.slaCalendar}`),
+        files,
+      ])
     case 'status_changed': {
       const values = { actor, from: status(entry.from), to: status(entry.to) }
       switch (entry.cause) {
@@ -73,11 +92,27 @@ export function activityText(t: TFunction, names: PriorityNames, entry: TicketAc
         reason: entry.reason ?? '',
       })
     case 'reply_added':
-      return t('ticket.activity.replyAdded', { actor })
+      return withDetails(t, t('ticket.activity.replyAdded', { actor }), [files])
     case 'note_added':
-      return t('ticket.activity.noteAdded', { actor })
+      return withDetails(t, t('ticket.activity.noteAdded', { actor }), [files])
     case 'first_responded':
       return t('ticket.activity.firstResponded')
+    case 'follower_added':
+      return t('ticket.activity.followerAdded', { actor, name: entry.to ?? t('ticket.activity.someone') })
+    case 'follower_removed':
+      return t('ticket.activity.followerRemoved', { actor, name: entry.from ?? t('ticket.activity.someone') })
+    case 'sla_held':
+      return entry.reason
+        ? t('ticket.activity.slaHeldReason', { actor, reason: entry.reason })
+        : t('ticket.activity.slaHeld', { actor })
+    case 'sla_resumed':
+      return t('ticket.activity.slaResumed', { actor })
+    case 'sla_hold_ended':
+      return t('ticket.activity.slaHoldEnded')
+    case 'dod_items_done':
+      return t('ticket.activity.dodItemsDone', { items: itemsPhrase(t, entry.items, DATE_LOCALE) })
+    case 'dod_items_cleared':
+      return t('ticket.activity.dodItemsCleared', { items: itemsPhrase(t, entry.items, DATE_LOCALE) })
     case 'dod_changed':
       return entry.to === 'ticket'
         ? t('ticket.activity.dodChangedTicket', { actor, reason: entry.reason ?? '' })

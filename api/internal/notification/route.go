@@ -64,13 +64,6 @@ var Kinds = []Kind{
 }
 
 // uatKinds name the client's answer behind a status change.
-// clientCauses are the status causes client staff may see: their own actions and the
-// client-facing lifecycle.
-var clientCauses = map[ticket.Cause]bool{
-	ticket.CauseRequesterReply: true, ticket.CauseUATApproved: true, ticket.CauseUATRejected: true,
-	ticket.CauseUATAutoApproved: true, ticket.CauseReopened: true, ticket.CauseAutoClosed: true,
-}
-
 var uatKinds = map[ticket.Cause]Kind{
 	ticket.CauseUATApproved:     KindApproved,
 	ticket.CauseUATRejected:     KindRejected,
@@ -202,7 +195,7 @@ func Route(in Input) (deliveries []Delivery, dropped int) {
 			if c.change.Kind != ChangeSLAHeld { // the client is told why its SLA is on hold
 				c.change.Reason = "" // other staff reasons (a priority change, resolving without the DoD) stay with the team
 			}
-			if !clientCauses[c.change.Cause] {
+			if !c.change.Cause.ClientVisible() {
 				c.change.Cause = "" // so do the team's causes: the DoD skipped, code activity
 			}
 		}

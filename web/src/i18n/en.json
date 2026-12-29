@@ -1356,7 +1356,10 @@
     },
     "activity": {
       "title": "Activity log",
-      "footer": "Every change is logged and can't be edited, as audits require.",
+      "footer": {
+        "agent": "Every change is logged and can't be edited, as audits require.",
+        "requester": "Changes can't be edited or removed. The support team's internal work isn't listed here."
+      },
       "system": "System",
       "created": "Created by {{actor}} via {{channel}}",
       "statusChanged": "Status changed from {{from}} to {{to}} by {{actor}}",
@@ -1387,7 +1390,23 @@
       "statusByCodeActivity": "Status changed from {{from}} to {{to}}: {{actor}} started on the code",
       "statusByCodeDone": "Status changed from {{from}} to {{to}}: the code conditions of the Definition of Done were met",
       "statusByCodeReopened": "Status changed from {{from}} to {{to}}: a commit by {{actor}} reopened the ticket",
-      "codeLinked": "{{provider}}: {{event}}"
+      "codeLinked": "{{provider}}: {{event}}",
+      "withDetail": "{{line}}, {{detail}}",
+      "files_one": "with {{count}} file",
+      "files_other": "with {{count}} files",
+      "slaHours": {
+        "business_hours": "SLA on working hours",
+        "always": "SLA on 24 hours"
+      },
+      "someone": "a colleague",
+      "followerAdded": "{{actor}} added {{name}} as a follower",
+      "followerRemoved": "{{actor}} removed {{name}} as a follower",
+      "slaHeld": "SLA put on hold by {{actor}}",
+      "slaHeldReason": "SLA put on hold by {{actor}}: {{reason}}",
+      "slaResumed": "SLA resumed by {{actor}}",
+      "slaHoldEnded": "SLA hold ended when the ticket was resolved",
+      "dodItemsDone": "Definition of Done ticked: {{items}}",
+      "dodItemsCleared": "Definition of Done cleared: {{items}}"
     },
     "notFound": {
       "title": "Ticket not found",

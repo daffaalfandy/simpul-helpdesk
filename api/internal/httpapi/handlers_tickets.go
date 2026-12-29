@@ -194,8 +194,9 @@ func (s *server) SetTicketPriority(ctx context.Context, req gen.SetTicketPriorit
 	return gen.SetTicketPriority200JSONResponse(apiTicket(t)), nil
 }
 
+// ListTicketActivity returns the ticket's log; requesters get the client's version.
 func (s *server) ListTicketActivity(ctx context.Context, req gen.ListTicketActivityRequestObject) (gen.ListTicketActivityResponseObject, error) {
-	p, err := auth.Require(ctx, auth.CapAgentApp)
+	p, err := signedIn(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -207,7 +208,14 @@ func (s *server) ListTicketActivity(ctx context.Context, req gen.ListTicketActiv
 	for i, e := range list {
 		a := gen.TicketActivity{
 			Id: e.ID, At: e.At, ActorName: e.ActorName, Action: gen.TicketActivityAction(e.Action),
-			From: e.From, To: e.To, Reason: e.Reason,
+			From: e.From, To: e.To, Reason: e.Reason, FileCount: e.FileCount, Items: make([]gen.DodItem, len(e.Items)),
+		}
+		for j, it := range e.Items {
+			a.Items[j] = gen.DodItem(it)
+		}
+		if e.Calendar != nil {
+			c := gen.SlaCalendar(*e.Calendar)
+			a.SlaCalendar = &c
 		}
 		if e.Cause != nil {
 			c := gen.TicketStatusCause(*e.Cause)

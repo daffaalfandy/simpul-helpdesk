@@ -169,6 +169,7 @@ export function useAddWatcher(key: string) {
     onSuccess: (watchers) => {
       queryClient.setQueryData(queryKeys.ticketWatchers(key), watchers)
       void queryClient.invalidateQueries({ queryKey: queryKeys.watcherCandidatesFor(key) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ticketActivity(key) })
     },
   })
 }
@@ -178,7 +179,7 @@ export function useRemoveWatcher(key: string) {
   return useMutation({
     mutationFn: (userId: string) =>
       unwrap(api.DELETE('/tickets/{ticketKey}/watchers/{userId}', { params: { path: { ticketKey: key, userId } } })),
-    onSettled: () => invalidate(queryKeys.ticketWatchers(key), queryKeys.watcherCandidatesFor(key)),
+    onSettled: () => invalidate(queryKeys.ticketWatchers(key), queryKeys.watcherCandidatesFor(key), queryKeys.ticketActivity(key)),
   })
 }
 

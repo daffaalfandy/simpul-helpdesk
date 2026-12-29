@@ -46,7 +46,7 @@ describe('agent ticket detail', () => {
     const properties = screen.getByRole('heading', { name: 'Properties' }).closest('section') as HTMLElement
     expect(within(properties).getByRole('link', { name: 'e-Office' })).toHaveAttribute('href', `/projects/${PROJECT_IDS.eOffice}`)
     const log = screen.getByRole('heading', { name: 'Activity log' }).closest('section') as HTMLElement
-    expect(await within(log).findByText('Created by Hendra Gunawan via client portal')).toBeInTheDocument()
+    expect(await within(log).findByText('Created by Hendra Gunawan via client portal, with 1 file')).toBeInTheDocument()
     expect(within(log).getByText('Assigned to Rina Pratiwi by Rina Pratiwi')).toBeInTheDocument()
   })
 
@@ -441,6 +441,10 @@ describe('live SLA on the ticket', () => {
     expect(dialog).toHaveTextContent("The test deadline of 18 Nov doesn't move.")
     await user.click(within(dialog).getByRole('button', { name: 'Put on hold' }))
     expect(await within(card).findByText(/^On hold since .* by Hendra Gunawan$/)).toBeInTheDocument()
+    // The client's log says so too, and what it leaves out.
+    const log = screen.getByRole('heading', { name: 'Activity log' }).closest('section') as HTMLElement
+    expect(await within(log).findByText('SLA put on hold by Hendra Gunawan')).toBeInTheDocument()
+    expect(within(log).getByText(/The support team's internal work isn't listed here/)).toBeInTheDocument()
     expect(lastRequest('POST', '/tickets/HD-24871/sla/hold')?.body).toEqual({})
     await user.click(within(card).getByRole('button', { name: 'Resume SLA' }))
     expect(await within(card).findByRole('status')).toHaveTextContent(

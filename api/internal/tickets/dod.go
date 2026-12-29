@@ -20,9 +20,9 @@ import (
 	"github.com/daffaalfandy/simpul-helpdesk/api/internal/ticket"
 )
 
-// Audit actions for a ticket's Definition of Done. Ticking and clearing items are recorded but
-// stay out of the activity log and notifications: the status change they come with says it, and
-// a commit reaching the branch already shows as code activity.
+// Audit actions for a ticket's Definition of Done. Ticking and clearing items show in the team's
+// activity log (owner, 29 Dec: every action does) but notify nobody: the status change they come
+// with does, and so does a commit reaching the branch.
 const (
 	ActionDoDChanged      = "ticket.dod_changed"
 	ActionDoDItemsDone    = "ticket.dod_items_done"

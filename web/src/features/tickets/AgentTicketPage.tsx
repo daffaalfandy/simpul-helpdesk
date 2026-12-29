@@ -69,7 +69,7 @@ export function AgentTicketPage({ ticketKey }: { ticketKey: string }) {
           {ticket.dod && <TicketDodCard ticket={ticket} dod={ticket.dod} />}
           <CodeActivityCard ticket={ticket} />
           <TicketProperties ticket={ticket} onResolveGuard={() => setGuarding(true)} />
-          <ActivityLog ticketKey={ticket.key} type={ticket.type} />
+          <ActivityLog ticketKey={ticket.key} type={ticket.type} audience="agent" />
         </aside>
       </div>
       {guarding && ticket.dod && (
